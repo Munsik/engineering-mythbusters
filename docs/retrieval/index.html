@@ -22,7 +22,8 @@
     <script>
       const u = new URLSearchParams(location.search);
 
-      document.documentElement.dataset.mode = u.get('mode') === 'live' ? 'live' : 'benchmark';
+      document.documentElement.dataset.mode =
+        u.get('mode') === 'live' ? 'live' : 'benchmark';
     </script>
     <link rel="stylesheet" href="../lab.css" />
     <link rel="stylesheet" href="compare.css" />
@@ -32,11 +33,17 @@
     <header>
       <div class="wrap nav">
         <a href="../" class="brand"
-          ><img src="../assets/mark.svg" width="34" height="34" alt="" />Engineering Mythbusters</a
+          ><img
+            src="../assets/mark.svg"
+            width="34"
+            height="34"
+            alt=""
+          />Engineering Mythbusters</a
         >
         <nav>
           <a href="./" class="benchlink">Benchmark</a
-          ><a class="livelink" href="?mode=live"><span class="signal"></span>Live Playground</a
+          ><a class="livelink" href="?mode=live"
+            ><span class="signal"></span>Live Playground</a
           ><a href="../">001 · Reranking ↗</a>
         </nav>
         <div class="actions">
@@ -60,66 +67,192 @@
       </div>
     </header>
     <main class="wrap">
-<noscript>Enable JavaScript for interactive search. <a href="recovery.csv">Download recovery CSV</a></noscript>
-<div id="benchmark">
-<div class="intro"><div><div class="eyebrow">EXPERIMENT 002 <i>/</i> BEIR · SCIFACT</div>
-<h1>What did BM25 miss?</h1><p>For 36 of 300 queries, BM25 found no labeled paper in its first 50 results. Which searches brought one back?</p></div><a class="outline" href="?mode=live">Try your own query <b>↗</b></a></div>
-<div id="measured" hidden>
-<section class="panel box">
-<div class="heading"><h2>Recovery across the 36 misses</h2><a href="recovery.csv" download class="textlink">Download CSV ↓</a></div>
-<div class="chips"><span>Top 10</span><span>Rank 11–50</span><span>Missed</span><span>Each square is one query. Select a square to inspect its ranks.</span></div>
-<div id="matrix"></div><div id="readout" aria-live="polite"></div>
-</section>
-<section class="panel box">
-<div class="heading"><h2>All 300 queries</h2><a href="metrics.json" download class="textlink">Metrics JSON ↓</a></div>
-<div class="scroll"><table><thead><tr><th>Search method</th><th>nDCG@10</th><th>MRR@10</th><th>Recall@10</th><th>Recall@50</th><th>Hits@50</th><th>Gained</th><th>Lost</th><th>p95 (ms)</th></tr></thead><tbody id="table"></tbody></table></div>
-<p class="hint">Gained and lost count queries relative to BM25 at rank 50. Recall measures the fraction of labeled papers found per query.</p>
-<div id="finding"></div>
-</section>
-</div></div>
-<div id="live">
-<div class="intro"><div><div class="eyebrow">LIVE PLAYGROUND <i>/</i> EXPERIMENT 002</div>
-<h1>One query, four rankings.</h1><p>Search 5,183 abstracts in English or replay one of the 36 original misses on your device.</p></div></div>
-<section class="panel searchbox">
-<form id="search"><div class="entry"><input type="search" required maxlength="320" id="phrase" aria-label="Search abstracts" placeholder="How does sleep affect learning?"><button class="primary" id="go">Compare ↵</button></div></form>
-<div class="sampleline"><select id="samples" aria-label="Select an original miss"><option value="">Choose one of 36 misses…</option></select><button id="example" class="textlink">Try a custom example ↗</button><span class="privacy"><span class="signal"></span>In-browser search</span></div>
-<p id="progress" role="status">First use downloads about 73 MB of models, text and vectors. Your query stays on this device unless you share it.</p><progress id="bar" max="30" hidden></progress>
-</section>
-<div id="steps" class="panel box">
-<div><span class="step">01</span><h3>BM25</h3><p>Match the words in your query against titles and abstracts.</p></div>
-<div><span class="step">02</span><h3>Dense vector</h3><p>Compare the query vector with all 5,183 document vectors.</p></div>
-<div><span class="step">03</span><h3>Hybrid</h3><p>Fuse both top-50 lists by rank, then keep 50 papers.</p></div>
-<div><span class="step">04</span><h3>Hybrid + reranker</h3><p>Rescore 30 candidates with a cross-encoder.</p></div>
-</div></div>
-<p id="loading" role="status" class="notice">Loading the test collection…</p>
-<section class="panel box" id="explorer" hidden>
-<div class="heading"><h2 id="queryHeading">Inspect a query</h2><div id="filters"></div><button id="export" class="textlink" hidden>Export JSON ↓</button></div>
-<div class="browse" id="browse"><div class="chooser"><select aria-label="Choose a test query" id="query"></select><span id="current"></span><b>⌄</b></div>
-<div class="pager"><button id="prev" aria-label="Previous query">←</button><span id="page"></span><button id="next" aria-label="Next query">→</button></div></div>
-<div id="topicStats"></div>
-<div id="grid"></div>
-<div id="toolbar"><span>Open a paper to trace its rank across all four methods.</span><button class="textlink" id="more">Show top 10</button></div>
-</section>
-<p id="limitations" class="disclaimer"></p>
-</main>
-<footer class="wrap">
+      <noscript
+        >Enable JavaScript for interactive search.
+        <a href="recovery.csv">Download recovery CSV</a></noscript
+      >
+      <div id="benchmark">
+        <div class="intro">
+          <div>
+            <div class="eyebrow">EXPERIMENT 002 <i>/</i> BEIR · SCIFACT</div>
+            <h1>What did BM25 miss?</h1>
+            <p>
+              For 36 of 300 queries, BM25 found no labeled paper in its first 50
+              results. Which searches brought one back?
+            </p>
+          </div>
+          <a class="outline" href="?mode=live">Try your own query <b>↗</b></a>
+        </div>
+        <div id="measured" hidden>
+          <section class="panel box">
+            <div class="heading">
+              <h2>Recovery across the 36 misses</h2>
+              <a href="recovery.csv" download class="textlink"
+                >Download CSV ↓</a
+              >
+            </div>
+            <div class="chips">
+              <span>Top 10</span><span>Rank 11–50</span><span>Missed</span
+              ><span
+                >Each square is one query. Select a square to inspect its
+                ranks.</span
+              >
+            </div>
+            <div id="matrix"></div>
+            <div id="readout" aria-live="polite"></div>
+          </section>
+          <section class="panel box">
+            <div class="heading">
+              <h2>All 300 queries</h2>
+              <a href="metrics.json" download class="textlink"
+                >Metrics JSON ↓</a
+              >
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Search method</th>
+                    <th>nDCG@10</th>
+                    <th>MRR@10</th>
+                    <th>Recall@10</th>
+                    <th>Recall@50</th>
+                    <th>Hits@50</th>
+                    <th>Gained</th>
+                    <th>Lost</th>
+                    <th>p95 (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="table"></tbody>
+              </table>
+            </div>
+            <p class="hint">
+              Gained and lost count queries relative to BM25 at rank 50. Recall
+              measures the fraction of labeled papers found per query.
+            </p>
+            <div id="finding"></div>
+          </section>
+        </div>
+      </div>
+      <div id="live">
+        <div class="intro">
+          <div>
+            <div class="eyebrow">LIVE PLAYGROUND <i>/</i> EXPERIMENT 002</div>
+            <h1>One query, four rankings.</h1>
+            <p>
+              Search 5,183 abstracts in English or replay one of the 36 original
+              misses on your device.
+            </p>
+          </div>
+        </div>
+        <section class="panel searchbox">
+          <form id="search">
+            <div class="entry">
+              <input
+                type="search"
+                required
+                maxlength="320"
+                id="phrase"
+                aria-label="Search abstracts"
+                placeholder="How does sleep affect learning?"
+              /><button class="primary" id="go">Compare ↵</button>
+            </div>
+          </form>
+          <div class="sampleline">
+            <select id="samples" aria-label="Select an original miss">
+              <option value="">Choose one of 36 misses…</option></select
+            ><button id="example" class="textlink">
+              Try a custom example ↗</button
+            ><span class="privacy"
+              ><span class="signal"></span>In-browser search</span
+            >
+          </div>
+          <p id="progress" role="status">
+            First use downloads about 73 MB of models, text and vectors. Your
+            query stays on this device unless you share it.
+          </p>
+          <progress id="bar" max="30" hidden></progress>
+        </section>
+        <div id="steps" class="panel box">
+          <div>
+            <span class="step">01</span>
+            <h3>BM25</h3>
+            <p>Match the words in your query against titles and abstracts.</p>
+          </div>
+          <div>
+            <span class="step">02</span>
+            <h3>Dense vector</h3>
+            <p>Compare the query vector with all 5,183 document vectors.</p>
+          </div>
+          <div>
+            <span class="step">03</span>
+            <h3>Hybrid</h3>
+            <p>Fuse both top-50 lists by rank, then keep 50 papers.</p>
+          </div>
+          <div>
+            <span class="step">04</span>
+            <h3>Hybrid + reranker</h3>
+            <p>Rescore 30 candidates with a cross-encoder.</p>
+          </div>
+        </div>
+      </div>
+      <p id="loading" role="status" class="notice">
+        Loading the test collection…
+      </p>
+      <section class="panel box" id="explorer" hidden>
+        <div class="heading">
+          <h2 id="queryHeading">Inspect a query</h2>
+          <div id="filters"></div>
+          <button id="export" class="textlink" hidden>Export JSON ↓</button>
+        </div>
+        <div class="browse" id="browse">
+          <div class="chooser">
+            <select aria-label="Choose a test query" id="query"></select
+            ><span id="current"></span><b>⌄</b>
+          </div>
+          <div class="pager">
+            <button id="prev" aria-label="Previous query">←</button
+            ><span id="page"></span
+            ><button id="next" aria-label="Next query">→</button>
+          </div>
+        </div>
+        <div id="topicStats"></div>
+        <div id="grid"></div>
+        <div id="toolbar">
+          <span>Open a paper to trace its rank across all four methods.</span
+          ><button class="textlink" id="more">Show top 10</button>
+        </div>
+      </section>
+      <p id="limitations" class="disclaimer"></p>
+    </main>
+    <footer class="wrap">
       <div>
         Built by <a href="https://github.com/Munsik">Munsik Kim</a> ·
-        <a href="https://github.com/Munsik/engineering-mythbusters">GitHub ↗</a>
+        <a href="https://github.com/Munsik/engineering-mythbusters"
+          >GitHub ↗</a
+        >
       </div>
       <div>
         <a href="https://aclanthology.org/2020.emnlp-main.609/">SciFact</a> via
         <a href="https://huggingface.co/datasets/BeIR/scifact">BEIR</a> ·
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> ·
-        <a href="https://github.com/Munsik/engineering-mythbusters/blob/main/NOTICE.md">Credits</a>
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+          >CC BY-SA 4.0</a
+        >
+        ·
+        <a
+          href="https://github.com/Munsik/engineering-mythbusters/blob/main/NOTICE.md"
+          >Credits</a
+        >
       </div>
       <p>
-        Research retrieval demo. A match can support or contradict a claim. It does not establish
-        that the claim is true.
+        Research retrieval demo. A match can support or contradict a claim. It
+        does not establish that the claim is true.
       </p>
     </footer>
     <dialog id="modal" aria-labelledby="dialogTitle">
-      <form method="dialog"><button aria-label="Close" id="close">×</button></form>
+      <form method="dialog">
+        <button aria-label="Close" id="close">×</button>
+      </form>
       <div id="body"></div>
     </dialog>
     <div id="toast" role="status"></div>

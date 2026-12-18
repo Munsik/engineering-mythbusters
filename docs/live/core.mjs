@@ -1,7 +1,6 @@
 // The corpus, tokenizer and model are static same-origin files. Queries never leave this worker.
 const terms = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 
-
 async function get(path) {
   const res = await fetch(new URL(path, import.meta.url));
   if (!res.ok) throw Error('Asset failed: ' + path + ' (' + res.status + ')');
@@ -26,7 +25,7 @@ async function build() {
   });
   return { corpus, ids, postings, lengths, avg: total / ids.length };
 }
-function retrieve(query,index) {
+function retrieve(query, index) {
   const { ids, postings, lengths, avg } = index,
     scores = new Float64Array(ids.length);
   for (const term of terms(query)) {
@@ -37,21 +36,28 @@ function retrieve(query,index) {
     for (let j = 0; j < list.length; j += 2) {
       const i = list[j],
         tf = list[j + 1];
-      scores[i] += (idf * tf * 2.2) / (tf + 1.2 * (0.25 + (0.75 * lengths[i]) / avg));
+      scores[i] +=
+        (idf * tf * 2.2) / (tf + 1.2 * (0.25 + (0.75 * lengths[i]) / avg));
     }
   }
   const hits = [];
   for (let i = 0; i < scores.length; i++)
     if (scores[i] > 0) hits.push({ id: ids[i], bm: scores[i] });
   hits.sort((a, b) => b.bm - a.bm || (a.id < b.id ? -1 : 1));
-  return hits.slice(0, 50).map((x, i) => ({ ...x, rank: i + 1, doc: index.corpus[x.id] }));
+  return hits
+    .slice(0, 50)
+    .map((x, i) => ({ ...x, rank: i + 1, doc: index.corpus[x.id] }));
 }
-async function loadModel(encoder=false) {
+async function loadModel(encoder = false) {
   const [ort, { Tokenizer }, config, weights] = await Promise.all([
     import('./vendor/ort.wasm.min.mjs'),
     import('./vendor/tokenizers.min.mjs'),
-    get(encoder?'../retrieval/tokenizer.json':'vendor/tokenizer.json').then((r) => r.json()),
-    get(encoder?'../retrieval/encoder.onnx':'vendor/q8.onnx').then((r) => r.arrayBuffer()),
+    get(encoder ? '../retrieval/tokenizer.json' : 'vendor/tokenizer.json').then(
+      (r) => r.json(),
+    ),
+    get(encoder ? '../retrieval/encoder.onnx' : 'vendor/q8.onnx').then((r) =>
+      r.arrayBuffer(),
+    ),
   ]);
   ort.env.wasm.wasmPaths = new URL('./vendor/', import.meta.url).href;
   ort.env.wasm.numThreads = 1;
@@ -63,7 +69,8 @@ async function loadModel(encoder=false) {
 }
 async function predict(query, batch, neural) {
   const { ort, model, tokenizer } = neural;
-  const encode = (text) => tokenizer.encode(text, { add_special_tokens: false }).ids;
+  const encode = (text) =>
+    tokenizer.encode(text, { add_special_tokens: false }).ids;
   const q = encode(query);
   const pairs = batch.map((item) => {
     const a = q.slice(),
