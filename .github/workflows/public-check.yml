@@ -1,0 +1,25 @@
+name: Verify public retrieval lab in Chrome
+on:
+  push:
+    branches: [experiment-002-scifact]
+    paths: ['.github/workflows/public-check.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    timeout-minutes: 12
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save playwright@1.55.0
+      - name: Wait for GitHub Pages
+        run: |
+          for i in {1..35}; do
+            if curl -fsSL "https://munsik.github.io/engineering-mythbusters/retrieval/metrics.json?check=$i" | cmp docs/retrieval/metrics.json -; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - run: node tests/retrieval.cjs https://munsik.github.io/engineering-mythbusters/retrieval/
+      - run: node tests/playground.cjs https://munsik.github.io/engineering-mythbusters/
