@@ -116,6 +116,20 @@ export function mountFusion(rows, topics, names, choose) {
         const v = data.byId[id];
         return !!(v.tuned && v.tuned <= k) !== !!(v.hybrid && v.hybrid <= k);
       });
+    const hit = (rank) => !!rank && rank <= k;
+    const gained = candidates.filter((id) => hit(data.byId[id].tuned)).length;
+    const lost = candidates.length - gained;
+    const effect =
+      hit(r.hybrid) === hit(r.tuned)
+        ? hit(r.tuned)
+          ? t('Both settings include evidence.', '두 설정 모두 관련 논문을 포함합니다.')
+          : t('Neither setting includes evidence.', '두 설정 모두 관련 논문이 빠집니다.')
+        : hit(r.tuned)
+          ? t(
+              'The new setting brings evidence into view.',
+              '상수를 바꾸자 관련 논문이 포함됐습니다.',
+            )
+          : t('The new setting drops evidence.', '상수를 바꾸자 관련 논문이 빠졌습니다.');
     const title = window.claimTitle(q, topics[q].text);
     root.querySelector('#caseRanks').innerHTML =
       `<h3>${t('Inspect a query', '질문별 순위 확인')}</h3><p class="focusQuery"></p>
@@ -130,6 +144,7 @@ export function mountFusion(rows, topics, names, choose) {
             `<span>${name} <b>${pos ? t('#' + pos, pos + '위') : t('Outside top 50', '50위 밖')}</b></span>`,
         )
         .join('')}</div>
+      <p class="reading">${t(`Top ${k} for #${q}. ${effect} Across all 300 questions, ${gained} gained a hit and ${lost} lost one.`, `${q}번 질문에서 상위 ${k}편만 보면 어떨까요? ${effect} 전체 300건에서는 ${gained}건을 새로 찾고 ${lost}건을 놓쳤습니다.`)}</p>
       <p>${t('Questions that gained or lost a hit', '상수에 따라 적중 여부가 달라진 질문')} (${candidates.length})</p>
       <div class="caseLinks">${candidates.map((id) => `<button data-case="${id}" aria-pressed="${q === id}">#${id}</button>`).join(' ')}</div>
       <a class="textlink" href="${window.labLocale.localized('./?id=' + q + '#explorer')}">${t('View the original rankings in 002', '002에서 원래 검색 순위 보기')} →</a>`;

@@ -21,6 +21,7 @@ const assert = require('node:assert/strict');
       for (const lab of ['es', '003', '005', '006', '007', '008', '009', '010']) {
         await p.goto(base + 'native/?lab=' + lab + '&lang=' + lang);
         await p.waitForSelector('#trace .ranking');
+        assert.equal(new URL(p.url()).searchParams.get('lab'), lab);
         const total = await p.locator('#case option').count();
         assert.equal(
           total,

@@ -39,7 +39,7 @@ export function mountBudget(rows, topics, names, inspect) {
  <label>${t('Top results to check', '확인할 상위 문서 수')} <select id="depthK">${depths.map((n) => '<option value="' + n + '">Top ' + n + '</option>').join('')}</select></label>
  <label>${t('Retrieval budget', '검색 목표 시간')} <input type="number" min="1" max="1000" required step="1" id="targetMs"> ms</label>
  <div class="presets">${[5, 10, 20, 550].map((n) => '<button data-ms="' + n + '">' + n + ' ms</button>').join('')}</div></div>
- <div id="decision" role="status"></div>
+ <div id="decision" role="status"></div><p class="reading" id="deadlineReading"></p>
  <div id="impact"></div>
  <p class="hint">${t('Each bar counts queries with at least one labeled paper in the top K within the deadline. Select the count to see which queries exceeded the time limit. Changing K only changes the cutoff. All times include the full recorded search and exclude answer generation.', '막대는 상위 K개에 관련 논문이 하나 이상 있고 검색 시간도 지킨 질문 수입니다. 초과 건수를 누르면 해당 질문을 볼 수 있습니다. K는 결과를 읽는 범위만 바꿉니다. 응답시간은 검색 전 과정을 실측한 값이며 답변 생성은 제외합니다.')}</p>`;
   const depth = el.querySelector('#depthK'),
@@ -58,6 +58,23 @@ export function mountBudget(rows, topics, names, inspect) {
     const count = Object.keys(rows).length;
     el.querySelectorAll('[data-ms]').forEach((b) =>
       b.setAttribute('aria-pressed', String(+b.dataset.ms === ms)),
+    );
+    const hybrid = results.find((r) => r.method === 'hybrid');
+    const found = hybrid.hits.length,
+      timely = hybrid.onTime.length;
+    const timing =
+      found === timely
+        ? t(
+            `All ${timely} finished within ${ms} ms.`,
+            `${timely}건 모두 ${ms}ms 안에 도착했습니다.`,
+          )
+        : t(
+            `${found - timely} took longer than ${ms} ms, leaving ${timely} on time.`,
+            `그중 ${found - timely}건이 ${ms}ms를 넘겨 ${timely}건만 제시간에 도착했습니다.`,
+          );
+    el.querySelector('#deadlineReading').textContent = t(
+      `Hybrid (RRF 60) found evidence in the first ${k} results for ${found} queries. ${timing} The p95 is the time by which 95% of all searches finished.`,
+      `하이브리드(RRF 상수 60)는 ${found}건에서 상위 ${k}편 안에 관련 논문을 찾았습니다. ${timing} p95는 전체 검색의 95%가 끝난 시점입니다.`,
     );
     el.querySelector('#decision').textContent = best
       ? t(
@@ -117,6 +134,7 @@ export function mountBudget(rows, topics, names, inspect) {
     const invalid = !target.validity.valid;
     target.setAttribute('aria-invalid', String(invalid));
     if (invalid) {
+      el.querySelector('#deadlineReading').textContent = '';
       el.querySelector('#decision').textContent = t(
         'Enter a whole number from 1 to 1,000 ms.',
         '1~1,000ms 사이의 정수를 입력하세요.',

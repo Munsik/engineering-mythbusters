@@ -189,6 +189,44 @@ function render() {
         '직접 입력한 질문은 평가 자료가 없습니다. 논문을 누르면 순위와 초록을 볼 수 있습니다.',
       );
   if (id) $('labels').onclick = labels;
+  const rank = (m) => (first(m) ? pick('#' + first(m), first(m) + '위') : pick('absent', '없음'));
+  const reading = $('rankReading');
+  if (id) {
+    const positions = methods
+      .filter((m) => lists[m])
+      .map((m) => names[m] + ' ' + rank(m))
+      .join(' · ');
+    reading.textContent =
+      pick('First labeled paper in each list', '각 목록의 첫 관련 논문') +
+      ' · ' +
+      positions +
+      '. ' +
+      (!first('hybrid')
+        ? pick(
+            'The hybrid list has no labeled evidence for a reranker to promote.',
+            '하이브리드 후보에 관련 논문이 없어 재정렬로 끌어올릴 수 없습니다.',
+          )
+        : first('hybrid') > 30
+          ? pick(
+              'The first relevant paper falls outside the 30 papers the model reads.',
+              '첫 관련 논문이 모델이 읽는 상위 30편 밖에 있습니다.',
+            )
+          : pick(
+              'Reranking changes the order of the first 30 hybrid results.',
+              '재정렬은 하이브리드 상위 30편의 순서만 바꿉니다.',
+            ));
+  } else {
+    const pos = lists.rerank?.length ? lists.hybrid.indexOf(lists.rerank[0]) + 1 : 0;
+    reading.textContent = pos
+      ? pick(
+          `The top result was #${pos} in hybrid search. Read its abstract to decide whether it answers your query.`,
+          `재정렬 후 1위 논문은 하이브리드 검색에서 ${pos}위였습니다. 초록을 읽고 질문에 맞는 논문인지 판단해 보세요.`,
+        )
+      : pick(
+          'Compare the first result in each column, then try reranking the top 30 hybrid results.',
+          '각 목록의 첫 논문을 비교한 뒤 하이브리드 상위 30편을 다시 정렬해 보세요.',
+        );
+  }
   if (live && ko && window.claimsKo[id])
     $('queryHeading').textContent = window.claimsKo[id] + ' · ' + phrase;
   $('grid').innerHTML = methods
@@ -301,6 +339,12 @@ async function benchmark() {
         ? '36 misses'
         : 'All 300';
   more = input.get('rows') === '10';
+  const gains = stats.hybrid.rescued50,
+    losses = groups['New losses'].length;
+  $('recoveryReading').textContent = pick(
+    `Each column is one of the ${misses.length} questions BM25 missed in its top 50. Hybrid recovered ${gains} but lost ${losses} elsewhere. Across all ${all.length} questions, that’s a net gain of ${gains - losses}.`,
+    `한 열은 BM25 상위 50편에서 관련 논문을 못 찾은 질문 ${misses.length}개 중 하나입니다. 하이브리드로 ${gains}건을 찾았지만 원래 찾던 ${losses}건을 놓쳤습니다. 전체 ${all.length}건에서는 ${gains - losses}건이 늘었습니다.`,
+  );
   $('matrix').innerHTML =
     pick(
       '<div class="matRow labels"><span>Method</span><div></div><b>Top 10</b><b>Top 50</b></div>',

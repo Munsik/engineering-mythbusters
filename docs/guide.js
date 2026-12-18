@@ -33,118 +33,20 @@ window.mountGuide = () => {
   ];
   const pages = {
     home: ['', t('Start here', '시작하기')],
-    pilot: [
-      'pilot.html?q=12&base=0&window=30',
-      t('Airline example', '항공사 예제로 시작'),
-      t(
-        'Start with the keyword results on the left. Change how many articles are reranked on the right, then try another question.',
-        '왼쪽은 키워드 검색, 오른쪽은 재정렬한 결과입니다. 후보 수를 바꾸고 다른 문의도 골라 보세요.',
-      ),
-    ],
-    '001': [
-      'reranking.html?base=0&window=30',
-      t('Rerank the shortlist', '후보 문서 재정렬'),
-      t(
-        'The guitar example worked. Change the number of papers the model rereads and see how often the rankings improve across 300 queries.',
-        '항공사 예제에서 본 효과가 논문 검색에서도 나타날까요? 모델이 다시 읽을 논문 수를 바꾸고 순위가 좋아진 질문이 몇 개인지 확인해 보세요.',
-      ),
-    ],
-    '002': [
-      'retrieval/',
-      t('Recover missed results', '놓친 문서 찾기'),
-      t(
-        'Reranking can only move papers already found. Check the 36 queries where keyword search missed the evidence entirely.',
-        '처음부터 후보에 없던 논문은 재정렬로 찾을 수 없습니다. 키워드 검색이 놓친 질문 36개에서 벡터 검색과 하이브리드 검색을 비교해 보세요.',
-      ),
-    ],
-    '004': [
-      'retrieval/?view=fusion',
-      t('Tune rank fusion', '두 검색 순위 합치기'),
-      t(
-        'Reciprocal rank fusion (RRF) combines keyword and vector rankings. Try a smaller RRF constant to give the first few results in each list more influence.',
-        '앞에서 본 키워드 검색과 벡터 검색 결과를 각 문서의 순위에 따라 합칩니다. 이 방식을 RRF라고 합니다. 순위 상수를 낮추면 각 목록의 상위 문서에 더 큰 비중을 둡니다.',
-      ),
-    ],
-    budget: [
-      'retrieval/?view=scenario',
-      t('Set a time limit', '응답시간 정하기'),
-      t(
-        'Use the original timings for the four searches. Give search 10 ms, then 20 ms. Which method finds evidence in time?',
-        '앞서 비교한 검색 방식의 실제 응답시간을 살펴봅니다. 검색에 10ms, 20ms를 허용하면 어느 방식이 시간 안에 관련 논문을 더 많이 찾을까요?',
-      ),
-    ],
-    '010': [
-      'native/?lab=010',
-      t('Rerank selectively', '필요할 때만 재정렬'),
-      t(
-        'Reranking takes time. Try it only when the first few keyword and vector results share no papers.',
-        '재정렬 시간을 줄이기 위해 키워드 검색과 벡터 검색 상위에 공통 논문이 없을 때만 재정렬해 보세요.',
-      ),
-    ],
-    es: [
-      'native/',
-      t('Compare retrievers', '검색 방식 비교'),
-      t(
-        'Compare keyword, vector and hybrid search on one index. Start with the number of questions answered in the first five results.',
-        '같은 색인에서 키워드, 벡터, 하이브리드 검색을 비교합니다. 상위 5개 안에 관련 논문이 나온 질문 수부터 보세요.',
-      ),
-    ],
-    '011': [
-      'hybrid/',
-      t('Basic vs Trial', 'Basic과 Trial 비교'),
-      t(
-        'Compare the same combination rule in the app and in Elasticsearch. Check the transfer size alongside quality.',
-        '앱과 Elasticsearch에서 각각 순위를 합쳤을 때 검색 품질과 전송량이 어떻게 달라지는지 비교합니다.',
-      ),
-    ],
-    '005': [
-      'native/?lab=005',
-      t('Vector precision', '벡터 용량과 정확도'),
-      t(
-        'When you compress vectors, do you still find the same nearest neighbors? Check disk usage as well.',
-        '벡터를 압축하면 가까운 문서를 몇 개나 그대로 찾을까요? 디스크 사용량도 비교해 보세요.',
-      ),
-    ],
-    '006': [
-      'native/?lab=006',
-      t('When to filter', '필터 적용 시점'),
-      t(
-        'Apply the same filter during and after vector search. Count how many eligible papers remain.',
-        '벡터 검색 중에 필터를 적용할 때와 검색이 끝난 뒤 적용할 때 남는 논문 수를 비교합니다.',
-      ),
-    ],
-    '003': [
-      'native/?lab=003',
-      t('Search in Korean', '한국어로 검색하기'),
-      t(
-        'Start with 30 support questions. Check whether removing spaces changes which article appears first.',
-        '고객 문의 30개로 시작합니다. 띄어쓰기를 없애면 첫 번째 안내문이 달라지는지 살펴보세요.',
-      ),
-    ],
-    '007': [
-      'native/?lab=007',
-      t('Choose an embedding', '임베딩 모델 비교'),
-      t(
-        'Keep the same articles and questions. Change the model that turns the text into vectors.',
-        '안내문과 문의는 그대로 두고 글을 벡터로 바꾸는 모델을 비교합니다.',
-      ),
-    ],
-    '008': [
-      'native/?lab=008',
-      t('Route a ticket', '문의 유형 분류'),
-      t(
-        'Check whether the model chooses a supported ticket code, including cases where no article answers the question.',
-        '찾은 안내문을 근거로 모델이 접수 코드를 올바르게 선택하는지 확인합니다. 답이 없는 문의 6개도 살펴보세요.',
-      ),
-    ],
-    '009': [
-      'native/?lab=009',
-      t('Try a second search', '추가 검색의 효과'),
-      t(
-        'When the model cannot choose a code, try a vector search. Compare the extra calls with the tickets recovered.',
-        '모델이 접수 코드를 고르지 못하면 벡터 검색을 한 번 더 합니다. 추가 호출 횟수와 새로 해결한 문의 수를 비교해 보세요.',
-      ),
-    ],
+    pilot: ['pilot.html?q=12&base=0&window=30', t('Airline example', '항공사 예제로 시작')],
+    '001': ['reranking.html?base=0&window=30', t('Rerank the shortlist', '후보 문서 재정렬')],
+    '002': ['retrieval/', t('Recover missed results', '놓친 문서 찾기')],
+    '004': ['retrieval/?view=fusion', t('Tune rank fusion', '두 검색 순위 합치기')],
+    budget: ['retrieval/?view=scenario', t('Set a time limit', '응답시간 정하기')],
+    '010': ['native/?lab=010', t('Rerank selectively', '필요할 때만 재정렬')],
+    es: ['native/', t('Compare retrievers', '검색 방식 비교')],
+    '011': ['hybrid/', t('Basic vs Trial', 'Basic과 Trial 비교')],
+    '005': ['native/?lab=005', t('Vector precision', '벡터 용량과 정확도')],
+    '006': ['native/?lab=006', t('When to filter', '필터 적용 시점')],
+    '003': ['native/?lab=003', t('Search in Korean', '한국어로 검색하기')],
+    '007': ['native/?lab=007', t('Choose an embedding', '임베딩 모델 비교')],
+    '008': ['native/?lab=008', t('Route a ticket', '문의 유형 분류')],
+    '009': ['native/?lab=009', t('Try a second search', '추가 검색의 효과')],
   };
   const url = (route) => {
     const u = new URL(route || './', root);
@@ -465,6 +367,7 @@ window.mountGuide = () => {
       });
     return;
   }
+  const lesson = window.labLessons(t)[current + (live ? 'live' : '')];
   const mode = ['001', '002'].includes(current);
   const info = document.createElement('div');
   info.className = 'lessonInfo';
@@ -486,8 +389,8 @@ window.mountGuide = () => {
   if (!live && intro) {
     if (current === 'pilot')
       intro.querySelector('h1').textContent = t(
-        'Can a model move the cabin policy to the top?',
-        '악기 반입 안내가 몇 위로 올라왔을까요?',
+        'Can reranking bring the right article to the top?',
+        '순서를 다시 매기면 원하는 안내문이 맨 위로 올라올까요?',
       );
     if (current === '004' || current === 'budget') {
       intro.querySelector('h1').textContent =
@@ -496,24 +399,8 @@ window.mountGuide = () => {
           : t('How fast does search need to be?', '검색에 얼마나 시간을 쓸 수 있을까요?');
       document.title = intro.querySelector('h1').textContent + ' | Engineering Mythbusters';
     }
-    if (!native && !korean && current !== '010')
-      intro.querySelector('p').textContent = pages[current][2];
   }
-  // Keep one shared example when moving between the two ranking views.
-  if (!live && ['002', '004'].includes(current)) {
-    const destination = current === '002' ? '004' : '002';
-    window.linkRankingExample = (q) => {
-      const selected = new URL(href(destination));
-      selected.searchParams.set('id', q);
-      for (const a of document.querySelectorAll(
-        '[data-lesson-link="' +
-          destination +
-          '"], .stepEnd ' +
-          (current === '002' ? '.goNext' : '.goBack'),
-      ))
-        a.href = selected.href;
-    };
-  }
+  if (intro) intro.querySelector('p').textContent = lesson.intro;
   const next = track.steps[index + 1],
     prev = track.steps[index - 1];
   const end = document.createElement('div');
@@ -521,21 +408,66 @@ window.mountGuide = () => {
   const target = next || 'home';
   const back = prev || 'home';
   end.innerHTML = `<a class="goBack" href="${href(back)}"><small>← ${t('Previous', '이전')}</small>${pages[back][1]}</a><a class="goNext" href="${href(target)}"><small>${next ? t('Next', '다음') : t('Choose another path', '다른 주제 살펴보기')} →</small>${pages[target][1]}</a>`;
-  if (current === '002' || current === '004') {
-    const to = current === '002' ? '004' : '002';
-    const nextExample = () =>
-      window.linkRankingExample?.(new URL(location.href).searchParams.get('id') || '800');
-    dialog.addEventListener('toggle', () => {
-      if (dialog.open && dialog.querySelector('[data-lesson-link="' + to + '"]')) nextExample();
-    });
+  if (live) {
+    const link = end.querySelector(current === '001' ? '.goNext' : '.goBack');
+    const destination = url(
+      current === '001' ? 'retrieval/?mode=live' : 'reranking.html?mode=live',
+    );
+    const update = () => {
+      const u = new URL(destination);
+      const text = $('phrase').value.trim();
+      if (text) u.hash = new URLSearchParams({ text }).toString();
+      link.href = u.href;
+    };
+    $('phrase').addEventListener('input', update);
+    link.addEventListener('click', update);
+    update();
   }
-  if (next && !live) {
-    const bridge = document.createElement('p');
-    bridge.className = 'upNext';
-    bridge.textContent = pages[next][2];
-    end.prepend(bridge);
-  }
+  const bridge = document.createElement('p');
+  bridge.className = 'upNext';
+  const label = document.createElement('b');
+  label.textContent = next
+    ? t('Why continue?', '다음 실험으로 넘어가는 이유')
+    : t('In your own service', '실무에 적용할 때');
+  bridge.append(label, lesson.why);
+  end.prepend(bridge);
   const notes = main.querySelector('footer');
   if (notes) notes.before(end);
   else main.append(end);
+  if (lesson.question) {
+    const check = document.createElement('details');
+    check.className = 'lessonCheck';
+    check.innerHTML = `<summary>${t('Check your understanding', '이해한 내용 확인하기')}</summary><p>${lesson.question}</p>
+    <div>${lesson.answers.map((answer) => `<button type="button" aria-pressed="false">${answer}</button>`).join('')}</div>
+    <p role="status"></p>`;
+    const answers = check.querySelectorAll('button');
+    answers.forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          answers.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+          const ok = i === lesson.correct;
+          check.querySelector('[role=status]').textContent =
+            (ok ? t('Correct. ', '맞습니다. ') : t('Try again. ', '다시 생각해 보세요. ')) +
+            lesson.reason;
+        }),
+    );
+    end.before(check);
+  }
+  // Only share an ID where it refers to the same question in both datasets.
+  if (!live && (korean || (track === tracks[0] && current !== 'pilot'))) {
+    let selected;
+    window.linkRankingExample = (q) => {
+      selected = q;
+      for (const a of document.querySelectorAll('[data-lesson-link], .stepEnd a')) {
+        const dest = a.dataset.lessonLink || (a.classList.contains('goNext') ? target : back);
+        if (!track.steps.includes(dest) || dest === 'pilot') continue;
+        const url = new URL(href(dest));
+        if (!(korean && +q > 30 && ['003', '007'].includes(dest))) url.searchParams.set('id', q);
+        a.href = url.href;
+      }
+    };
+    dialog.addEventListener('toggle', () => {
+      if (dialog.open && selected) window.linkRankingExample(selected);
+    });
+  }
 };

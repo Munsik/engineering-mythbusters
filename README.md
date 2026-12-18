@@ -6,6 +6,10 @@
 
 **처음이라면** [첫 화면](https://munsik.github.io/engineering-mythbusters/?lang=ko)에서 기타 반입 안내가 10위에서 1위로 올라오는 과정을 확인하세요. **검색 품질 개선**에서는 같은 방법이 다른 질문에서도 통하는지 살펴봅니다. **Elasticsearch 구성**에서는 라이선스와 벡터 설정을, **한국어 상담과 RAG**에서는 안내문 검색부터 문의 분류까지 실습합니다. 각 단계의 **실험 환경**에서 데이터와 실행 위치, 재현 방법을 확인할 수 있습니다.
 
+**Follow one question.** Start with [SciFact #800](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=en&id=800&window=30). Reranking cannot move a paper that never reached the model. Choose **Next** to see which search finds it, then change how the lists are combined. At the bottom of each step, open **Check your understanding** for a short question and explanation.
+
+**한 질문을 끝까지 따라가 보세요.** [SciFact 800번](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=ko&id=800&window=30)은 후보를 50개까지 늘려도 계속 0점입니다. **다음**을 눌러 어떤 검색이 빠진 논문을 찾아오는지 확인하고, 두 목록을 합칠 때 순위가 어떻게 바뀌는지 살펴보세요. 각 단계 아래에서 **이해한 내용 확인하기**를 펼치면 짧은 문제와 해설을 볼 수 있습니다.
+
 <details>
 <summary>All experiments by ID · 실험 번호로 찾기</summary>
 
@@ -144,6 +148,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 Visit [the guide](http://127.0.0.1:8000/), [reranking](http://127.0.0.1:8000/reranking.html) or [retrieval](http://127.0.0.1:8000/retrieval/). Opening the HTML directly from disk can block the data request. All fonts, logic and data are bundled. Once cloned, the demo works without internet access.
 
 ## Verification
+
+Run `node tests/learn.cjs http://127.0.0.1:8000/` with Chrome and Playwright to walk through all 14 steps in Korean and English, check both choices in every quiz and run both live searches.
 
 With Chrome and Playwright, run `node tests/guide.cjs http://127.0.0.1:8000/` to check the guided flow and old shared links. Run `node tests/fusion.mjs` to verify the original fusion order and translation coverage. With Chrome, Playwright and the local server, run `node tests/native.cjs` for the new experiments. Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
 

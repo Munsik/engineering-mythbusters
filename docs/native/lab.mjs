@@ -3,74 +3,21 @@ init();
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const experiments = {
-  es: [
-    'Elasticsearch',
-    t('Which search puts the right paper first?', '어떤 검색이 관련 논문을 더 앞에 보여줄까요?'),
-    t(
-      'Compare the same 300 SciFact queries on Elasticsearch 9.6.0. The cluster ran retrieval and fusion. A local MiniLM endpoint handled reranking.',
-      'Elasticsearch 9.6.0에서 SciFact 질문 300개를 검색했습니다. 검색과 순위 결합은 클러스터가, 재정렬 점수 계산은 로컬 MiniLM 모델이 맡았습니다.',
-    ),
-  ],
-  '003': [
-    t('Korean search', '한국어 검색'),
-    t('Does hybrid search help in Korean?', '한국어 검색에서도 하이브리드가 유리할까요?'),
-    t(
-      'Thirty Korean support requests each have one matching article. Change the cutoff to see which method surfaces it. English translations are for reading only.',
-      '한국어 고객 문의 30개마다 맞는 안내문을 하나씩 지정했습니다. 몇 개까지 읽느냐에 따라 각 검색 방식이 안내문을 얼마나 자주 찾는지 확인해 보세요.',
-    ),
-  ],
-  '004': [t('RRF settings', '순위 상수')],
-  '005': [
-    t('Quantization', '벡터 양자화'),
-    t('What changes when vectors use eight bits?', '벡터를 8비트로 압축하면 무엇이 달라질까요?'),
-    t(
-      'Compare the first ten neighbors against exact cosine search. Neighbor overlap and relevance answer different questions.',
-      '코사인 유사도로 모든 문서를 비교해 찾은 상위 10개와 대조합니다. 같은 문서를 찾는 것과 관련 논문을 찾는 것은 별개의 기준입니다.',
-    ),
-  ],
-  '006': [
-    t('Filters', '필터'),
-    t('When should the filter run?', '필터는 언제 적용해야 할까요?'),
-    t(
-      'Keep papers whose numeric ID is divisible by ten. Compare filtering during kNN with filtering the unfiltered top 50 afterward.',
-      '논문 번호가 10의 배수인 경우만 남깁니다. kNN 검색 중에 거르는 방식과 검색이 끝난 뒤 상위 50개에서 거르는 방식을 비교합니다.',
-    ),
-  ],
-  '007': [
-    t('Embedding models', '임베딩 모델'),
-    t('Does the larger model always win?', '큰 모델이 항상 원하는 안내문을 먼저 찾을까요?'),
-    t(
-      'Both models searched all 30 Korean articles by exact cosine similarity. Model family, dimensions and precision also differ.',
-      '두 모델 모두 한국어 안내문 30개 전체에서 코사인 유사도를 계산했습니다. 모델의 크기 외에도 구조, 차원, 정밀도가 다릅니다.',
-    ),
-  ],
-  '008': [
-    t('Grounded answers', '근거와 답변'),
-    t(
-      'Does better retrieval lead to better routing?',
-      '문서를 잘 찾으면 문의도 제대로 분류할까요?',
-    ),
-    t(
-      'Gemma 4 received up to three retrieved articles and returned a routing code or NONE. Inspect what the model actually saw.',
-      'Gemma 4에 검색 결과를 최대 3개까지 보여주고 접수 코드 또는 NONE을 답하도록 했습니다. 어떤 안내문을 보고 답했는지 살펴보세요.',
-    ),
-  ],
-  '009': [
-    t('Second search', '추가 검색'),
-    t('When is a second search worth it?', '한 번 더 검색하면 몇 건을 더 해결할까요?'),
-    t(
-      'Start with Nori BM25. If the model returns NONE, search once more with BGE-M3 and ask again. Compare with a single hybrid request.',
-      'Nori BM25로 먼저 검색합니다. 모델이 NONE이라고 답한 경우에만 BGE-M3로 한 번 더 검색하고 다시 묻습니다. 처음부터 하이브리드 검색을 사용한 경우와 비교해 보세요.',
-    ),
-  ],
-  '010': [
-    t('Routing', '조건부 재정렬'),
-    t('Which queries need reranking?', '어떤 질문만 재정렬할까요?'),
-    t(
-      'If BM25 and dense search share no document in the top N, use the recorded reranking. Otherwise keep Hybrid. Try a different N.',
-      'BM25와 벡터 검색의 상위 N개에 공통 문서가 없을 때만 재정렬 결과를 사용합니다. 그 외에는 하이브리드 순위를 유지합니다. N을 바꿔 보세요.',
-    ),
-  ],
+  es: t('Which search puts the right paper first?', '어떤 검색이 관련 논문을 더 앞에 보여줄까요?'),
+  '003': t('Does hybrid search help in Korean?', '한국어 검색에서도 하이브리드가 유리할까요?'),
+  '004': t('RRF settings', '순위 상수'),
+  '005': t(
+    'What changes when vectors use eight bits?',
+    '벡터를 8비트로 압축하면 무엇이 달라질까요?',
+  ),
+  '006': t('When should the filter run?', '필터는 언제 적용해야 할까요?'),
+  '007': t('Does the larger model always win?', '큰 모델이 항상 원하는 안내문을 먼저 찾을까요?'),
+  '008': t(
+    'Does better retrieval lead to better routing?',
+    '문서를 잘 찾으면 문의도 제대로 분류할까요?',
+  ),
+  '009': t('When is a second search worth it?', '한 번 더 검색하면 몇 건을 더 해결할까요?'),
+  '010': t('Which queries need reranking?', '어떤 질문만 재정렬할까요?'),
 };
 const lab = Object.hasOwn(experiments, params.get('lab')) ? params.get('lab') : 'es';
 const tickets = ['003', '007', '008', '009'].includes(lab),
@@ -118,9 +65,9 @@ const name = {
   post: t('Post-filter', '검색 후 필터'),
   retry: t('Retry on NONE', 'NONE일 때 재검색'),
 };
-$('title').textContent = experiments[lab][1];
+$('title').textContent = experiments[lab];
 document.title = $('title').textContent + ' | Engineering Mythbusters';
-$('lead').textContent = experiments[lab][2];
+const reading = (text) => `<p class="reading">${esc(text)}</p>`;
 $('share').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
@@ -135,11 +82,14 @@ function updateURL() {
   const url = new URL(location.href);
   url.search = new URLSearchParams({ lang, lab, id: key, k });
   history.replaceState(null, '', url);
+  window.linkRankingExample?.(key);
 }
 const options = policy ? [1, 3, 5, 10] : [1, 3, 5];
 let k = options.includes(+params.get('k')) ? +params.get('k') : policy ? 5 : 3;
 function mount(choices, render, describe, controls = false) {
-  key = choices.some(([id]) => id === params.get('id')) ? params.get('id') : choices[0][0];
+  const example = tickets ? '4' : { es: '1191', '005': '198', '006': '1', '010': '800' }[lab];
+  const chosen = [params.get('id'), example].find((q) => choices.some(([id]) => id === q));
+  key = chosen || choices[0][0];
   $('chart').innerHTML =
     `<div class="options" ${controls ? '' : 'hidden'}><label>${policy ? t('Check overlap in', '공통 문서를 찾을 범위') : t('Results to inspect', '확인할 문서 수')}</label>${options.map((n) => `<button data-n="${n}">Top ${n}</button>`).join('')}</div><div id="stats"></div>`;
   $('detail').innerHTML =
@@ -216,16 +166,29 @@ async function korean() {
         positive.length,
       ) +
       detail +
+      (lab === '009'
+        ? reading(
+            t(
+              `Retrying added ${rows.filter((r) => r.retry).length} calls. Correct codes rose from ${counts[0]} to ${counts[1]}. A single hybrid search per ticket produced ${counts[2]} correct codes.`,
+              `재검색으로 모델을 ${rows.filter((r) => r.retry).length}번 더 호출해 맞힌 건수가 ${counts[0]}건에서 ${counts[1]}건으로 늘었습니다. 처음부터 하이브리드로 한 번 검색했을 때는 ${counts[2]}건을 맞혔습니다.`,
+            ),
+          )
+        : '') +
       note(
         gen
           ? t(
               'Six additional questions have no matching article. A correct code must also appear in the retrieved context. Each prompt was run once. This tests code selection, not general answer quality.',
               '답이 없는 문의 6개는 따로 집계합니다. 정답 코드가 검색한 문서에도 있어야 맞힌 것으로 봅니다. 한 번씩 실행한 코드 선택 과제이므로 자유 서술형 답변의 품질까지 판단할 수는 없습니다.',
             )
-          : t(
-              'One labeled article per query. The no-spaces condition removes all spaces from the query only. The corpus stays unchanged.',
-              '문의마다 정답 안내문은 한 개입니다. 띄어쓰기 실험은 질문에서만 공백을 모두 없앴습니다. 안내문은 그대로 사용합니다.',
-            ),
+          : lab === '007'
+            ? t(
+                'Both models use exact cosine search. They differ in architecture, vector dimensions and precision.',
+                '두 모델 모두 전체 문서에서 코사인 유사도를 계산했습니다. 구조, 벡터 차원, 정밀도에는 차이가 있습니다.',
+              )
+            : t(
+                'One labeled article per query. The no-spaces condition removes all spaces from the query only. The corpus stays unchanged.',
+                '문의마다 정답 안내문은 한 개입니다. 띄어쓰기 실험은 질문에서만 공백을 모두 없앴습니다. 안내문은 그대로 사용합니다.',
+              ),
       )
     );
   };
@@ -236,15 +199,60 @@ async function korean() {
       const j = positive.findIndex((r) => r.id === d);
       return esc(ko ? positive[j].article : english[j][1]);
     };
+    const verdict = (d) => {
+      if (d.answer === 'NONE')
+        return row.id === '-'
+          ? t('Correctly declined', '올바르게 보류')
+          : d.context.includes(row.id)
+            ? t('Declined despite having the right article', '정답 안내문이 있었지만 보류')
+            : t('Declined with no matching article', '정답 안내문이 없어 보류');
+      if (!d.supported)
+        return t('Code missing from the supplied articles', '받은 안내문에 없는 코드');
+      if (row.id === '-') return t('Should have declined', '보류해야 할 문의');
+      return d.answer === row.id
+        ? t('Correct code and evidence', '문의에 맞는 코드와 근거')
+        : t(
+            'In the supplied articles, but wrong for this ticket',
+            '받은 안내문에 있지만 문의와 맞지 않는 코드',
+          );
+    };
+    const rank = (m) => {
+      const n = row.lists[m].indexOf(row.id) + 1;
+      return label(m) + ' ' + (n ? t('#' + n, n + '위') : t('absent', '목록에 없음'));
+    };
+    const summary = gen
+      ? row.id === '-'
+        ? t(
+            'No article covers this request. NONE is the correct response.',
+            '대상 안내문이 없어 NONE으로 보류해야 하는 문의입니다.',
+          )
+        : lab === '009'
+          ? row.retry
+            ? t(
+                'The first answer was NONE. Compare the new evidence and the second answer below.',
+                '첫 응답이 NONE이어서 다시 검색했습니다. 새로 받은 안내문과 두 번째 응답을 대조해 보세요.',
+              )
+            : t(
+                `The first answer was ${row.nori.answer}. The rule accepts it without checking whether it matches ${row.id}.`,
+                `첫 응답으로 ${row.nori.answer} 코드를 받아 재검색을 생략했습니다. 이 규칙은 정답 코드가 ${row.id}인지 확인하지 않습니다.`,
+              )
+          : t(
+              'Open a code to see the article the model read. Check whether it covers the issue above.',
+              '코드를 펼쳐 모델이 읽은 안내문이 위 문의를 해결하는 내용인지 확인해 보세요.',
+            )
+      : (lab === '007' ? ['small', 'large'] : ['nori', 'large', 'rrf']).map(rank).join(' · ') +
+        '. ' +
+        t(`Only the first ${k} results are shown below.`, `아래에는 상위 ${k}개만 표시합니다.`);
     const detail = methods
       .map((m) => {
         const d = gen ? decision(row, m) : null;
         const ids = d ? d.context : row.lists[m].slice(0, k);
-        return `<div class="ranking"><b>${label(m)}</b><div>${d ? `<strong>${t('Output', '모델 응답')} ${esc(d.answer)}</strong> ${m === 'retry' && !row.retry ? t('(no retry)', '(재검색 생략)') : ''}<br>` : ''}${ids.map((doc) => `<details><summary>${doc === row.id ? '<em>' + doc + ' ✓</em>' : doc}</summary>${article(doc)}</details>`).join('') || t('No documents', '검색 결과 없음')}</div></div>`;
+        return `<div class="ranking"><b>${label(m)}</b><div>${d ? `<strong>${t('Output', '모델 응답')} ${esc(d.answer)}</strong> ${m === 'retry' && !row.retry ? t('(no retry)', '(재검색 생략)') : ''}<br>${verdict(d)}<br>` : ''}${ids.map((doc) => `<details><summary>${doc === row.id ? '<em>' + doc + ' ✓</em>' : doc}</summary>${article(doc)}</details>`).join('') || t('No documents', '검색 결과 없음')}</div></div>`;
       })
       .join('');
     return (
       `<p class="sample">${esc(title(i))}${ko ? '' : '<small lang="ko">' + esc(row.query) + '</small>'}</p><p>${row.id === '-' ? t('Expected answer: NONE', '기대 응답은 NONE입니다.') : `<em>${row.id}</em> ${article(row.id)}`}</p>` +
+      reading(summary) +
       detail
     );
   };
@@ -294,6 +302,12 @@ async function science() {
             summary.policy[m].hits5,
             ci(summary.policy[m]),
           ]),
+        ) +
+        reading(
+          t(
+            `With the top ${k} rule, ${summary.calls[k]} queries trigger reranking. ${summary.policy[k].hits5} queries have evidence in the final top five, compared with ${summary.policy.hybrid.hits5} without reranking. The score difference is too uncertain to call this a clear improvement.`,
+            `상위 ${k}개를 비교하면 ${summary.calls[k]}건을 재정렬합니다. 최종 상위 5편에서 관련 논문을 찾은 질문은 ${summary.policy[k].hits5}건입니다. 재정렬을 생략하면 ${summary.policy.hybrid.hits5}건입니다. 순위 점수가 확실히 개선됐다고 보기는 어렵습니다.`,
+          ),
         ) +
         note(
           t(
@@ -375,9 +389,50 @@ async function science() {
         [t('Selected', '최종 선택')]: overlap.length ? row.hybrid : row.rerank,
       };
     } else order = Object.fromEntries(methods.map((m) => [label(m), row.lists[m]]));
-    const gold = filter ? row.lists.filtered : q.relevant;
+    const gold = filter
+      ? row.lists.filtered.slice(0, 10)
+      : lab === '005'
+        ? row.lists.exact.slice(0, 10)
+        : q.relevant;
+    const first = (list) => {
+      const n = list.findIndex((id) => gold.includes(id)) + 1;
+      return n ? t('#' + n, n + '위') : t('outside the recorded list', '기록된 목록 밖');
+    };
+    if (policy) {
+      const selected = order[t('Selected', '최종 선택')];
+      context += reading(
+        t(
+          `First relevant paper · Hybrid ${first(row.hybrid)} · Reranked ${first(row.rerank)} · Selected ${first(selected)}. The rule checks for shared IDs, so an unrelated paper can prevent reranking.`,
+          `첫 관련 논문 순위 · 하이브리드 ${first(row.hybrid)} · 재정렬 ${first(row.rerank)} · 최종 선택 ${first(selected)}. 두 목록에 같은 논문이 하나만 있어도 질문과 관련이 있는지 확인하지 않고 재정렬을 건너뜁니다.`,
+        ),
+      );
+    } else if (filter) {
+      const { pre, post } = row.lists;
+      context += reading(
+        t(
+          `Filtering during search returned ${pre.length} papers. Filtering the top 50 afterward returned ${post.length}. A later filter cannot fill empty slots from beyond rank 50.`,
+          `검색 중에 조건을 적용하면 ${pre.length}편, 상위 50편을 찾은 뒤 거르면 ${post.length}편입니다. 검색 후 필터로는 51위 이후의 문서를 가져와 빈자리를 채울 수 없습니다.`,
+        ),
+      );
+    } else if (lab === '005') {
+      const matches = row.lists.int8.slice(0, 10).filter((id) => gold.includes(id)).length;
+      context += reading(
+        t(
+          `The int8 and exact lists share ${matches} of their top 10 papers. Green checks mark those in the exact top ten. Relevance is scored separately.`,
+          `int8 상위 10편 중 ${matches}편이 정확 검색과 겹칩니다. 초록색은 정확 검색 상위 10편에 든 문서입니다. 질문과의 관련성은 별도로 평가합니다.`,
+        ),
+      );
+    } else {
+      const { rrf, linear } = row.lists;
+      context += reading(
+        t(
+          `First relevant paper for this question, RRF ${first(rrf)}, Linear ${first(linear)}. Hits@5 counts any hit in the first five once. nDCG@10 gives more credit to higher ranks.`,
+          `이 질문의 첫 관련 논문은 RRF에서 ${first(rrf)}, Linear에서 ${first(linear)}입니다. Hits@5는 5위 안에 들면 한 건으로 세고, nDCG@10은 상위 10편에서 앞에 나올수록 높은 점수를 줍니다.`,
+        ),
+      );
+    }
     return (
-      `<p class="sample">${esc(window.claimTitle(id, q.text))}${ko ? '<small lang="en">' + esc(q.text) + '</small>' : ''}</p>${context}<p>${filter ? t('Green marks documents in the filtered exact top ten.', '초록색은 필터를 적용한 정확 검색 상위 10개에 포함된 문서입니다.') : t('Green marks papers labeled relevant. The benchmark includes claims that may be false.', '초록색은 관련 논문입니다. 평가용 주장에는 사실과 다른 내용도 포함됩니다.')}</p>` +
+      `<p class="sample">${esc(window.claimTitle(id, q.text))}${ko ? '<small lang="en">' + esc(q.text) + '</small>' : ''}</p>${context}${lab === '005' ? '' : `<p>${filter ? t('Green marks documents in the filtered exact top ten.', '초록색은 필터를 적용한 정확 검색 상위 10개에 포함된 문서입니다.') : t('Green marks papers labeled relevant. The benchmark includes claims that may be false.', '초록색은 관련 논문입니다. 평가용 주장에는 사실과 다른 내용도 포함됩니다.')}</p>`}` +
       Object.entries(order)
         .map(
           ([m, list]) =>
@@ -405,6 +460,17 @@ async function science() {
 const src = 'https://github.com/Munsik/engineering-mythbusters/tree/main/experiments/native';
 $('notes').innerHTML =
   `<p>${tickets ? t('Synthetic examples, not customer data. Nori BM25, BGE-M3 and EmbeddingGemma 2 ran locally. These results cannot establish performance across Korean domains.', '가상의 상담 사례로 만든 작은 실험입니다. Nori BM25, BGE-M3, EmbeddingGemma 2를 로컬에서 실행했습니다. 한국어 검색 전반으로 일반화할 수 없습니다.') : policy ? t('Paired bootstrap with 10,000 samples. Replay uses exact dense search and Python RRF from Experiment 002.', '실험 002의 정확 벡터 검색과 Python RRF 기록을 사용했습니다. 질문별 차이를 1만 번 복원 추출했습니다.') : t('Sequential local HTTP timings on an Apple M4 Pro, one observation per query and method after warm-up. Query encoding and generation are excluded. Intervals resample paired queries 10,000 times and are exploratory.', 'Apple M4 Pro에서 준비 실행 후 방식별로 각 질문을 한 번씩 순차 측정했습니다. 로컬 HTTP 요청 시간이며 질문 임베딩과 답변 생성은 제외했습니다. 신뢰구간은 질문별 차이를 1만 번 복원 추출한 탐색적 결과입니다.')}</p><div class="resources">${link(src, t('Run locally', '로컬 실행 방법'))} ${link(tickets ? 'service.json' : policy ? '../retrieval/run.json' : 'scifact.json', t('Raw results', '원본 결과'))} ${tickets ? '' : link('analysis.json', t('Paired statistics', '통계 결과'))}</div>`;
+if (!tickets && !policy) {
+  const docs = 'https://www.elastic.co/docs/reference/';
+  const [path, title] = filter
+    ? ['query-languages/query-dsl/query-dsl-knn-query', 'kNN']
+    : lab === '005'
+      ? ['elasticsearch/mapping-reference/dense-vector', 'dense_vector']
+      : ['elasticsearch/rest-apis/search-rank-eval', '_rank_eval'];
+  $('notes')
+    .querySelector('.resources')
+    .insertAdjacentHTML('beforeend', link(docs + path, 'Elastic Docs · ' + title));
+}
 (tickets ? korean() : science()).catch((e) => {
   console.error(e);
   $('lead').textContent = t(

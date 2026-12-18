@@ -229,13 +229,15 @@ function init({ meta, queries, passages }) {
       k === 5 ? pick('Show top 10', '10개 보기') : pick('Show top 5', '5개 보기');
     $('expand').setAttribute('aria-expanded', String(k === 10));
     $('mobilequery').textContent = q.query;
-    const logits = q.runs[base].logits;
-    const order = q.pool
-      .slice(0, base)
-      .map((id, i) => ({ id, score: logits[i] }))
-      .sort((a, b) => b.score - a.score)
-      .map((x) => x.id)
-      .concat(q.pool.slice(base));
+    const ordered = (n) =>
+      q.pool
+        .slice(0, n)
+        .map((id, i) => ({ id, score: q.runs[n].logits[i] }))
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.id)
+        .concat(q.pool.slice(n));
+    const order = ordered(base),
+      selected = ordered(w);
     const left = order.slice(0, k),
       right = q.runs[w].top.slice(0, k);
     const direct = (n) => q.runs[n].top.filter((id) => q.labels[id] === 2).length;
@@ -252,6 +254,27 @@ function init({ meta, queries, passages }) {
       direct(base) +
       ' → ' +
       direct(w);
+    const rank = (n) => pick('#' + n, n + '위');
+    const movements = Object.keys(q.labels)
+      .filter((id) => q.labels[id] === 2)
+      .map(
+        (id) =>
+          docs[id].title +
+          ' ' +
+          (order.includes(id)
+            ? rank(order.indexOf(id) + 1) + ' → ' + rank(selected.indexOf(id) + 1)
+            : pick(
+                'outside the first 50, so the model never saw it',
+                '처음 찾은 50개에 없어 재정렬 대상에서 제외',
+              )),
+      );
+    $('rankReading').textContent =
+      movements.join(' · ') +
+      (movements.length ? '. ' : '') +
+      pick(
+        'nDCG@10 rewards relevant articles near the top. Anything below tenth place earns no points.',
+        'nDCG@10은 상위 10개에서 관련 문서가 앞에 나올수록 높아집니다. 11위부터는 점수에 반영되지 않습니다.',
+      );
     const grade = (id) => ['', 'partial', 'direct'][q.labels[id] || 0];
     function card(id, i, target) {
       const p = docs[id],

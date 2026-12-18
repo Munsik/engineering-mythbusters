@@ -215,7 +215,7 @@ async function benchmark() {
     ids = Object.keys(topics);
   let a = safeWindow(input.get('base'), 0),
     b = safeWindow(input.get('window'), 30);
-  let id = Object.hasOwn(topics, input.get('id')) ? input.get('id') : null;
+  let id = Object.hasOwn(topics, input.get('id')) ? input.get('id') : '800';
   let group = ['All', 'Improved', 'Tied', 'Worse'].includes(input.get('group'))
     ? input.get('group')
     : 'All';
@@ -425,6 +425,17 @@ async function benchmark() {
     const found = pool.filter((x) => x.gold).length;
     $('topicStats').innerHTML =
       `<span>${pick('Query', '질문')} #${id}</span><span>${pick(found + ' of ' + topic.relevant.length + ' labeled papers retrieved', '관련 논문 ' + topic.relevant.length + '개 중 ' + found + '개 검색')}</span><strong class="${color(delta(id))}">Δ ${signed(delta(id))} nDCG@10</strong><button class="textlink" id="gold">${pick('View labels', '관련 문서 보기')}</button><a href="?mode=live&lang=${window.labLocale.lang}#${new URLSearchParams({ text: topic.text, window: b || 10 })}">${pick('Try live', '직접 실행')} ↗</a>`;
+    window.linkRankingExample?.(id);
+    const rank = (list) => list.findIndex((doc) => doc.gold) + 1;
+    $('queryReading').textContent = found
+      ? pick(
+          `First labeled paper in each list, #${rank(left)} → #${rank(right)}. Only the first ten places contribute to the score.`,
+          `각 목록의 첫 관련 논문은 ${rank(left)}위 → ${rank(right)}위입니다. 점수에는 상위 10편만 반영됩니다.`,
+        )
+      : pick(
+          'The first 50 papers contain no labeled evidence. Both scores are zero. Reranking all 50 still leaves the right paper out.',
+          '처음 찾은 50편에 관련 논문이 없어 두 점수가 모두 0입니다. 50편 전부를 다시 정렬해도 빠진 논문은 찾을 수 없습니다.',
+        );
     $('gold').onclick = () =>
       modal(
         `<div class="eyebrow">${pick('PUBLISHED RELEVANCE LABELS', '공개 관련성 평가 자료')}</div><h2 id="dialogTitle">${esc(topic.text)}</h2>` +
@@ -588,6 +599,21 @@ function playground() {
     const overlap = right
       ? right.slice(0, k).filter((x) => left.slice(0, k).some((y) => y.id === x.id)).length
       : 0;
+    $('liveReading').textContent = !pool.length
+      ? pick(
+          'No keyword matches. Try fewer words or use the next step to search by meaning.',
+          '일치하는 단어가 없습니다. 검색어를 줄이거나 다음 단계에서 의미가 비슷한 논문을 찾아보세요.',
+        )
+      : (right?.length
+          ? pick(
+              `The new top paper was #${right[0].rank} in keyword search. `,
+              `재정렬 후 1위 논문은 키워드 검색에서 ${right[0].rank}위였습니다. `,
+            )
+          : '') +
+        pick(
+          'This view has no relevance labels. Open the abstract to check whether it answers your question.',
+          '직접 검색 화면에는 정답 표시가 없습니다. 초록을 열어 질문에 답하는 논문인지 확인하세요.',
+        );
     lists($('rankings'), {
       left,
       right,

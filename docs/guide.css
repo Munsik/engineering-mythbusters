@@ -884,3 +884,59 @@ body[data-lesson] > header {
   color: white;
   text-decoration: none;
 }
+
+#guideContent .reading,
+#guideContent .lessonCheck {
+  color: #213d50;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: #edf8f6;
+  border-left: 3px solid var(--sea);
+  border-radius: 4px;
+}
+#guideContent .lessonCheck {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 24px;
+}
+.lessonCheck summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.lessonCheck div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#guideContent .lessonCheck button {
+  padding: 9px 14px;
+  background: white;
+  border: 1px solid #a4b8cb;
+  border-radius: 8px;
+  color: #213d50;
+  font-size: 14px;
+  white-space: normal;
+  height: auto;
+  line-height: 1.4;
+}
+#guideContent .lessonCheck button:is([aria-pressed='true'], :hover) {
+  color: white;
+  background: #08634f;
+}
+.lessonCheck p:empty,
+.reading:empty {
+  display: none;
+}
+.stepEnd .upNext b {
+  display: block;
+  color: #213d50;
+  margin-bottom: 3px;
+}
+[lang='ko'] #guideContent :is(.intro p, .reading, .lessonCheck, .upNext) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

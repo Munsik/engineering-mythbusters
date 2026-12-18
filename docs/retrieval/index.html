@@ -31,6 +31,7 @@
     <script src="../locale.js"></script>
     <script src="../claims-ko.js"></script>
     <link rel="stylesheet" href="../guide.css" />
+    <script src="../lessons.js"></script>
     <script src="../guide.js"></script>
   </head>
   <body data-page="002" data-root="../">
@@ -86,6 +87,7 @@
               ><span>Each square is one query. Select a square to inspect its ranks.</span>
             </div>
             <div id="matrix"></div>
+            <p id="recoveryReading" class="reading"></p>
             <div id="readout" aria-live="polite"></div>
           </section>
           <details class="panel box readMore" data-recovery id="fullMetrics">
@@ -202,6 +204,7 @@
           </div>
         </div>
         <div id="topicStats"></div>
+        <p id="rankReading" class="reading"></p>
         <div id="grid"></div>
         <div id="toolbar">
           <span>Open a paper to trace its rank across all four methods.</span

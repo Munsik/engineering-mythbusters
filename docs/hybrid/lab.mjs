@@ -58,11 +58,10 @@ $('notes').innerHTML =
   `<a download href="metrics.csv">${t('Measurements', '측정 결과')} · CSV</a><a download href="trace.json">${t('Raw data', '원본 기록')} · JSON</a><a href="https://github.com/Munsik/engineering-mythbusters/tree/main/experiments/011-hybrid">${t('Reproduce this run', '실험 재현 방법')}</a><a href="https://www.elastic.co/subscriptions">${t('Elastic subscriptions', 'Elastic 구독 등급')}</a><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever">RRF</a><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/linear-retriever">Linear</a>`;
 
 function start([s, trace, topics]) {
-  say(
-    'lead',
-    'Yes. Basic accepted query + knn and two searches in one _msearch request. We could combine their results in Python. The built-in RRF and Linear retrievers returned HTTP 403 on Basic and ran on Trial. We recorded these searches on two local nodes.',
-    '네. Basic에서 query + knn으로 두 점수를 합치거나, _msearch로 두 검색 결과를 한 번에 받아 Python에서 순위를 합칠 수 있었습니다. 내장 RRF와 Linear는 Basic에서 403 오류가 났고 Trial에서 실행됐습니다. 아래는 두 로컬 노드에서 측정한 기록입니다.',
-  );
+  $('lead').textContent = window.labLessons(t)['011'].intro;
+  const reading = document.createElement('p');
+  reading.className = 'reading';
+  $('finding').after(reading);
   say(
     'compareTitle',
     'Same Trial index, two ways to combine results',
@@ -193,6 +192,11 @@ function start([s, trace, topics]) {
       'finding',
       `Client → Elasticsearch · ${w} worker${w === '1' ? '' : 's'}, run ${r}. Native fusion transferred ${pct}% fewer bytes. The change in nDCG@10 was ${fixed(diff.delta)} with a 95% confidence interval of ${asCI(diff)}. ${audit.changed.length} queries changed order in the top ten.`,
       `앱 → Elasticsearch 순으로 표시했습니다. 동시 요청 ${w}개, ${r}회차에서 내장 기능을 쓰면 전송량이 ${pct}% 줄었습니다. nDCG@10 차이는 ${fixed(diff.delta)}이고 95% 신뢰구간은 ${asCI(diff)}입니다. 질문 ${audit.changed.length}개에서 상위 10개의 순위가 달랐습니다.`,
+    );
+    const faster = es.p95_ms < app.p95_ms;
+    reading.textContent = t(
+      `The server sent ten results instead of two lists of 50. In this run p95 ${faster ? 'fell' : 'did not fall'}. It measures how long 95% of requests took to finish. Built-in RRF and Linear ran on Trial and returned HTTP 403 on Basic. On Basic, we used _msearch and combined ranks in Python.`,
+      `서버가 50개씩 두 목록을 보내던 방식에서 최종 10개만 보내는 방식으로 바뀌었습니다. 이번 회차에서 요청의 95%가 끝나는 시간(p95)은 ${faster ? '줄었습니다' : '줄지 않았습니다'}. 내장 RRF와 Linear는 Trial에서 실행됐고 Basic에서는 HTTP 403이 반환됐습니다. Basic에서는 _msearch로 두 목록을 받아 Python에서 합쳤습니다.`,
     );
     const shown = blocks.filter((b) =>
       scope === 'both'
