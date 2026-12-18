@@ -1,5 +1,17 @@
 # Engineering Mythbusters
 
+## Experiment 002 · What did BM25 miss?
+
+[Explore the 36 misses](https://munsik.github.io/engineering-mythbusters/retrieval/) · [Live Playground](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live) · [Results and reproduction](experiments/002-retrieval/) · [Recovery CSV](docs/retrieval/recovery.csv)
+
+**Dense recovered 23 of 36 misses. Hybrid recovered 21 and kept 263 of the original 264 hits.** On the same 300 SciFact queries, hybrid had the highest mean nDCG@10 (0.6894). Reranking the first 30 hybrid results put evidence in the top ten for three more of the original misses, while the full-set hit count at ten fell from 253 to 246.
+
+[![Compare recovery at 10 and 50, retrieval quality and latency](docs/assets/recovery.png)](https://munsik.github.io/engineering-mythbusters/retrieval/)
+
+Try [query 800](https://munsik.github.io/engineering-mythbusters/retrieval/?id=800#explorer). Open **View evidence** to see the paper move from a BM25 miss to dense rank 2, hybrid rank 20 and reranked rank 1. Then try [query 834](https://munsik.github.io/engineering-mythbusters/retrieval/?id=834#explorer), the one previous hit that hybrid lost. Choose **Run live** or type an English question to compare four rankings in your browser. Only exact benchmark questions have relevance judgments.
+
+## Experiment 001 · Reranking
+
 **Does reranking more documents help?** Inspect the public benchmark, then type your own question and see how the rankings change.
 
 [Benchmark](https://munsik.github.io/engineering-mythbusters/) · [Live Playground](https://munsik.github.io/engineering-mythbusters/?mode=live) · [Protocol and reproduction](experiments/001-reranking/scifact/) · [Airline pilot](https://munsik.github.io/engineering-mythbusters/pilot.html)
@@ -25,7 +37,7 @@ We ran 300 test queries against 5,183 abstracts, using all 339 published positiv
 
 All scores were checked against TREC evaluation bindings. [Download the run](https://munsik.github.io/engineering-mythbusters/scifact/run.json) or [review per-query metrics and intervals](https://munsik.github.io/engineering-mythbusters/scifact/summary.json). These are measurements on a single machine, domain and model. Claims in SciFact may be contradicted by the retrieved papers.
 
-## Live Playground
+### Live Playground for Experiment 001
 
 1. Enter an English question or choose an example. BM25 runs locally in a Web Worker.
 2. Compare the original list with the first 10, 30 or 50 documents rescored by quantized MiniLM. With a larger window you can compare a smaller prefix of the same scores. Open a paper to inspect its abstract and ranks.
@@ -66,7 +78,7 @@ This is a teaching pilot on one Apple M4 Pro, 80 fictional airline help articles
 
 Build the same portable file from source with `python3 scripts/offline.py`. It writes to `dist/`. For an optional browser check with Playwright and Chrome installed, run `node tests/browser.cjs` after building. The test accepts a deployed playground URL as its first argument.
 
-## Run both experiences locally
+## Run the experiments locally
 
 From the repository root, with Python 3 installed, run
 
@@ -74,10 +86,10 @@ From the repository root, with Python 3 installed, run
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Visit [the local demo](http://127.0.0.1:8000/). Opening the HTML directly from disk can block the data request. All fonts, logic and data are bundled. Once cloned, the demo works without internet access.
+Visit [reranking](http://127.0.0.1:8000/) or [retrieval](http://127.0.0.1:8000/retrieval/). Opening the HTML directly from disk can block the data request. All fonts, logic and data are bundled. Once cloned, the demo works without internet access.
 
 ## Verification
 
-Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate both recorded runs and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
+Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
 
 An independent project by [Munsik Kim](https://github.com/Munsik). See [data attribution, model, runtime and font licenses](NOTICE.md). Related projects include [Engineering Notes](https://munsik.github.io/engineering-notes/) and [Hybrid Search Lab](https://github.com/Munsik/es-hybrid-search-lab).

@@ -19,3 +19,8 @@ The browser assets in [docs/live/vendor](docs/live/vendor/) are distributed with
 - Inter by the Inter Project Authors, [SIL Open Font License](docs/assets/OFL.txt).
 
 Elasticsearch is an external benchmark dependency. This site is an independent project.
+
+## Experiment 002
+
+- The SciFact document matrix, ordered IDs, ranked lists and query recovery table in [docs/retrieval](docs/retrieval/) derive from the BEIR collection credited above. We computed normalized document embeddings, similarity rankings, rank fusion and reranking scores. These data adaptations are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41), [Apache 2.0](docs/live/vendor/Apache-2.0.txt). The browser uses the unmodified tokenizer and upstream `onnx/model_quint8_avx2.onnx` renamed `encoder.onnx`. The benchmark and matrix build use the FP32 version. [Pinned hashes](experiments/002-retrieval/build_vectors.py). The same cross-encoder, browser runtime and fonts listed above are reused.
