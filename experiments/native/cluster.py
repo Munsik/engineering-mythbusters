@@ -7,8 +7,8 @@ import uuid
 
 
 class Cluster:
-    def __init__(self):
-        self.http = http.client.HTTPConnection('127.0.0.1', int(os.getenv('ES_PORT', '19258')), timeout=180)
+    def __init__(self, port=None):
+        self.http = http.client.HTTPConnection('127.0.0.1', port or int(os.getenv('ES_PORT', '19258')), timeout=180)
         info = self.call('GET', '/')
         if info['cluster_name'] != 'mb-native-local' or info['version']['number'] != '9.6.0':
             raise RuntimeError('Use a disposable mb-native-local 9.6.0 node.')

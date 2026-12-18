@@ -24,6 +24,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy==2.2.6
       - run: python experiments/002-retrieval/report.py
+      - run: node --check docs/hybrid/lab.mjs
+      - run: python -m compileall -q experiments/011-hybrid && bash -n experiments/011-hybrid/nodes.sh
+      - run: python experiments/011-hybrid/analyze.py --check
       - name: Check native ranking comparisons
         run: |
           python experiments/native/analysis.py > "$RUNNER_TEMP/native.json"

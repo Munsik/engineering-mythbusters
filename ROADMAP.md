@@ -21,6 +21,8 @@ These examples illustrate sensitivity to the chosen constraints. Deadlines were 
 
 The native lab covers exact search, HNSW, int8, filtered retrieval, RRF, Linear and reranking. Experiments 003 and 007–009 are small Korean pilots with synthetic judgments. Experiment 004 replays RRF settings. Experiment 010 simulates selective reranking. The next validation steps below extend those measurements.
 
+[011 · Hybrid on Basic](experiments/011-hybrid/) compares nine strategies on two Elasticsearch 9.6.0 nodes. Inspect [a tied result](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=en&q=507#detail) or compare repeated timings on the same Trial node. Sustained multi-shard load remains open.
+
 ## Further validation
 
 1. **Does hybrid still help in Korean?** Compare Korean BM25 with Nori, multilingual E5, equal-weight RRF and a normalized linear blend. Use the Korean MIRACL corpus and labels. Select weights and depth using training queries only, then freeze the protocol before scoring dev. Report paired nDCG@10, Hits@5, gains and losses by query length. Separately test original and spacing-perturbed queries with unchanged intent. Treat these as paired variants. Keep a small, separately judged set of product codes, English acronyms and Korean troubleshooting requests for domain transfer. Never pool these with the benchmark.
@@ -28,6 +30,8 @@ The native lab covers exact search, HNSW, int8, filtered retrieval, RRF, Linear 
 3. **When should an agent decline to answer?** Compare single-pass retrieval with a bounded second search through an index search tool. Use synthetic tenant roles, conflicting versions and deliberately unanswerable questions. Enforce authorization before retrieval and check every returned passage, tool trace and citation. Block promotion on any unauthorized disclosure. Report correct abstention, citation support, tool calls, latency and cost per supported answer. Review disagreements against source text.
 
 ## 한국어
+
+[실험 011](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=ko)은 Basic과 Trial에서 검색 방식 9가지를 비교합니다. 같은 Trial 색인에서 앱과 내장 기능의 순위, 응답시간, 전송량을 확인할 수 있습니다. 여러 샤드에 장시간 부하를 주는 실험은 아직 진행하지 않았습니다.
 
 ### 지금 실행할 수 있는 실험
 

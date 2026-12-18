@@ -16,16 +16,25 @@
 | 008 · RAG routing accuracy | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=008&lang=en) | [검색 결과와 답변](https://munsik.github.io/engineering-mythbusters/native/?lab=008&lang=ko) |
 | 009 · Retry on abstention | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=en) | [답변 보류 후 재검색](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=ko) |
 | 010 · Selective reranking | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=en) | [조건부 재정렬](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=ko) |
+| 011 · Hybrid on Basic | [Basic vs Trial](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=en) | [Basic과 Trial 비교](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=ko) |
 
 The language switch preserves benchmark settings. Both live interfaces accept English queries. Switching languages carries the input in the URL fragment and requires running the search again. The airline pilot includes Korean translations of all 15 questions and 80 articles. All 300 SciFact claims include Korean reading aids. The claims can be false. Scientific papers, labels, model inputs and recorded ranks retain the English benchmark.
 
 한국어 화면에서 항공사 데모의 질문과 안내 문서 전체를 읽을 수 있습니다. SciFact의 평가용 주장 300개 모두에 한국어 번역을 덧붙였습니다. 여기에는 사실과 다른 주장도 있습니다. 논문과 검색 입력은 영어 원문을 사용합니다. 실시간 검색 도중 언어를 변경하면 검색어가 주소의 # 뒤에 유지되며 검색은 다시 실행해야 합니다.
 
+## 011 · Can you run hybrid search on Basic?
+
+**Yes.** Elasticsearch 9.6.0 Basic accepted `query + knn` and `_msearch`. We combined the two lists in Python for client RRF and Linear. Both built-in retrievers returned license errors on Basic and ran on Trial. Client and native Linear scored 0.7146 nDCG@10 on SciFact. Native Linear reduced HTTP body bytes by 46% on the same Trial node. Latency varied between runs.
+
+**Basic에서 하이브리드 검색이 가능합니다.** 키워드와 벡터 점수는 `query + knn`으로 합칠 수 있습니다. 실험 002에서는 Python으로 순위를 합쳤고, Elasticsearch 실험실에서 내장 RRF와 Linear를 실행할 때는 Trial을 사용했습니다. 실험 011에서 두 방식을 같은 색인으로 비교했습니다. [507번 질문](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=ko&q=507#detail)에서 동점 처리 기준에 따라 관련 논문이 1위와 2위로 갈리는 이유를 확인해 보세요.
+
+[Method and reproduction / 실험 방법](experiments/011-hybrid/) · [60 measurement blocks / 측정 결과](docs/hybrid/metrics.csv) · [Paired comparisons / 질문별 점수 차이 분석](docs/hybrid/summary.json)
+
 ## Start with a decision
 
 **Which five papers would you send to a model?** In 002, Hybrid found evidence for 232 of 300 queries in its first five results. Among the 36 queries missed by BM25 at 50, it found none in the first five. Dense found 11. Open 004 and change the fusion constant to see which questions change. These settings were examined on the test split. Tune on separate data before deploying.
 
-**Where does the search run?** The benchmark pages replay measurements. The two live playgrounds use browser BM25 and quantized ONNX models. Elasticsearch 9.6.0 handled retrieval in the original benchmarks. Python combined the lists in 002. The [new native lab](experiments/native/) runs HNSW, RRF, Linear, filters, ranking evaluation and a text similarity reranker through Elasticsearch. Use the local scripts to send your own query to a disposable node. No public cluster or API credentials are needed.
+**Where does the search run?** The benchmark pages replay measurements. The two live playgrounds use browser BM25 and quantized ONNX models. Elasticsearch 9.6.0 handled retrieval in the original benchmarks. Python combined the lists in 002. The [native lab](experiments/native/) uses a local Trial node to run HNSW, RRF, Linear, filters, ranking evaluation and a text similarity reranker through Elasticsearch. Use the local scripts to send your own query to a disposable node. No public cluster or API credentials are needed.
 
 **What changed with native retrieval?** On the same 300 questions, Linear reached 0.7146 nDCG@10 and RRF reached 0.6887. Both returned a labeled paper in the first five results for 233 queries. The new timings exclude query encoding. See [raw ranks](docs/native/scifact.json), [paired intervals](docs/native/analysis.json) and [the original benchmark recheck](docs/retrieval/recheck.csv). The recheck preserves individual timings from five extra passes over BM25, Dense and Hybrid. Browser BM25 matched the Elasticsearch top ten in the exact same order for 81 of 300 queries.
 

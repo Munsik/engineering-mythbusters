@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Hybrid search · Basic vs Trial | Engineering Mythbusters</title>
+    <link rel="icon" href="../assets/mark.svg" />
+    <link rel="stylesheet" href="../lab.css" />
+    <link rel="stylesheet" href="../locale.css" />
+    <link rel="stylesheet" href="../native/native.css" />
+    <link rel="stylesheet" href="hybrid.css" />
+    <script src="../locale.js"></script>
+    <script src="../claims-ko.js"></script>
+    <script type="module" src="lab.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="../" class="brand"
+          ><img alt="" width="34" height="34" src="../assets/mark.svg" />Engineering Mythbusters</a
+        >
+        <nav>
+          <a href="../">001</a><a href="../retrieval/">002</a
+          ><a href="../native/">Elasticsearch lab</a>
+        </nav>
+        <div class="actions"><button class="primary" id="share">Share</button></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript><a href="metrics.csv">Download CSV · 측정 결과</a></noscript>
+      <div class="intro">
+        <div>
+          <div class="eyebrow">011 &nbsp; / &nbsp; ELASTICSEARCH 9.6.0 &nbsp; / &nbsp; SCIFACT</div>
+          <h1 id="title">Hybrid search on Basic</h1>
+          <p id="lead" role="status">Loading results…</p>
+        </div>
+      </div>
+      <div id="lab" hidden>
+        <section class="panel" id="compare">
+          <div class="heading">
+            <h2 id="compareTitle"></h2>
+            <div class="options" id="method"></div>
+          </div>
+          <div id="cards"></div>
+          <div class="footnote" id="finding"></div>
+        </section>
+        <section class="panel">
+          <h2 id="bench"></h2>
+          <div class="controls">
+            <div class="options" id="scope"></div>
+            <div class="options" id="workers"></div>
+            <div class="options" id="repeat"></div>
+          </div>
+          <p id="legend"></p>
+          <div class="scroll" id="results" tabindex="0"></div>
+          <p id="caveat"></p>
+          <details>
+            <summary id="statsTitle"></summary>
+            <div id="stats" class="scroll" tabindex="0"></div>
+            <p id="statsNote"></p>
+          </details>
+        </section>
+        <section class="panel" id="detail">
+          <div class="heading">
+            <h2 id="explore"></h2>
+            <div class="options" id="inspect"></div>
+          </div>
+          <p id="audit"></p>
+          <div class="options" id="filter"></div>
+          <select id="query"></select>
+          <p class="sample" id="claim"></p>
+          <div class="options" id="tie"></div>
+          <p id="replay" role="status" hidden></p>
+          <div class="scroll" id="order" tabindex="0"></div>
+          <div class="footnote" id="formula"></div>
+        </section>
+        <section class="panel" id="ops"></section>
+      </div>
+      <footer id="notes" class="resources"></footer>
+    </main>
+  </body>
+</html>

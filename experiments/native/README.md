@@ -2,6 +2,8 @@
 
 [English replay](https://munsik.github.io/engineering-mythbusters/native/?lang=en) · [한국어 실측 결과](https://munsik.github.io/engineering-mythbusters/native/?lang=ko) · [한국어 설명](#한국어)
 
+The SciFact run here used **Trial**. In [011](../011-hybrid/) we also tested Basic. Basic accepted `query + knn` and `_msearch`. Its built-in RRF and Linear retrievers returned HTTP 403.
+
 ## Which parts actually run on Elasticsearch?
 
 The website reads [saved response IDs and timings](../../docs/native/scifact.json). The scripts here sent real requests to a disposable Elasticsearch 9.6.0 node. The English SciFact run used one primary, no replicas and one merged segment on an Apple M4 Pro, with a 1 GiB heap and a fresh local trial license. No remote inference service or API credit was used.
@@ -74,6 +76,8 @@ python experiments/native/service.py --output .cache/service.json
 - **010** replays the original English retrieval lists. If there is no overlap in the first N keyword and dense results, substitute the original reranked list. Otherwise keep Hybrid. We report simulated calls and measured-rank quality, not dollar savings.
 
 ## 한국어
+
+이 실험의 SciFact 검색에는 Trial을 사용했습니다. [실험 011](../011-hybrid/#한국어)에서는 Basic과 Trial에서 같은 요청을 실행했습니다. Basic에서는 `query + knn`과 `_msearch`가 동작했고 내장 RRF와 Linear는 라이선스 오류로 실행되지 않았습니다.
 
 이 페이지는 로컬 Elasticsearch 9.6.0에서 실행한 결과를 재생합니다. GitHub Pages에서 검색 서버로 직접 연결하지 않습니다. 위 명령에서 `--query`에 영어 질문을 넣으면 실제 Elasticsearch에 요청을 보낼 수 있습니다. 실행할 때마다 임시 색인을 만들고 종료 시 삭제합니다. 보안 기능을 끈 예제이므로 외부에서 접속할 수 없는 별도 테스트 노드에서만 실행하세요. 기존 클러스터의 라이선스는 변경하지 마세요.
 

@@ -8,7 +8,7 @@ from run import Cluster, predict, main
 from replay import cross_encoder
 
 
-def experiment():
+def experiment(runner=main):
     node = Cluster()
     model = cross_encoder()
     secret = secrets.token_hex(24)
@@ -66,7 +66,7 @@ def experiment():
                 'response':{'json_parser':{'reranked_index':'$.results[*].index',
                                             'relevance_score':'$.results[*].score'}}}})
             try:
-                main(name)
+                runner(name)
             finally:
                 node.call('DELETE', endpoint)
         finally:

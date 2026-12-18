@@ -124,6 +124,10 @@ $('switcher').innerHTML = Object.entries(experiments)
       `<a ${id === lab ? 'aria-current="page"' : ''} href="${id === '004' ? '../retrieval/?lang=' + lang + '#fusion' : '?lang=' + lang + '&lab=' + id}">${id === 'es' ? '' : id + ' '}${title}</a>`,
   )
   .join('');
+$('switcher').insertAdjacentHTML(
+  'beforeend',
+  `<a href="../hybrid/?lang=${lang}">011 · ${t('Basic vs Trial', 'Basic과 Trial 비교')}</a>`,
+);
 $('title').textContent = experiments[lab][1];
 document.title = $('title').textContent + ' | Engineering Mythbusters';
 $('lead').textContent = experiments[lab][2];
@@ -132,8 +136,11 @@ $('source').textContent =
   (tickets
     ? t('SYNTHETIC KOREAN SUPPORT PILOT', '가상 고객 문의로 진행한 한국어 예비 실험')
     : policy
-      ? t('SCIFACT 002 / POLICY REPLAY', 'SCIFACT 002 / 기록으로 조건 변경')
-      : t('SCIFACT / ELASTICSEARCH 9.6.0', 'SCIFACT / ELASTICSEARCH 9.6.0'));
+      ? t(
+          'SCIFACT 002 / PYTHON RRF / POLICY REPLAY',
+          'SCIFACT 002 / Python 순위 결합 / 기록으로 조건 변경',
+        )
+      : t('SCIFACT / ELASTICSEARCH 9.6.0 TRIAL', 'SCIFACT / ELASTICSEARCH 9.6.0 TRIAL'));
 $('share').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
