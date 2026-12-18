@@ -1,0 +1,21 @@
+id	split	query
+01	dev	Can I bring a dog on my flight?
+02	dev	How do I change the date of my flight?
+03	dev	Can I use Wi-Fi during a flight?
+04	dev	Where can I get a receipt for my flight?
+05	dev	How do I choose a seat on my flight?
+06	test	What if my suitcase never arrives after my flight?
+07	test	Can I get my money back if you cancel my flight?
+08	test	How can I correct a spelling mistake on my flight ticket?
+09	test	Can my child take a flight without an adult?
+10	test	How do I arrange a wheelchair for my flight?
+11	test	Will my bags go straight to my final stop on a connecting flight?
+12	test	Can I take a guitar on the flight with me?
+13	test	What happens if I miss my next flight because the first one was late?
+14	test	How do I get a meal without meat on my flight?
+15	test	Can I leave the airport during a long wait between flights?
+16	test	Can I use points to get a better seat on my flight?
+17	test	When does online check-in close for my flight?
+18	test	Can I take a pushchair right up to the flight gate?
+19	test	Where can I find something I left on my flight?
+20	test	How do I get a letter proving my flight was delayed?
