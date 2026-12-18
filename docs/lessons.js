@@ -3,8 +3,8 @@
 window.labLessons = (t) => ({
   pilot: {
     intro: t(
-      'BM25 ranks articles by matching words. MiniLM reads each question and article together. For the guitar question (#12), switch from 10 to 30 and follow both articles that answer it.',
-      'BM25는 검색어와 일치하는 단어를 기준으로 문서에 점수를 매깁니다. MiniLM은 질문과 문서를 함께 읽습니다. 12번 기타 반입 문의에서 후보를 10개에서 30개로 늘려 보세요. 답이 되는 두 안내문의 순위가 어떻게 달라지나요?',
+      'BM25 finds articles by keyword. MiniLM reads each article alongside the question and ranks it again. Try 10 articles, then 30. Where does the second article about musical instruments end up?',
+      'BM25가 키워드로 안내문을 찾으면 MiniLM이 질문과 안내문을 함께 읽고 순위를 다시 매깁니다. 상위 10개를 선택한 뒤 30개로 늘려 보세요. 대형 악기 운송 안내는 몇 위까지 올라오나요?',
     ),
     why: t(
       'The cabin policy moved up for one passenger. A change that helps this question can push other answers down. Test it across 300 research questions.',
@@ -23,12 +23,12 @@ window.labLessons = (t) => ({
   },
   '001': {
     intro: t(
-      'Compare reranking 30 and 50 papers against keyword search. Count the queries that got worse, then inspect query 800. Why does its score stay at zero?',
-      '키워드 검색을 기준으로 후보 30개와 50개를 재정렬했을 때 각각 몇 건이 나빠지는지 보세요. 이어서 800번 질문은 왜 점수가 계속 0인지 확인해 보세요.',
+      'Try reranking 30 papers, then 50. How many queries scored lower than keyword search? Look at query 800 to see why both settings score zero.',
+      '상위 30편과 50편을 차례로 선택해 보세요. 키워드 검색보다 점수가 낮아진 질문은 몇 개인가요? 800번 질문은 왜 두 번 다 0점일까요?',
     ),
     why: t(
-      'For 36 questions the first 50 results contained no labeled evidence. A reranker has nothing to move up in those cases. Can a vector search find the missing papers?',
-      '질문 36개는 처음 찾은 50편 안에 관련 논문이 한 편도 없었습니다. 순서를 바꿔도 해결되지 않으니 이번에는 벡터 검색으로 후보를 더 찾아보겠습니다.',
+      'For 36 queries, none of the top 50 papers were relevant according to the benchmark. Could vector search find what keyword search missed?',
+      '36개 질문에서는 처음 찾은 50편 중 관련 논문이 한 편도 없었습니다. 다른 검색 방법으로는 찾을 수 있을까요?',
     ),
     question: t(
       'What should you check first when a reranker makes no difference?',
@@ -46,20 +46,20 @@ window.labLessons = (t) => ({
   },
   '002': {
     intro: t(
-      'BM25 missed the evidence for 36 of 300 questions. Vector search looks for similar meaning. Hybrid search combines both lists. Pick a square and compare the first relevant rank in each list.',
-      '키워드 검색으로는 300건 중 36건에서 관련 논문을 찾지 못했습니다. 의미가 비슷한 문서를 찾는 벡터 검색과 두 목록을 합치는 하이브리드 검색은 어떨까요? 한 칸을 눌러 첫 관련 논문의 순위를 비교해 보세요.',
+      'For 36 of 300 queries, BM25 found no relevant papers in the top 50. Look at query 800. Does combining keyword and vector search move the paper up or down?',
+      '질문 300개 중 36개는 키워드 검색 상위 50편에 관련 논문이 없었습니다. 800번 질문을 보세요. 벡터 검색 결과에 키워드 검색 결과를 합치면 논문 순위가 어떻게 바뀌나요?',
     ),
     why: t(
-      'On query 800 the same paper ranked second in vector search and twentieth after fusion. Keep the two lists fixed and change how much the first few ranks count.',
+      'For query 800, a paper fell from second to twentieth when we combined the lists. What happens if we give the top results more weight?',
       '800번 질문에서 벡터 검색 2위였던 논문이 두 목록을 합치자 20위로 밀렸습니다. 검색 결과는 그대로 두고 순위를 합치는 기준만 바꿔 보겠습니다.',
     ),
     question: t(
       'Vector search recovered 23 of 36 misses. Is 23/36 its success rate on all queries?',
-      '벡터 검색이 36건 중 23건을 복구했습니다. 전체 질문의 성공률도 23/36일까요?',
+      '벡터 검색으로 놓쳤던 36건 중 23건에서 관련 논문을 찾았습니다. 23/36을 전체 질문의 성공률로 봐도 될까요?',
     ),
     answers: [
       t('Yes', '그렇습니다'),
-      t('Only for the selected misses', '놓친 질문에만 해당합니다'),
+      t('No, it covers only the 36 misses', '놓친 질문에만 해당합니다'),
     ],
     correct: 1,
     reason: t(
@@ -69,8 +69,8 @@ window.labLessons = (t) => ({
   },
   '004': {
     intro: t(
-      'Reciprocal rank fusion (RRF) combines rankings. A smaller constant gives more weight to high ranks. Set it to 5 and change the number of results you read from 5 to 10.',
-      'RRF는 두 목록에서 문서가 차지한 순위를 점수로 바꿔 합칩니다. 순위 상수가 작을수록 상위 문서에 더 큰 비중을 둡니다. 상수를 5로 놓고 확인할 문서 수를 5개에서 10개로 늘려 보세요.',
+      'RRF combines two rankings. A smaller constant gives more weight to the top results. With the constant at 5, check the first 5 papers, then the first 10.',
+      'RRF는 두 목록의 순위를 합치는 방법입니다. 상수가 작을수록 상위 문서에 더 큰 비중을 둡니다. 상수를 5로 두고, 상위 5편과 10편을 비교해 보세요.',
     ),
     why: t(
       'Moving evidence up helps only if the application receives it in time. Compare the original four searches under a deadline. We have no new timings for the adjusted constant.',
@@ -89,8 +89,8 @@ window.labLessons = (t) => ({
   },
   budget: {
     intro: t(
-      'A RAG application sends retrieved papers to a model as evidence. Keep five results and compare 10 ms with 20 ms. A search has to find evidence and return it on time.',
-      'RAG는 검색한 자료를 모델에 전달해 답변의 근거로 쓰는 방식입니다. 상위 5편을 전달할 때 검색 시간을 10ms와 20ms로 정해 보세요. 관련 논문을 찾고 시간도 지켜야 성공입니다.',
+      'A model can only use papers that arrive in time. Set the deadline to 10 ms, then 20 ms. How often does a relevant paper make it into the first five before time runs out?',
+      '검색한 논문을 답변의 근거로 쓰려면 제시간에 받아야 합니다. 제한 시간을 10ms와 20ms로 바꿔 보세요. 상위 5편에 관련 논문이 있고 시간도 지킨 질문은 몇 개인가요?',
     ),
     why: t(
       'Reranking every question can exceed the deadline. What if you only rerank when the two searches disagree about the best candidates?',
@@ -109,8 +109,8 @@ window.labLessons = (t) => ({
   },
   '010': {
     intro: t(
-      'For query 800, switch from the top 3 to the top 5. If the two lists share even one paper, we keep the hybrid order. Otherwise we use the recorded reranked list.',
-      '800번 질문에서 공통 문서를 찾을 범위를 상위 3개에서 5개로 바꿔 보세요. 두 목록에 같은 논문이 하나라도 있으면 기존 순위를 유지하고, 없으면 재정렬한 순위를 사용합니다.',
+      'Rerank only when keyword and vector search have no papers in common near the top. Compare the first 3 results, then the first 5. Does the rule make the same choice?',
+      '키워드 검색과 벡터 검색의 상위 결과가 하나도 겹치지 않을 때만 재정렬합니다. 비교 범위를 3편에서 5편으로 늘리면 같은 질문에도 다른 결정이 내려질까요?',
     ),
     why: t(
       'Before deploying, check three things on your own queries. Did retrieval find the evidence? Did it rank high enough? Did it arrive in time? Measure the full request again with your rule enabled.',
@@ -132,8 +132,8 @@ window.labLessons = (t) => ({
   },
   es: {
     intro: t(
-      'On one Elasticsearch index, compare RRF, which combines ranks, with Linear, which combines normalized scores. Look at the average and then at query 1191.',
-      '같은 Elasticsearch 색인에서 순위를 합치는 RRF와 점수 범위를 맞춰 더하는 Linear를 비교합니다. 전체 평균을 본 뒤 1191번 질문에서 첫 관련 논문의 위치를 확인하세요.',
+      'RRF combines ranks. Linear combines scores after putting them on the same scale. For query 1191, which method puts the first relevant paper closer to the top?',
+      'RRF는 순위를 합치고, Linear는 점수 범위를 맞춘 뒤 점수를 합칩니다. 1191번 질문에서 어느 쪽이 관련 논문을 더 앞에 보여주나요?',
     ),
     why: t(
       'Both methods surfaced evidence in the first five for 233 questions, but the order differed. Can you get similar results on Basic by combining the lists in your application?',
@@ -152,8 +152,8 @@ window.labLessons = (t) => ({
   },
   '011': {
     intro: t(
-      'Basic accepted hybrid search with query + knn. To isolate where fusion runs, compare client and built-in Linear on the same Trial index. Check the bytes and p95 separately.',
-      'Basic에서도 query + knn으로 하이브리드 검색을 실행했습니다. 순위를 합치는 위치에 따른 차이를 보려면 같은 Trial 색인에서 Linear를 선택하고 전송량과 응답시간을 따로 비교하세요.',
+      'Yes. We ran query + knn on Basic. Check the requests below, then compare how much data the app received when Elasticsearch combined the results on Trial.',
+      '네. 이번 실험에서는 Basic에서도 query + knn으로 검색했습니다. 아래에서 어떤 요청이 허용됐는지 확인한 뒤, Trial에서 결과를 합치는 위치에 따라 전송량이 어떻게 달라졌는지 살펴보세요.',
     ),
     why: t(
       'Combining results on the server reduced the data sent to the app. What takes up space inside the index? Compare two ways to store and search vectors.',
@@ -169,14 +169,14 @@ window.labLessons = (t) => ({
     ],
     correct: 1,
     reason: t(
-      'The server returned ten hits instead of two lists of 50. Processing time and network latency still matter. Trial allowed the built-in retrievers. Basic rejected those requests.',
-      '서버가 50개씩 두 목록을 보내던 방식에서 최종 10개만 보낸 방식으로 바뀌었습니다. 실제 시간에는 연산과 네트워크 지연도 영향을 줍니다. 내장 RRF와 Linear는 Trial에서 실행됐고 Basic에서는 거부됐습니다.',
+      'The server returned ten results instead of two lists of 50. Smaller responses can still take longer if the server spends more time processing the request.',
+      '서버가 순위를 합치면 50개씩 두 목록을 보내는 대신 최종 10개만 보냅니다. 전송량은 줄어도 서버 처리 시간이나 네트워크 상태에 따라 응답이 늦어질 수 있습니다.',
     ),
   },
   '005': {
     intro: t(
-      'Exact search compares every vector. HNSW uses a graph to find close matches faster. For query 198, see how many of the exact top ten remain when HNSW uses 8-bit values.',
-      '정확 검색은 모든 벡터를 비교합니다. HNSW는 가까운 벡터를 연결한 그래프에서 후보를 찾습니다. 198번 질문에서 벡터를 8비트로 줄인 뒤에도 정확 검색 상위 10편 중 몇 편이 남는지 보세요.',
+      'Exact search checks every vector. HNSW uses a graph to find nearby vectors. For query 198, how many of the exact top ten still appear when HNSW uses 8-bit vectors?',
+      '정확 검색은 모든 벡터를 비교하고, HNSW는 서로 가까운 벡터를 연결한 그래프를 탐색합니다. 198번 질문에서 8비트 벡터로 검색하면 정확 검색 상위 10편 중 몇 편이 남을까요?',
     ),
     why: t(
       'The graph can find close matches that fail a business rule. If only certain documents qualify, should you filter before or after selecting the nearest ones?',
@@ -198,8 +198,8 @@ window.labLessons = (t) => ({
   },
   '006': {
     intro: t(
-      'Imagine showing ten in-stock products. Here a paper qualifies if its ID ends in 0. On query 1, compare filtering inside kNN with filtering the first 50 results afterward.',
-      '재고가 있는 상품 10개를 보여준다고 가정해 보세요. 실습에서는 번호가 0으로 끝나는 논문만 남깁니다. 1번 질문에서 가까운 문서를 찾는 중에 거를 때와 상위 50개를 찾은 뒤 거를 때를 비교하세요.',
+      'Suppose you need ten items that are in stock. Here, a paper qualifies if its ID ends in 0. For query 1, compare filtering during search with filtering the top 50 afterward.',
+      '재고가 있는 상품 10개를 보여줘야 한다고 가정해 보세요. 여기서는 번호가 0으로 끝나는 논문을 재고가 있는 상품처럼 취급합니다. 검색할 때 조건을 적용하는 경우와 상위 50편을 찾은 뒤 적용하는 경우를 비교해 보세요.',
     ),
     why: t(
       'For a real index, measure the number of eligible results, their relevance and response time together. Repeat with common and rare filters before choosing a configuration.',
@@ -221,8 +221,8 @@ window.labLessons = (t) => ({
   },
   '003': {
     intro: t(
-      'This test uses Korean queries and articles. The English translations are for readers. Nori splits text into terms for keyword search. BGE-M3 turns text into vectors. For ticket 4, switch from the first three results to five and find the order quantity article, T04.',
-      'Nori는 한국어를 단어 단위로 분석하고 BGE-M3는 문장을 벡터로 바꿉니다. 4번 문의에서 확인할 문서를 상위 3개에서 5개로 늘려 보세요. 주문 수량 안내문 T04가 어디에 있나요?',
+      'Nori splits Korean text into search terms. BGE-M3 looks for similar meaning. For ticket 4, compare the top 3 and top 5 results. When does the order quantity article (T04) appear?',
+      'Nori는 한국어 문장을 검색할 단어로 나누고 BGE-M3는 의미가 비슷한 문장을 찾는 데 쓰입니다. 4번 문의에서 상위 3개와 5개를 비교해 보세요. 주문 수량 안내문 T04가 언제 보이나요?',
     ),
     why: t(
       'The vector search found an article that keyword search missed. Would a different model put that article just as high? Keep the same request and compare two models.',
@@ -241,8 +241,8 @@ window.labLessons = (t) => ({
   },
   '007': {
     intro: t(
-      'An embedding is a list of numbers representing text. Both models search the same 30 articles. On ticket 4, compare the rank of T04 when you can pass only three articles to the model.',
-      '임베딩은 문장의 특징을 숫자로 나타낸 값입니다. 두 모델로 같은 안내문 30개를 검색했습니다. 4번 문의에서 상위 3개만 전달할 때 어느 모델이 T04를 포함하는지 확인해 보세요.',
+      'Both models represent text as numbers called embeddings. If you send only three articles for ticket 4, which model includes the correct one (T04)?',
+      '두 모델 모두 문장의 특징을 숫자로 표현합니다. 이를 임베딩이라고 합니다. 4번 문의에서 상위 3개만 전달하면 어느 모델이 주문 수량 안내문 T04를 포함할까요?',
     ),
     why: t(
       'Finding the article is only half of routing. Now give a model up to three articles. Can it choose the right code, or decline to choose when the evidence is missing?',
@@ -261,8 +261,8 @@ window.labLessons = (t) => ({
   },
   '008': {
     intro: t(
-      'Gemma 4 received up to three articles and chose a ticket code or NONE. On ticket 4, open T07. Is a second charge the same problem as the wrong order quantity?',
-      'Gemma 4는 안내문을 최대 3개 읽고 접수 코드를 선택하거나 NONE으로 판단을 보류했습니다. 4번 문의에서 T07을 펼쳐 보세요. 카드 중복 청구와 주문 수량 오류가 같은 문제인가요?',
+      'Gemma 4 could choose a code from up to three articles or return NONE. For ticket 4, open T07. Would advice about a duplicate charge help with an incorrect order quantity?',
+      'Gemma 4는 안내문을 최대 3개 읽고 문의 유형을 고르거나 NONE으로 판단을 보류했습니다. 4번 문의에서 T07을 펼쳐 보세요. 카드 중복 청구 안내로 주문 수량 문제를 해결할 수 있을까요?',
     ),
     why: t(
       'A model can abstain when it lacks evidence or choose a plausible but wrong code. Retry only when it returns NONE and check which failures that rule misses.',
@@ -284,8 +284,8 @@ window.labLessons = (t) => ({
   },
   '009': {
     intro: t(
-      'When the first answer is NONE, search again with BGE-M3 and ask the model once more. Compare tickets 4 and 16. Which one never triggers a second search?',
-      '첫 응답이 NONE이면 BGE-M3로 다시 검색한 뒤 모델에 한 번 더 묻습니다. 4번과 16번 문의를 비교해 보세요. 어느 문의에서 재검색이 생략되나요?',
+      'A second search runs only when the first answer is NONE. Compare tickets 4 and 16. Which mistake slips through?',
+      '첫 답이 NONE일 때만 BGE-M3로 다시 검색해 모델에 한 번 더 묻습니다. 4번과 16번 문의를 비교해 보세요. 이 방식으로는 어떤 오류를 놓치게 될까요?',
     ),
     why: t(
       'Review three cases separately before deployment. Track missing evidence, wrong codes chosen from the evidence, and requests that should stay unanswered. Each needs a different fix.',

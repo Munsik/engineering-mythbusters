@@ -15,9 +15,9 @@ window.mountGuide = () => {
       steps: ['pilot', '001', '002', '004', 'budget', '010'],
     },
     {
-      title: t('Elasticsearch setup', 'Elasticsearch 구성'),
+      title: t('Elasticsearch in practice', 'Elasticsearch 구성'),
       blurb: t(
-        'Compare search methods on the same index, then check licensing, memory and filters.',
+        'Compare search methods on the same index, then check licensing, vector storage and filters.',
         '같은 색인에서 검색 방식을 비교하고 라이선스, 벡터 용량, 필터 조건을 확인합니다.',
       ),
       steps: ['es', '011', '005', '006'],
@@ -33,10 +33,10 @@ window.mountGuide = () => {
   ];
   const pages = {
     home: ['', t('Start here', '시작하기')],
-    pilot: ['pilot.html?q=12&base=0&window=30', t('Airline example', '항공사 예제로 시작')],
+    pilot: ['pilot.html?q=12&base=0&window=10', t('Airline example', '항공사 예제로 시작')],
     '001': ['reranking.html?base=0&window=30', t('Rerank the shortlist', '후보 문서 재정렬')],
-    '002': ['retrieval/', t('Recover missed results', '놓친 문서 찾기')],
-    '004': ['retrieval/?view=fusion', t('Tune rank fusion', '두 검색 순위 합치기')],
+    '002': ['retrieval/', t('Find what BM25 missed', '놓친 문서 찾기')],
+    '004': ['retrieval/?view=fusion', t('Tune hybrid search', '두 검색 순위 합치기')],
     budget: ['retrieval/?view=scenario', t('Set a time limit', '응답시간 정하기')],
     '010': ['native/?lab=010', t('Rerank selectively', '필요할 때만 재정렬')],
     es: ['native/', t('Compare retrievers', '검색 방식 비교')],
@@ -44,7 +44,7 @@ window.mountGuide = () => {
     '005': ['native/?lab=005', t('Vector precision', '벡터 용량과 정확도')],
     '006': ['native/?lab=006', t('When to filter', '필터 적용 시점')],
     '003': ['native/?lab=003', t('Search in Korean', '한국어로 검색하기')],
-    '007': ['native/?lab=007', t('Choose an embedding', '임베딩 모델 비교')],
+    '007': ['native/?lab=007', t('Compare embedding models', '임베딩 모델 비교')],
     '008': ['native/?lab=008', t('Route a ticket', '문의 유형 분류')],
     '009': ['native/?lab=009', t('Try a second search', '추가 검색의 효과')],
   };
@@ -100,7 +100,7 @@ window.mountGuide = () => {
         (
           c,
           i,
-        ) => `<details ${track === c || (home && i === 0) ? 'open' : ''}><summary>${icon(glyphs[i], 17)}${c.title}${icon('M6 9l6 6 6-6', 15)}</summary>
+        ) => `<details ${track === c ? 'open' : ''}><summary>${icon(glyphs[i], 17)}${c.title}${icon('M6 9l6 6 6-6', 15)}</summary>
  <ol>${c.steps.map((id, j) => `<li><a data-lesson-link="${id}" href="${href(id)}" ${current === id ? 'aria-current="page"' : ''}><span>${j + 1}</span>${pages[id][1]}</a></li>`).join('')}</ol></details>`,
       )
       .join('') +
@@ -153,7 +153,7 @@ window.mountGuide = () => {
     if (e.target === dialog) dialog.close();
   };
   $('mapToggle').onclick = () =>
-    pop(t('Lab guide', '실험 목록'), `<div class="guideMenu">${contents}</div>`);
+    pop(t('Lab guide', '실험 목록'), `<div class="guideMenu">${rail.innerHTML}</div>`);
   const airline = home || current === 'pilot',
     korean = tracks[2] === track,
     replay = ['budget', '004', '010'].includes(current),
@@ -293,7 +293,7 @@ window.mountGuide = () => {
     ];
     pop(
       t('Lab environment', '실험 환경'),
-      `<dl>${lines.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><a class="guideAction" href="${repo}/tree/main/experiments/${path}">${t('Setup and source code', '재현 방법과 소스 코드')} ${arrow}</a>`,
+      `${labFlow(t, current, live)}<dl>${lines.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><a class="guideAction" href="${repo}/tree/main/experiments/${path}">${t('Setup and source code', '재현 방법과 소스 코드')} ${arrow}</a>`,
     );
   };
   document.addEventListener('click', (e) => {
@@ -302,19 +302,61 @@ window.mountGuide = () => {
   if (home) {
     document.title = t('Search experiments', '검색 실험실') + ' | Engineering Mythbusters';
     main.innerHTML = `<div class="starter"><div class="startStory"><div class="guideTag">${t('TRY IT FIRST', '첫 번째 예제')}</div>
- <h1>${t('Why is the right answer in tenth place?', '원하는 답이 왜 10위에 있을까요?')}</h1>
- <p>${t('A passenger asks about bringing a guitar on board. The first result is a guitar event. Can we move the baggage policy to the top?', '기타를 기내에 가져가고 싶은데 첫 번째 검색 결과는 기타 체험 행사입니다. 악기 반입 안내문을 맨 위로 올릴 수 있을까요?')}</p>
- <button id="tryRank" class="guideAction" disabled>${t('Rerank the top 30', '상위 30개 다시 정렬하기')} ${arrow}</button>
+ <h1 id="startTitle"></h1>
+ <p id="storyLead"></p>
  <p id="startResult" role="status"></p>
- <a id="continue" href="${href('pilot')}">${t('Explore the airline example', '항공사 예제 자세히 보기')} ${arrow}</a>
+ <a id="continue" class="guideAction" hidden href="${href('pilot')}">${t('Compare 10 and 30 results', '10개와 30개 비교하기')} ${arrow}</a>
+ <button id="tryRank" class="guideAction" disabled>${t('Rerank the results', '검색 결과 다시 정렬하기')} ${arrow}</button>
  </div>
  <div class="sampleBoard">
- <div class="sampleQuery">${icon(glyphs[0], 20)}${t('Can I take a guitar on the flight with me?', '기타를 기내에 가지고 탈 수 있나요?')}</div>
+ <div class="sampleQuery">${icon(glyphs[0], 20)}${t('Can I bring a guitar on board?', '기타를 기내에 가지고 탈 수 있나요?')}</div>
  <div id="startRanks"></div><div class="sampleCaption">${t('Fictional airline · Recorded results', '가상 항공사 · 실측 결과')}</div>
  </div></div>
  <div class="courseHeading"><h2>${t('Choose a learning path', '무엇부터 알아볼까요?')}</h2><button data-env>${t('Lab environment', '실험 환경')} ${icon('M9 6l6 6-6 6', 14)}</button></div>
- <div class="courseList">${tracks.map((c, i) => `<section><div class="courseIcon">${icon(glyphs[i], 21)}</div><div><h3>${c.title}</h3><p>${c.blurb}</p></div><a href="${href(c.steps[0])}">${t('Start', '시작하기')} ${arrow}</a></section>`).join('')}</div>
+ <div class="courseList">${tracks.map((c, i) => `<section><div class="courseIcon">${icon(glyphs[i], 21)}</div><div><h3>${c.title}</h3><p>${c.blurb}</p></div><a href="${href(c.steps[0])}" aria-label="${c.title} · ${t('Start', '시작하기')}">${t('Start', '시작하기')} ${arrow}</a></section>`).join('')}</div>
  <div class="quickStart"><b>${t('Have a query in mind?', '내 검색어로 실험하려면')}</b><a href="${url('retrieval/?mode=live')}">${t('Search in your browser', '브라우저에서 직접 검색')} ${arrow}</a></div>`;
+    const courses = main.querySelectorAll('.courseList section');
+    tracks.forEach((course, i) => {
+      const history = lessonHistory(course, pages, href);
+      const card = courses[i],
+        start = card.querySelector('a');
+      const note = document.createElement('small');
+      note.className = 'courseProgress';
+      card.querySelector('h3').after(note);
+      function show() {
+        const saved = history.resume();
+        const total = course.steps.length;
+        note.textContent = t(total + ' steps · about 10 min', total + '단계 · 약 10분');
+        start.href = saved?.href || href(course.steps[0]);
+        start.innerHTML =
+          (saved?.done === total
+            ? t('Review', '다시 보기')
+            : saved
+              ? t('Resume', '이어서 하기')
+              : t('Start', '시작하기')) +
+          ' ' +
+          arrow;
+        start.setAttribute('aria-label', course.title + ' · ' + start.textContent.trim());
+        if (!saved) return;
+        note.append(
+          ' · ' +
+            t(`${saved.done}/${total} completed`, `${saved.done}/${total}단계 완료`) +
+            ' · ' +
+            saved.title,
+        );
+        const reset = document.createElement('button');
+        reset.textContent = t('Clear progress', '진도 초기화');
+        reset.setAttribute('aria-label', course.title + ' · ' + reset.textContent);
+        reset.onclick = () => {
+          history.reset();
+          show();
+          start.focus();
+        };
+        note.append(reset);
+      }
+      show();
+      window.addEventListener('pageshow', show);
+    });
     fetch(new URL('results.json', root))
       .then((r) => r.json())
       .then((data) => {
@@ -336,16 +378,27 @@ window.mountGuide = () => {
               'beforeend',
               `<div class="rankWon">${t('Cabin policy moved from #10 to #1', '악기 기내 반입 안내가 10위에서 1위로 올라왔습니다.')}</div>`,
             );
-          btn.innerHTML =
-            (after
-              ? t('Restore keyword results', '처음 순위로 돌아가기')
-              : t('Rerank the top 30', '상위 30개 다시 정렬하기')) +
-            ' ' +
-            arrow;
+          $('startTitle').textContent = after
+            ? t('The right article is now first', '10위였던 안내문이 1위로 올라왔습니다')
+            : t('Why is the right answer in tenth place?', '원하는 답이 왜 10위에 있을까요?');
+          $('storyLead').textContent = after
+            ? t(
+                'A model read the question alongside each of the first 30 articles and changed their order. This is called reranking.',
+                '모델이 검색 결과 30개를 질문과 하나씩 비교해 순서를 바꿨습니다. 이 과정을 재정렬이라고 합니다.',
+              )
+            : t(
+                'You want to fly with a guitar, but the first result is a guitar event. Can you bring the cabin policy to the top?',
+                '기타를 기내에 가져갈 수 있는지 검색했더니 기타 체험 행사가 먼저 나옵니다. 악기 반입 안내를 맨 위로 올려 볼까요?',
+              );
+          $('continue').hidden = !after;
+          btn.className = after ? 'rewind' : 'guideAction';
+          btn.innerHTML = after
+            ? t('Try again', '다시 해보기')
+            : t('Rerank the results', '검색 결과 다시 정렬하기') + ' ' + arrow;
           $('startResult').textContent = after
             ? t(
-                'The model compared the question with each of the first 30 articles. This second pass is called reranking.',
-                '모델이 질문과 문서의 내용을 함께 읽고 순서를 바꿨습니다. 이렇게 검색 결과의 순위를 다시 매기는 과정을 재정렬이라고 합니다.',
+                'Would reranking just 10 articles work as well?',
+                '10개만 다시 정렬해도 같은 결과가 나올까요?',
               )
             : '';
           btn.onclick = () => {
@@ -354,6 +407,7 @@ window.mountGuide = () => {
             else u.searchParams.set('example', 'reranked');
             history.replaceState(null, '', u);
             render(!after);
+            if (!after) $('continue').focus({ preventScroll: true });
           };
           btn.disabled = false;
         };
@@ -374,13 +428,139 @@ window.mountGuide = () => {
   info.innerHTML = `<div class="trail"><a href="${href('home')}">${t('Start', '처음')}</a> / ${track.title} / <b>${t('Step ' + (index + 1) + ' of ' + track.steps.length, track.steps.length + '단계 중 ' + (index + 1) + '단계')}</b></div>
 <button data-env class="envButton"><span>${mode && !live ? 'SciFact · ' + t('300 queries', '질문 300개') : status}</span>${t('Environment', '실험 환경')} ${icon('M9 6l6 6-6 6', 14)}</button>`;
   main.prepend(info);
-  if (mode) {
-    const tabs = document.createElement('div');
-    tabs.className = 'modeLinks';
-    const base = current === '001' ? 'reranking.html' : 'retrieval/';
-    tabs.innerHTML = `<a href="${href(current)}" ${!live ? 'aria-current="page"' : ''}>${t('Recorded results', '실측 결과')}</a><a href="${url(base + '?mode=live')}" ${live ? 'aria-current="page"' : ''}>${t('Try your own query', '직접 검색')}</a>`;
-    info.after(tabs);
+
+  const progress = lessonHistory(track, pages, href);
+  const layout = document.createElement('div');
+  layout.className = 'viewBar';
+  const route = current === '001' ? 'reranking.html' : 'retrieval/';
+  layout.innerHTML = `<div class="layoutChoice" role="group" aria-label="${t('View', '보기 방식')}">
+  <button data-layout-choice="guide">${t('Guided lab', '따라 해보기')}</button><button data-layout-choice="play">${t('Playground', '직접 실험하기')}</button></div>
+  ${mode ? `<a class="liveJump" href="${url(route + '?mode=live')}">${t('Try your own query', '내 검색어로 검색')} ${arrow}</a>` : ''}
+  <button class="presentBtn" id="present" aria-pressed="false"></button>`;
+  info.after(layout);
+  const controls = layout.querySelectorAll('[data-layout-choice]');
+  const record = () => {
+    if (!live) progress.save(current);
+  };
+  const linkView = () => {
+    for (const a of document.querySelectorAll('[data-lesson-link],.stepEnd a')) {
+      const u = new URL(a.href);
+      if (u.pathname === root.pathname || u.searchParams.has('mode')) continue;
+      if (document.body.dataset.layout === 'play') u.searchParams.set('ui', 'play');
+      else u.searchParams.delete('ui');
+      a.href = u.href;
+    }
+  };
+  const setView = (value, update = true) => {
+    document.body.dataset.layout = value;
+    for (const button of controls)
+      button.setAttribute('aria-pressed', String(button.dataset.layoutChoice === value));
+    if (update) {
+      const u = new URL(location.href);
+      if (value === 'play') u.searchParams.set('ui', 'play');
+      else u.searchParams.delete('ui');
+      history.replaceState(null, '', u);
+      record();
+      linkView();
+      window.dispatchEvent(new Event('labview'));
+    }
+  };
+  for (const button of controls)
+    button.onclick = () => {
+      const value = button.dataset.layoutChoice;
+      if (live) {
+        const back = new URL(href(current));
+        if (value === 'play') back.searchParams.set('ui', 'play');
+        const id = new URLSearchParams(location.hash.slice(1)).get('id');
+        if (id && /^\d+$/.test(id)) back.searchParams.set('id', id);
+        location.assign(back.href);
+      } else setView(value);
+    };
+  if (live) {
+    controls[1].removeAttribute('aria-pressed');
+    controls[1].textContent = t('Playground', '직접 실험하기');
+    const badge = document.createElement('strong');
+    badge.className = 'liveBadge';
+    badge.textContent = t('Live search', '내 검색어로 검색');
+    layout.querySelector('.layoutChoice').append(badge);
+    layout.querySelector('.liveJump').remove();
+  } else {
+    setView(params.get('ui') === 'play' ? 'play' : 'guide', false);
+    window.addEventListener('pagehide', record);
+    window.addEventListener('pageshow', record);
   }
+  // Each analysis stays accessible without leaving the example.
+  const fold = (selector, label) => {
+    const nodes = [...main.querySelectorAll(selector)];
+    if (!nodes.length) return;
+    const details = document.createElement('details');
+    details.className = 'extraStudy';
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    details.append(summary);
+    nodes[0].before(details);
+    details.append(...nodes);
+    const sync = () => {
+      details.open = document.body.dataset.layout === 'play';
+    };
+    sync();
+    if (location.hash && details.contains(document.getElementById(location.hash.slice(1))))
+      details.open = true;
+    window.addEventListener('labview', sync);
+  };
+  window.foldStudy = fold;
+  if (!live) {
+    if (current === 'pilot')
+      fold(
+        '.runinfo,#compare,.audit,.note',
+        t('Compare all 15 questions and response times', '질문 15개의 전체 결과와 응답시간 비교'),
+      );
+    if (current === '001') {
+      const rankSync = () => {
+        $('rankDetails').open = document.body.dataset.layout === 'play';
+      };
+      window.addEventListener('labview', rankSync);
+      fold('#graded', t('Read the ranked papers', '논문 목록과 초록 보기'));
+      fold('#benchdata .facts', t('How to interpret the benchmark', '전체 결과 해석하기'));
+    }
+    if (current === '002') {
+      $('measured').before($('explorer'));
+      fold('#grid,#toolbar', t('See the papers in all four lists', '네 가지 검색 결과 펼쳐보기'));
+      fold(
+        '[data-recovery]:not(#fullMetrics)',
+        t('Explore the 36 questions BM25 missed', 'BM25가 놓친 36건 비교하기'),
+      );
+    }
+    if (current === '011')
+      fold(
+        '#detail,#ops',
+        t('Inspect individual rankings and resource use', '질문별 순위와 자원 사용량 살펴보기'),
+      );
+  }
+  const present = $('present');
+  const presentMode = (on) => {
+    document.body.classList.toggle('presenting', on);
+    present.setAttribute('aria-pressed', String(on));
+    present.textContent = on ? t('Exit presentation', '발표 종료') : t('Present', '발표 모드');
+    try {
+      sessionStorage.setItem('mythbusters:present', on ? '1' : '0');
+    } catch {}
+    window.dispatchEvent(new Event('resize'));
+  };
+  let presenting = false;
+  try {
+    presenting = sessionStorage.getItem('mythbusters:present') === '1';
+  } catch {}
+  presentMode(presenting);
+  present.onclick = () => presentMode(!document.body.classList.contains('presenting'));
+  document.addEventListener('keydown', (e) => {
+    if (
+      e.key === 'Escape' &&
+      !document.querySelector('dialog[open]') &&
+      document.body.classList.contains('presenting')
+    )
+      presentMode(false);
+  });
   if (current === 'pilot')
     document.title = t('Airline example', '항공사 검색 예제') + ' | Engineering Mythbusters';
   const intro = main.querySelector(
@@ -389,8 +569,8 @@ window.mountGuide = () => {
   if (!live && intro) {
     if (current === 'pilot')
       intro.querySelector('h1').textContent = t(
-        'Can reranking bring the right article to the top?',
-        '순서를 다시 매기면 원하는 안내문이 맨 위로 올라올까요?',
+        'How many results should we rerank?',
+        '몇 개를 재정렬해야 원하는 답이 보일까요?',
       );
     if (current === '004' || current === 'budget') {
       intro.querySelector('h1').textContent =
@@ -401,6 +581,79 @@ window.mountGuide = () => {
     }
   }
   if (intro) intro.querySelector('p').textContent = lesson.intro;
+  const examples = {
+    pilot: '12',
+    '001': '800',
+    '002': '800',
+    es: '1191',
+    '005': '198',
+    '006': '1',
+    '003': '4',
+    '007': '4',
+    '008': '4',
+  };
+  const sample = examples[current];
+  if (!live && sample && intro) {
+    const reset = document.createElement('button');
+    reset.className = 'returnExample';
+    reset.hidden = true;
+    reset.textContent =
+      current === 'pilot'
+        ? t('Back to the guitar question', '기타 반입 문의로 돌아가기')
+        : t('Back to example #' + sample, '예시 ' + sample + '번으로 돌아가기');
+    intro.after(reset);
+    window.describeExample = (id, restore) => {
+      const other = String(id) !== sample;
+      const message =
+        current === 'pilot'
+          ? t(
+              'Compare the two lists. Which answers moved into the top ten?',
+              '두 목록을 비교해 보세요. 어떤 안내문이 새로 10위 안에 들었나요?',
+            )
+          : korean
+            ? t(
+                'Compare the selected ticket with the articles returned by each search method.',
+                '선택한 문의에 맞는 안내문을 각 검색 방식이 찾았는지 확인해 보세요.',
+              )
+            : current === '005'
+              ? t(
+                  'How many of the exact top ten remain after quantization?',
+                  '벡터를 압축해도 정확 검색 상위 10편 중 몇 편이 남을까요?',
+                )
+              : current === '006'
+                ? t(
+                    'How many papers pass the filter in each list?',
+                    '각 방식에서 조건을 충족하는 논문이 몇 편 남았나요?',
+                  )
+                : current === '001'
+                  ? t(
+                      'Try another cutoff. Did the score change for this query?',
+                      '재정렬할 문서 수를 바꿔 보세요. 이 질문의 점수는 어떻게 달라졌나요?',
+                    )
+                  : t(
+                      'Compare the first relevant result in each list. Does combining the lists move it up or down?',
+                      '각 목록에서 관련 논문이 처음 나온 순위를 비교해 보세요. 두 목록을 합치면 순위가 어떻게 달라지나요?',
+                    );
+      intro.querySelector('p').textContent = other ? message : lesson.intro;
+      reset.hidden = !other;
+      reset.onclick = () => {
+        restore(sample);
+        intro.querySelector('h1').tabIndex = -1;
+        intro.querySelector('h1').focus();
+      };
+    };
+  }
+  if (current === 'pilot') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'openSettings';
+    button.textContent = t('Set a time limit in Playground', '직접 실험하기에서 목표 시간 설정');
+    button.onclick = () => {
+      setView('play');
+      $('budget').focus();
+    };
+    main.querySelector('.config .controls').append(button);
+  }
   const next = track.steps[index + 1],
     prev = track.steps[index - 1];
   const end = document.createElement('div');
@@ -423,17 +676,22 @@ window.mountGuide = () => {
     link.addEventListener('click', update);
     update();
   }
+  if (!live) {
+    end.querySelector('.goNext').addEventListener('click', () => progress.save(current, true));
+    record();
+  }
   const bridge = document.createElement('p');
   bridge.className = 'upNext';
   const label = document.createElement('b');
   label.textContent = next
-    ? t('Why continue?', '다음 실험으로 넘어가는 이유')
-    : t('In your own service', '실무에 적용할 때');
+    ? t('What’s next?', '다음 실험')
+    : t('Applying this in production', '실무에 적용할 때');
   bridge.append(label, lesson.why);
   end.prepend(bridge);
   const notes = main.querySelector('footer');
   if (notes) notes.before(end);
   else main.append(end);
+  if (!live) linkView();
   if (lesson.question) {
     const check = document.createElement('details');
     check.className = 'lessonCheck';
@@ -465,9 +723,153 @@ window.mountGuide = () => {
         if (!(korean && +q > 30 && ['003', '007'].includes(dest))) url.searchParams.set('id', q);
         a.href = url.href;
       }
+      linkView();
     };
     dialog.addEventListener('toggle', () => {
       if (dialog.open && selected) window.linkRankingExample(selected);
     });
   }
 };
+
+// Save only the settings of a recorded example, never free text or a URL.
+function lessonHistory(track, pages, href) {
+  const key = 'mythbusters:path:' + track.steps[0];
+  const fields = [
+    'id',
+    'q',
+    'base',
+    'window',
+    'budget',
+    'rows',
+    'filter',
+    'group',
+    'ms',
+    'k',
+    'rrf',
+    'top',
+    'method',
+    'workers',
+    'repeat',
+    'scope',
+    'tie',
+    'ui',
+    'details',
+  ];
+  function read() {
+    try {
+      const state = JSON.parse(localStorage.getItem(key));
+      if (state && track.steps.includes(state.last) && Array.isArray(state.done)) return state;
+    } catch {}
+    return { done: [] };
+  }
+  return {
+    resume() {
+      const state = read();
+      if (!state.last) return null;
+      const url = new URL(href(state.last));
+      for (const name of fields)
+        if (typeof state.settings?.[name] === 'string')
+          url.searchParams.set(name, state.settings[name]);
+      return {
+        href: url.href,
+        title: pages[state.last][1],
+        done: track.steps.filter((id) => state.done.includes(id)).length,
+      };
+    },
+    save(last, completed = false) {
+      const state = read(),
+        params = new URLSearchParams(location.search);
+      if (completed && !state.done.includes(last)) state.done.push(last);
+      const settings = Object.fromEntries(
+        fields.filter((name) => params.has(name)).map((name) => [name, params.get(name)]),
+      );
+      try {
+        localStorage.setItem(key, JSON.stringify({ last, done: state.done, settings }));
+      } catch {}
+    },
+    reset() {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+    },
+  };
+}
+
+function labFlow(t, id, live) {
+  const model = t('Embeddings', '임베딩');
+  const labels = live
+    ? [
+        t('Your query', '내 검색어'),
+        id === '001' ? 'BM25' : 'BM25 + ' + model,
+        id === '001' ? 'MiniLM' : t('RRF · optional reranking', 'RRF · 선택적 재정렬'),
+        t('Browser results', '브라우저 결과'),
+      ]
+    : ['pilot', '001'].includes(id)
+      ? [
+          'Elasticsearch · BM25',
+          t('50 candidates', '후보 50개'),
+          'MiniLM',
+          t('New ranks', '재정렬 결과'),
+        ]
+      : ['002', '004', 'budget', '010'].includes(id)
+        ? [
+            'Elasticsearch',
+            'BM25 + ' + t('vectors', '벡터'),
+            'Python · RRF',
+            id === '004'
+              ? t('Recalculate ranks', '순위 재계산')
+              : id === 'budget'
+                ? t('Check deadline', '시간 내 도착 여부')
+                : id === '010'
+                  ? t('Rerank if needed', '조건부 재정렬')
+                  : t('MiniLM · top 30', 'MiniLM · 상위 30개'),
+          ]
+        : id === '011'
+          ? [
+              'BM25 + kNN',
+              t('App or Elasticsearch', '앱 또는 Elasticsearch'),
+              'RRF / Linear',
+              t('Top 10', '상위 10개'),
+            ]
+          : id === '005'
+            ? [
+                model,
+                t('Exact or HNSW', '정확 검색 또는 HNSW'),
+                t('Top 10', '상위 10개'),
+                t('Overlap', '일치율'),
+              ]
+            : id === '006'
+              ? [
+                  t('Filter condition', '필터 조건'),
+                  t('During or after kNN', 'kNN 검색 중 또는 후'),
+                  t('Eligible results', '조건을 충족한 문서'),
+                ]
+              : id === 'es'
+                ? [
+                    'BM25 + kNN',
+                    'Elasticsearch · Trial',
+                    'RRF / Linear',
+                    t('Compare ranks', '순위 비교'),
+                  ]
+                : id === '007'
+                  ? [
+                      t('Korean ticket', '한국어 문의'),
+                      'BGE-M3 / EmbeddingGemma 2',
+                      t('Compare ranks', '순위 비교'),
+                    ]
+                  : id === '003'
+                    ? [
+                        t('Korean ticket', '한국어 문의'),
+                        'Nori / BGE-M3',
+                        t('Compare rankings', '순위 비교'),
+                      ]
+                    : [
+                        id === '009' ? 'Nori BM25' : t('Nori or hybrid', 'Nori 또는 하이브리드'),
+                        t('Up to 3 articles', '안내문 최대 3개'),
+                        'Gemma 4',
+                        id === '009'
+                          ? t('Retry on NONE', 'NONE이면 재검색')
+                          : t('Code or NONE', '코드 또는 NONE'),
+                      ];
+  return `<ol class="labFlow" aria-label="${t('Processing steps', '처리 순서')}">${labels.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+}

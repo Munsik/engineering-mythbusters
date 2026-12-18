@@ -14,7 +14,7 @@ const { resolve } = require('node:path');
       console.log(e);
       errors.push(e.message);
     });
-    await p.goto(url.startsWith('http') ? new URL('pilot.html',url).href : url);
+    await p.goto(url.startsWith('http') ? new URL('pilot.html?ui=play',url).href : url);
     await p.waitForSelector('.doc');
     await p.evaluate(() => document.fonts.ready);
     for (let [width, height] of [

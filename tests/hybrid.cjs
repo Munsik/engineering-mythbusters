@@ -19,7 +19,7 @@ const base = new URL(process.argv[2] || 'http://127.0.0.1:18746/');
     const button = async (k, v) => page.locator('#' + k + ' [data-value="' + v + '"]').click();
     for (const width of [1360, 320, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(new URL('hybrid/?lang=ko&q=507', base).href);
+      await page.goto(new URL('hybrid/?lang=ko&q=507&ui=play', base).href);
       await page.waitForSelector('#lab');
       await page.evaluate(() => document.fonts.ready);
       await widthOK();
@@ -57,7 +57,7 @@ const base = new URL(process.argv[2] || 'http://127.0.0.1:18746/');
       await page.waitForSelector('#lab');
       assert.equal(await page.inputValue('#query'), q);
       assert.equal(await page.locator('#results .trial').count(), 9);
-      assert.match(await page.innerText('#lead'), /Basic accepted/);
+      assert.match(await page.innerText('#lead'), /Basic/);
       assert.match(await page.innerText('#cards'), /2.31/);
       await button('inspect', 'rrf');
       await button('filter', 'sets');

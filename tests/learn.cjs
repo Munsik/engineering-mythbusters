@@ -38,6 +38,8 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
         await p.waitForSelector('body[data-lesson="' + id + '"]');
       };
       const shot = async (s, tag) => {
+        if (s === '#stats' && !(await p.isVisible('#stats')))
+          await click('.extraStudy:has(#stats)>summary');
         await p.waitForSelector(s);
         const text = (await p.innerText(s)).replace(/\s+/g, ' ');
         const readings = (await p.locator('.reading:visible').allInnerTexts()).join(' ');
@@ -45,7 +47,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
         if (tag !== 'home') assert(readings && !/undefined|NaN|\[object/.test(readings), tag);
         if (tag === 'pilot30') assert.match(readings, /21.*→.*4/);
         if (tag === '001.800') assert.match(readings, /50/);
-        if (tag === '002.800') assert.match(readings, /21.*20.*2.*20.*1/);
+        if (tag === '002.800') assert.match(readings, /20.*1.*21.*20/);
         if (tag === 'budget10') assert.match(readings, /232.*22.*210/);
         if (tag === 'budget20') assert.match(readings, /232.*232.*20/);
         if (tag === '005') assert.match(readings, /8 of their|8편/);
@@ -61,6 +63,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
       await click('#tryRank:enabled');
       await shot('#startRanks', 'home');
       await click('#continue');
+      await p.waitForSelector('#windows [data-w="10"][aria-pressed="true"]');
       await click('#windows [data-w="10"]');
       await shot('#insight', 'pilot10');
       await click('#windows [data-w="30"]');
@@ -79,7 +82,14 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
       assert.equal(await p.inputValue('#query'), '800');
       await shot('#topicStats', '001.800');
       await go('002');
+      await p.waitForSelector('#rankStrip strong');
+      assert.deepEqual(
+        await p.locator('#rankStrip strong').allTextContents(),
+        lang === 'ko' ? ['50위 밖', '2위', '20위', '1위'] : ['Outside top 50', '#2', '#20', '#1'],
+      );
+      await click('.extraStudy:has(#matrix)>summary');
       await click('#matrix [data-q="800"]');
+      await click('.extraStudy:has(#grid)>summary');
       await shot('#grid', '002.800');
       await click('#labels');
       await p.keyboard.press('Escape');
@@ -107,8 +117,9 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
       await shot('#stats', 'es');
       await go('011');
       await click('#method [data-value="linear"]');
-      await shot('#finding', '011.linear');
+      await shot('#compare .reading', '011.linear');
       await click('#method [data-value="rrf"]');
+      await click('.extraStudy:has(#tie)>summary');
       await click('#tie [data-value="id"]');
       await shot('#replay', '011.rrf');
       await go('005');

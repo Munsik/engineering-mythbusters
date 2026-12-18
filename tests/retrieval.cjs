@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
     }
   }
   try {
-    await p.goto(base);
+    await p.goto(base+'?ui=play');
     await p.waitForSelector('#grid .paper');
     await p.evaluate(() => document.fonts.ready);
     assert.equal(await p.locator('#matrix .cell').count(), 144);

@@ -26,7 +26,7 @@ const { pathToFileURL } = require('node:url');
     }
   }
   try {
-    const pilots = [base + 'pilot.html?lang=ko&q=12&base=0&window=30&rows=10'];
+    const pilots = [base + 'pilot.html?ui=play&lang=ko&q=12&base=0&window=30&rows=10'];
     if (fs.existsSync('dist/Architecture-Playground-001.html'))
       pilots.push(
         pathToFileURL('dist/Architecture-Playground-001.html').href +
@@ -51,7 +51,7 @@ const { pathToFileURL } = require('node:url');
       assert.equal(await p.inputValue('#query'), '12');
       console.log('Pilot passed', url.slice(0, 12));
     }
-    await p.goto(base + '?lang=ko&id=800&base=0&window=30&budget=750');
+    await p.goto(base + '?ui=play&lang=ko&id=800&base=0&window=30&budget=750');
     await p.waitForSelector('#graded .hit');
     assert.match(await p.innerText('#current'), /후성유전체/);
     await p.click('#method');
@@ -61,7 +61,7 @@ const { pathToFileURL } = require('node:url');
     await language('en', '#graded .hit');
     assert.equal(await p.inputValue('#query'), '800');
     assert.equal(await p.inputValue('#budget'), '750');
-    await p.goto(base + 'retrieval/?lang=ko&id=800&ms=10&k=5#scenario');
+    await p.goto(base + 'retrieval/?ui=play&lang=ko&id=800&ms=10&k=5#scenario');
     await p.waitForSelector('#impact .best');
     assert.match(await p.innerText('#decision'), /벡터 검색/);
     assert.match(await p.innerText('#impact'), /210 \/ 300/);

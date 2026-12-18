@@ -36,6 +36,7 @@ const assert = require('node:assert/strict');
           await p.screenshot({ path: process.env.QA_DIR + '/' + lab + '.png' });
       }
       await p.goto(base + 'retrieval/?lang=' + lang + '&rrf=5&top=5#fusion');
+      await p.click('[data-layout-choice="play"]');
       await p.click('#fusion .breakdown summary');
       await p.waitForSelector('#fusion .tuned');
       assert.match(await p.innerText('#fusion .tuned'), /239/);

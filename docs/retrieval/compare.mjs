@@ -179,7 +179,9 @@ function labels() {
 let misses, recorded;
 function render() {
   $('explorer').hidden = false;
-  $('queryHeading').textContent = live ? phrase : pick('Inspect a query', '질문별 순위 비교');
+  $('queryHeading').textContent = live
+    ? phrase
+    : pick('Rank of the first relevant paper', '첫 관련 논문의 순위');
   const target = live ? './?id=' + id + '#explorer' : '?mode=live#id=' + id;
   $('topicStats').innerHTML = id
     ? `<b>${pick('Query', '질문')} #${id}</b><span>${misses.includes(id) ? pick('Outside the BM25 top 50', 'BM25 상위 50개에 없음') : pick('In the BM25 top 50', 'BM25 검색 성공')} · ${pick(topics[id].relevant.length + ' labeled', '관련 논문 ' + topics[id].relevant.length + '개')}</span><button id="labels" class="textlink">${pick('View evidence', '근거 보기')}</button>
@@ -189,6 +191,37 @@ function render() {
         '직접 입력한 질문은 평가 자료가 없습니다. 논문을 누르면 순위와 초록을 볼 수 있습니다.',
       );
   if (id) $('labels').onclick = labels;
+  if ($('rankStrip') && id) {
+    $('rankStrip').innerHTML = methods
+      .map((m) => {
+        const n = first(m);
+        return `<div class="${!n ? 'missRank' : n <= 10 ? 'highRank' : ''}"><span>${names[m]}</span><strong>${n ? pick('#' + n, n + '위') : pick('Outside top 50', '50위 밖')}</strong></div>`;
+      })
+      .join('');
+    const dense = first('dense'),
+      hybrid = first('hybrid'),
+      reranked = first('rerank');
+    $('rankWhy').textContent =
+      !first('bm25') && dense && hybrid && dense < hybrid && reranked && reranked < hybrid
+        ? pick(
+            `Vector search found evidence that BM25 missed. After fusion the first relevant paper ranked #${hybrid}. Reranking brought the first relevant result up to #${reranked}.`,
+            `키워드 검색이 놓친 논문을 벡터 검색이 찾았습니다. 두 목록을 합치자 첫 관련 논문이 ${hybrid}위로 밀렸고, 재정렬 후 ${reranked}위로 올라왔습니다.`,
+          )
+        : !hybrid
+          ? pick(
+              'The hybrid list contains no labeled evidence. Reranking cannot bring in a missing paper.',
+              '하이브리드 검색 결과 50편에 관련 논문이 없습니다. 재정렬해도 후보에 없는 논문은 찾을 수 없습니다.',
+            )
+          : hybrid > 30
+            ? pick(
+                'The first relevant result falls outside the 30 papers the model reads.',
+                '첫 관련 논문이 30위 밖에 있어 재정렬 대상에서 빠졌습니다.',
+              )
+            : pick(
+                `The first relevant paper ranked #${hybrid} before reranking and #${reranked} after it. Only the first 30 candidates were rescored.`,
+                `상위 30편을 재정렬했습니다. 첫 관련 논문의 순위는 재정렬 전 ${hybrid}위, 재정렬 후 ${reranked}위입니다.`,
+              );
+  }
   const rank = (m) => (first(m) ? pick('#' + first(m), first(m) + '위') : pick('absent', '없음'));
   const reading = $('rankReading');
   if (id) {
@@ -323,6 +356,11 @@ async function benchmark() {
   const all = Object.keys(topics),
     stats = metrics.metrics;
   const active = Object.hasOwn(topics, input.get('id')) ? input.get('id') : '800';
+  if (!budget)
+    $('topicStats').insertAdjacentHTML(
+      'beforebegin',
+      `<div id="rankStrip"></div><p id="rankWhy" class="reading" role="status"></p>`,
+    );
   const groups = {
     '36 misses': misses,
     Recovered: misses.filter((q) => recorded[q].hybrid),
@@ -342,26 +380,28 @@ async function benchmark() {
   const gains = stats.hybrid.rescued50,
     losses = groups['New losses'].length;
   $('recoveryReading').textContent = pick(
-    `Each column is one of the ${misses.length} questions BM25 missed in its top 50. Hybrid recovered ${gains} but lost ${losses} elsewhere. Across all ${all.length} questions, that’s a net gain of ${gains - losses}.`,
-    `한 열은 BM25 상위 50편에서 관련 논문을 못 찾은 질문 ${misses.length}개 중 하나입니다. 하이브리드로 ${gains}건을 찾았지만 원래 찾던 ${losses}건을 놓쳤습니다. 전체 ${all.length}건에서는 ${gains - losses}건이 늘었습니다.`,
+    `Hybrid search found a relevant paper for ${gains} of the ${misses.length} missed queries but lost ${losses} that BM25 had answered. That’s a net gain of ${gains - losses} across ${all.length} queries.`,
+    `하이브리드 검색은 BM25가 놓친 ${misses.length}건 중 ${gains}건에서 관련 논문을 찾았습니다. 반대로 BM25가 찾은 ${losses}건을 놓쳐 전체 ${all.length}건에서는 ${gains - losses}건이 늘었습니다.`,
   );
+  const heading = methods.map((m) => `<span>${names[m]}</span>`).join('');
+  const totals = [10, 50]
+    .map(
+      (n) =>
+        `<div class="matrixRow totals"><b>${pick('Top ' + n, n + '위 이내')}</b>${methods.map((m) => `<span>${stats[m]['rescued' + n]} / ${misses.length}</span>`).join('')}</div>`,
+    )
+    .join('');
   $('matrix').innerHTML =
-    pick(
-      '<div class="matRow labels"><span>Method</span><div></div><b>Top 10</b><b>Top 50</b></div>',
-      '<div class="matRow labels"><span>검색 방식</span><div></div><b>10위 이내</b><b>50위 이내</b></div>',
-    ) +
-    methods
-      .map((m) => {
-        const cells = misses
-          .map((q) => {
-            const r = recorded[q][m];
-            const hint = names[m] + pick(' · Query ', ' · 질문 ') + q + ' · ' + say(r);
-            return `<button class="cell ${r ? (r <= 10 ? 'hit10' : 'hit50') : ''}" data-q="${q}" aria-label="${hint}" title="${hint}"></button>`;
-          })
-          .join('');
-        return `<div class="matRow"><span>${names[m]}</span><div class="tiles">${cells}</div><b>${stats[m].rescued10}</b><b>${stats[m].rescued50}</b></div>`;
+    `<div class="matrixRow titles"><span>${pick('Cutoff', '기준')}</span>${heading}</div>${totals}
+    <p class="hint">${pick('Select a row to inspect the query. Each number is the rank of the first relevant paper. A dash means none appeared in the top 50.', '질문을 한 줄씩 선택해 보세요. 숫자는 첫 관련 논문의 순위입니다. 상위 50편에 관련 논문이 없으면 대시(–)로 표시합니다.')}</p>
+    <div class="matrixRows">
+    <div class="matrixRow titles"><span>${pick('Query', '질문')}</span>${heading}</div>
+    ${misses
+      .map((q) => {
+        const ranks = methods.map((m) => recorded[q][m]);
+        const description = methods.map((m, i) => names[m] + ' ' + say(ranks[i])).join(', ');
+        return `<button class="matrixRow queryRow" data-q="${q}" aria-label="${pick('Query ', '질문 ') + q + ', ' + description}"><b>#${q}</b>${ranks.map((r) => `<span class="cell ${r ? (r <= 10 ? 'hit10' : 'hit50') : ''}">${r || '–'}</span>`).join('')}</button>`;
       })
-      .join('');
+      .join('')}</div>`;
   $('table').innerHTML = methods
     .map((m) => {
       const s = stats[m];
@@ -373,7 +413,28 @@ async function benchmark() {
   $('finding').innerHTML = ko
     ? `<b>하이브리드와 BM25 비교</b> · 평균 nDCG@10 ${signed(c.mean)} · 95% 신뢰구간 [${signed(c.ci[0])}, ${signed(c.ci[1])}] · 상위 50개에서 근거를 찾은 질문이 ${stats.hybrid.hits50 - stats.bm25.hits50}개 늘었습니다.`
     : `<b>Hybrid vs. BM25</b> · ${signed(c.mean)} mean nDCG@10 · 95% paired interval [${signed(c.ci[0])}, ${signed(c.ci[1])}] · ${stats.hybrid.hits50 - stats.bm25.hits50} more queries with evidence in the top 50.`;
-  const cells = [...$('matrix').querySelectorAll('.cell')];
+  const cells = [...$('matrix').querySelectorAll('.queryRow')];
+  // Use a single tab stop for the list of questions.
+  const focusCell = (cell) => cells.forEach((b) => (b.tabIndex = b === cell ? 0 : -1));
+  focusCell(cells.find((b) => b.dataset.q === active) || cells[0]);
+  $('matrix').onkeydown = (e) => {
+    const i = cells.indexOf(e.target);
+    const step = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -1,
+      ArrowDown: 1,
+      Home: -i,
+      End: cells.length - 1 - i,
+    }[e.key];
+    if (i < 0 || !step) return;
+    e.preventDefault();
+    const next = cells[i + step];
+    if (next) {
+      focusCell(next);
+      next.focus();
+    }
+  };
   const syncBudget =
     budget &&
     mountBudget(rows, topics, names, (method, late) => {
@@ -418,12 +479,18 @@ async function benchmark() {
     const list = groups[group];
     id = q;
     window.linkRankingExample?.(q);
+    window.describeExample?.(q, (key) => {
+      group = '36 misses';
+      choose(key);
+    });
     phrase = title(q);
     lists = rows[q];
-    $('page').textContent = list.indexOf(q) + 1 + ' / ' + list.length;
+    $('page').textContent = pick('Query #' + q, '질문 ' + q + '번');
+    $('page').title = list.indexOf(q) + 1 + ' / ' + list.length;
     $('query').value = q;
     window.showClaim($('current'), q, phrase);
-    cells.forEach((cell) => cell.classList.toggle('active', cell.dataset.q === q));
+    cells.forEach((cell) => cell.setAttribute('aria-pressed', String(cell.dataset.q === q)));
+    focusCell(cells.find((cell) => cell.dataset.q === q) || cells[0]);
     $('readout').innerHTML =
       `<b>#${q}</b><span>${esc(window.claimTitle(q, phrase))}</span><a class="textlink" href="#explorer">${pick('Inspect ranks', '순위 보기')} ↓</a>`;
     render();
@@ -463,8 +530,10 @@ async function benchmark() {
   cells.forEach(
     (cell) =>
       (cell.onclick = () => {
+        focusCell(cell);
         group = '36 misses';
         choose(cell.dataset.q);
+        $('query').focus({ preventScroll: true });
         $('explorer').scrollIntoView({ block: 'start' });
       }),
   );

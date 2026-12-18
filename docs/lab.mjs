@@ -228,7 +228,9 @@ async function benchmark() {
     'Compare two settings, view metrics and set a latency target',
     '두 설정 비교, 상세 지표와 목표 응답시간 보기',
   );
-  $('rankDetails').open = input.get('details') === 'open';
+  $('rankDetails').open =
+    input.get('details') === 'open' ||
+    (!input.has('details') && document.body.dataset.layout === 'play');
   $('rankDetails').ontoggle = () => {
     if (id) sync();
   };
@@ -421,11 +423,17 @@ async function benchmark() {
     const score = (n) => 'nDCG@10 · ' + fmt(summary.topics[id][n].ndcg);
     $('query').value = id;
     window.showClaim($('current'), id, topic.text);
-    $('page').textContent = list.indexOf(id) + 1 + ' / ' + list.length;
+    $('page').textContent = pick('Query #' + id, '질문 ' + id + '번');
+    $('page').title = list.indexOf(id) + 1 + ' / ' + list.length;
     const found = pool.filter((x) => x.gold).length;
     $('topicStats').innerHTML =
       `<span>${pick('Query', '질문')} #${id}</span><span>${pick(found + ' of ' + topic.relevant.length + ' labeled papers retrieved', '관련 논문 ' + topic.relevant.length + '개 중 ' + found + '개 검색')}</span><strong class="${color(delta(id))}">Δ ${signed(delta(id))} nDCG@10</strong><button class="textlink" id="gold">${pick('View labels', '관련 문서 보기')}</button><a href="?mode=live&lang=${window.labLocale.lang}#${new URLSearchParams({ text: topic.text, window: b || 10 })}">${pick('Try live', '직접 실행')} ↗</a>`;
     window.linkRankingExample?.(id);
+    window.describeExample?.(id, (q) => {
+      id = q;
+      group = 'All';
+      overview();
+    });
     const rank = (list) => list.findIndex((doc) => doc.gold) + 1;
     $('queryReading').textContent = found
       ? pick(

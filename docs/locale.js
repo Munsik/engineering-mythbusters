@@ -110,15 +110,14 @@ window.labLocale = (() => {
     'What did BM25 miss?': 'BM25가 놓친 문서를 찾을 수 있을까?',
     'For 36 of 300 queries, BM25 found no labeled paper in its first 50 results. Which searches brought one back?':
       '질문 300개 중 36개는 BM25 상위 50위 안에 관련 논문이 없었습니다. 다른 검색 방식으로 얼마나 찾을 수 있었을까요?',
-    'Recovery across the 36 misses': 'BM25가 놓친 질문 36개 중 몇 개를 다시 찾았을까요?',
+    'How many of the 36 queries did each method recover?':
+      '놓친 36건 중 몇 건에서 관련 논문을 찾았을까요?',
     'Download CSV ↓': 'CSV 다운로드 ↓',
     'Top 10': '상위 10개',
     'Top 30': '상위 30개',
     'Top 50': '상위 50개',
     'Rank 11–50': '11~50위',
     Missed: '찾지 못함',
-    'Each square is one query. Select a square to inspect its ranks.':
-      '한 칸이 질문 하나입니다. 칸을 누르면 방식별 순위가 보입니다.',
     'All 300 queries': '전체 질문 300개',
     'Metrics JSON ↓': '지표 JSON ↓',
     'Raw run · 1,200 timings ↓': '실측 1,200건 ↓',
@@ -210,6 +209,7 @@ window.labLocale = (() => {
   }
   function params(p) {
     p.set('lang', lang);
+    if (document.body.dataset.layout === 'play') p.set('ui', 'play');
     return p;
   }
   function init() {

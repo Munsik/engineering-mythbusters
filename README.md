@@ -2,9 +2,17 @@
 
 [English](https://munsik.github.io/engineering-mythbusters/?lang=en) · [한국어](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [Roadmap / 다음 실험](ROADMAP.md)
 
-**First visit?** [Try the guitar question](https://munsik.github.io/engineering-mythbusters/?lang=en) and follow **Search quality**. To inspect the stack, open **Environment** in any lab. Choose **Elasticsearch setup** to compare Basic and Trial, or **Korean support & RAG** to follow one ticket from lookup to routing.
+**First visit?** [Try the guitar question](https://munsik.github.io/engineering-mythbusters/?lang=en) and follow **Search quality**. To inspect the stack, open **Environment** in any lab. Choose **Elasticsearch in practice** to compare Basic and Trial, or **Korean support & RAG** to follow one ticket from lookup to routing.
 
 **처음이라면** [첫 화면](https://munsik.github.io/engineering-mythbusters/?lang=ko)에서 기타 반입 안내가 10위에서 1위로 올라오는 과정을 확인하세요. **검색 품질 개선**에서는 같은 방법이 다른 질문에서도 통하는지 살펴봅니다. **Elasticsearch 구성**에서는 라이선스와 벡터 설정을, **한국어 상담과 RAG**에서는 안내문 검색부터 문의 분류까지 실습합니다. 각 단계의 **실험 환경**에서 데이터와 실행 위치, 재현 방법을 확인할 수 있습니다.
+
+**Guided lab** shows one example at a time. Switch to **Playground** to inspect the same example in detail. Both views use recorded results. For a new English query, choose **Try your own query** in 001 or 002. Live search runs in your browser. **Present** hides the sidebar and enlarges the text. Press Esc to exit.
+
+**따라 해보기**에서는 예제 하나를 골라 결과를 살펴봅니다. **직접 실험하기**로 전환하면 같은 예제의 세부 설정과 지표를 볼 수 있습니다. 두 화면 모두 저장된 실측 결과를 사용합니다. 영어 검색어를 직접 입력하려면 001이나 002에서 **내 검색어로 검색**을 선택하세요. 검색은 브라우저에서 실행됩니다. **발표 모드**는 옆 메뉴를 숨기고 본문 글자를 키웁니다. Esc를 누르면 종료됩니다.
+
+**Resume** opens the last recorded example you viewed in this browser. Following the next link at the bottom marks that step complete. **Clear progress** resets one path. The 10-minute estimates are approximate. Progress excludes live search text, but shared live URLs can contain it.
+
+**이어서 하기**를 누르면 이 브라우저에서 마지막으로 본 실측 예제로 돌아갑니다. 화면 아래에서 다음 단계로 이동하면 현재 단계를 완료한 것으로 기록합니다. **진도 초기화**는 해당 과정에만 적용됩니다. 과정별 10분은 예상 시간입니다. 직접 입력한 검색어는 진도에 저장하지 않지만 공유 링크에 포함될 수 있습니다.
 
 **Follow one question.** Start with [SciFact #800](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=en&id=800&window=30). Reranking cannot move a paper that never reached the model. Choose **Next** to see which search finds it, then change how the lists are combined. At the bottom of each step, open **Check your understanding** for a short question and explanation.
 
@@ -15,7 +23,7 @@
 
 | Demo | English | 한국어 |
 | --- | --- | --- |
-| Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=30) | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=30) |
+| Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=10) | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=10) |
 | 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=en) | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=ko) |
 | 002 · Retrieval | [Time budget](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=en&ms=10&k=5#scenario) · [Live](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=en) | [시간 내 근거 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&ms=10&k=5#scenario) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=ko) |
 | Elasticsearch lab | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lang=en) | [Elasticsearch 실험실](https://munsik.github.io/engineering-mythbusters/native/?lang=ko) |
@@ -114,7 +122,7 @@ The fictional workshop dataset remains available for demonstrations. The results
 2. [How do I prove my flight was delayed?](https://munsik.github.io/engineering-mythbusters/?q=20&base=30&window=50&budget=150&rows=5) One answer started at rank 33. A window of 30 cannot promote it. A window of 50 puts it second.
 3. [Can I use points to upgrade?](https://munsik.github.io/engineering-mythbusters/?q=16&base=30&window=50&budget=150&rows=10) Compare the last row. Three newly promoted distractions push *Reward upgrades* out of the top ten. Quality falls from 0.439 to 0.278.
 
-Change the latency budget to **100 ms**, then **150 ms**, then **250 ms**. The recommendation selects the highest mean score among the measured configurations whose p95 fits. Use **Share view** to pass the exact question, baseline, window, budget and row count to someone else.
+Switch to **Playground** and change the latency budget to **100 ms**, then **150 ms**, then **250 ms**. The recommendation selects the highest mean score among the measured configurations whose p95 fits. Use **Share view** to pass the exact question, baseline, window, budget and row count to someone else.
 
 ### Airline measurements
 
@@ -149,7 +157,7 @@ Visit [the guide](http://127.0.0.1:8000/), [reranking](http://127.0.0.1:8000/rer
 
 ## Verification
 
-Run `node tests/learn.cjs http://127.0.0.1:8000/` with Chrome and Playwright to walk through all 14 steps in Korean and English, check both choices in every quiz and run both live searches.
+Run `node tests/views.cjs http://127.0.0.1:8000/` to check both layouts, progress, keyboard controls, presentation mode and the license table. Run `node tests/learn.cjs http://127.0.0.1:8000/` with Chrome and Playwright to walk through all 14 steps in Korean and English, check both choices in every quiz and run both live searches.
 
 With Chrome and Playwright, run `node tests/guide.cjs http://127.0.0.1:8000/` to check the guided flow and old shared links. Run `node tests/fusion.mjs` to verify the original fusion order and translation coverage. With Chrome, Playwright and the local server, run `node tests/native.cjs` for the new experiments. Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
 

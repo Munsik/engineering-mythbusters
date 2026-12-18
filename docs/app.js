@@ -89,9 +89,9 @@ function init({ meta, queries, passages }) {
   $('budget').max = max;
   $('max').textContent = max + ' ms';
   const params = new URLSearchParams(offline ? location.hash.slice(1) : location.search);
-  let w = Number(params.get('window') ?? 30),
+  let w = Number(params.get('window') ?? (offline ? 30 : 10)),
     q = queries.find((x) => x.id === params.get('q')) ?? queries[6];
-  if (!windows.includes(w)) w = 30;
+  if (!windows.includes(w)) w = offline ? 30 : 10;
   let base = Number(params.get('base') ?? 0);
   if (!windows.includes(base)) base = 0;
   let k = params.get('rows') === '10' ? 10 : 5,
@@ -211,8 +211,10 @@ function init({ meta, queries, passages }) {
       <p class="hint">Fictional content · Relevance grades were assigned before scoring.</p>`);
   }
   function movement() {
+    window.describeExample?.(q.id, (id) => select(queries.find((x) => x.id === id)));
     const pos = queries.indexOf(q);
     $('pos').textContent = pos + 1 + ' / ' + queries.length;
+    $('pos').title = pick('Position in the question list', '질문 목록에서의 순서');
     $('query').value = q.id;
     $('query').title = q.query;
     $('target').textContent = w
@@ -275,6 +277,23 @@ function init({ meta, queries, passages }) {
         'nDCG@10 rewards relevant articles near the top. Anything below tenth place earns no points.',
         'nDCG@10은 상위 10개에서 관련 문서가 앞에 나올수록 높아집니다. 11위부터는 점수에 반영되지 않습니다.',
       );
+    const takeaway = $('pilotOutcome');
+    const moved = q.runs[30].top.find((d) => q.labels[d] === 2 && !q.runs[10].top.includes(d));
+    takeaway.textContent =
+      q.id === '12' && base === 0 && w === 10
+        ? pick(
+            'The cabin policy is first. Try 30 to see what happens to the article at #21.',
+            '기내 반입 안내가 1위입니다. 30개를 선택하면 21위였던 대형 악기 운송 안내는 어떻게 될까요?',
+          )
+        : q.id === '12' && base === 0 && w === 30 && moved
+          ? pick(
+              `The cabin policy stays first. “${docs[moved].title}” moves from #${q.pool.indexOf(moved) + 1} to #${q.runs[30].top.indexOf(moved) + 1}, raising the score.`,
+              `1위는 그대로입니다. ‘${docs[moved].title}’ 안내가 ${q.pool.indexOf(moved) + 1}위에서 ${q.runs[30].top.indexOf(moved) + 1}위로 올라와 점수가 높아졌습니다.`,
+            )
+          : pick(
+              `Direct answers in the top ten · ${direct(base)} → ${direct(w)}.`,
+              `상위 10개에 포함된 직접 답변 수는 ${direct(base)}개 → ${direct(w)}개입니다.`,
+            );
     const grade = (id) => ['', 'partial', 'direct'][q.labels[id] || 0];
     function card(id, i, target) {
       const p = docs[id],
@@ -389,7 +408,7 @@ function init({ meta, queries, passages }) {
   $('budget').oninput = config;
   $('reset').onclick = () => {
     q = queries[6];
-    w = 30;
+    w = offline ? 30 : 10;
     base = 0;
     k = 5;
     filter = 0;

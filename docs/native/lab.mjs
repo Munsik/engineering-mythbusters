@@ -80,12 +80,12 @@ $('share').onclick = async () => {
 let key;
 function updateURL() {
   const url = new URL(location.href);
-  url.search = new URLSearchParams({ lang, lab, id: key, k });
+  url.search = window.labLocale.params(new URLSearchParams({ lab, id: key, k }));
   history.replaceState(null, '', url);
   window.linkRankingExample?.(key);
 }
 const options = policy ? [1, 3, 5, 10] : [1, 3, 5];
-let k = options.includes(+params.get('k')) ? +params.get('k') : policy ? 5 : 3;
+let k = options.includes(+params.get('k')) ? +params.get('k') : 3;
 function mount(choices, render, describe, controls = false) {
   const example = tickets ? '4' : { es: '1191', '005': '198', '006': '1', '010': '800' }[lab];
   const chosen = [params.get('id'), example].find((q) => choices.some(([id]) => id === q));
@@ -93,11 +93,47 @@ function mount(choices, render, describe, controls = false) {
   $('chart').innerHTML =
     `<div class="options" ${controls ? '' : 'hidden'}><label>${policy ? t('Check overlap in', '공통 문서를 찾을 범위') : t('Results to inspect', '확인할 문서 수')}</label>${options.map((n) => `<button data-n="${n}">Top ${n}</button>`).join('')}</div><div id="stats"></div>`;
   $('detail').innerHTML =
-    `<h2><label for="case">${t('Inspect one query', '질문별 결과')}</label></h2><select id="case"></select><div id="trace" aria-live="polite"></div>`;
+    `<h2><label for="case">${tickets ? t('Choose a ticket', '문의 선택') : t('Choose a query', '질문 선택')}</label></h2><select id="case"></select><div id="trace" aria-live="polite"></div>`;
   $('case').replaceChildren(...choices.map(([id, q]) => new Option('#' + id + '  ' + q, id)));
   $('case').value = key;
+  $('chart').before($('detail'));
+  if (controls) $('case').after($('chart').querySelector('.options'));
+  const short = document.createElement('div');
+  short.className = 'examplePicks';
+  $('case').before(short);
+  for (const id of gen ? ['4', '16', '31'] : []) {
+    if (!choices.some(([v]) => id === v)) continue;
+    const b = document.createElement('button');
+    b.textContent = {
+      4: t('4 · Quantity', '4번 · 주문 수량'),
+      16: t('16 · Wrong code', '16번 · 오분류'),
+      31: t('31 · No article', '31번 · 안내문 없음'),
+    }[id];
+    b.dataset.example = id;
+    b.onclick = () => {
+      $('case').value = id;
+      $('case').onchange();
+    };
+    short.append(b);
+  }
+  window.foldStudy(
+    '#chart',
+    tickets
+      ? t(
+          gen ? 'Results for all 36 tickets' : 'Results for all 30 tickets',
+          gen ? '문의 36건 전체 결과' : '문의 30건 전체 결과',
+        )
+      : t('Results for all 300 queries', '질문 300건 전체 결과'),
+  );
   const draw = () => {
     $('trace').innerHTML = describe(key);
+    for (const b of short.children)
+      b.setAttribute('aria-pressed', String(key === b.dataset.example));
+    short.hidden = !gen;
+    window.describeExample?.(key, (id) => {
+      $('case').value = id;
+      $('case').onchange();
+    });
     updateURL();
   };
   function refresh() {
@@ -138,14 +174,17 @@ async function korean() {
   const render = () => {
     const counts = methods.map((m) => positive.filter((r) => success(r, m)).length);
     const heading = gen
-      ? t('Correct codes backed by a retrieved article', '검색한 안내문을 근거로 맞힌 접수 코드')
+      ? t(
+          'Tickets routed correctly using the retrieved articles',
+          '안내문을 근거로 올바르게 분류한 문의',
+        )
       : t('Requests with the correct article', '맞는 안내문을 찾은 문의 수');
     const detail = gen
       ? table(
           [
             t('Policy', '방식'),
-            t('Correct abstentions', '정확히 보류'),
-            t('Codes outside context', '근거에 없는 코드'),
+            t('Correctly left unanswered', '올바르게 보류한 문의'),
+            t('Codes missing from the articles', '안내문에 없는 코드'),
             t('Model calls', '모델 호출'),
           ],
           methods.map((m) => [
@@ -170,15 +209,15 @@ async function korean() {
         ? reading(
             t(
               `Retrying added ${rows.filter((r) => r.retry).length} calls. Correct codes rose from ${counts[0]} to ${counts[1]}. A single hybrid search per ticket produced ${counts[2]} correct codes.`,
-              `재검색으로 모델을 ${rows.filter((r) => r.retry).length}번 더 호출해 맞힌 건수가 ${counts[0]}건에서 ${counts[1]}건으로 늘었습니다. 처음부터 하이브리드로 한 번 검색했을 때는 ${counts[2]}건을 맞혔습니다.`,
+              `재검색으로 모델을 ${rows.filter((r) => r.retry).length}번 더 호출하자 올바르게 분류한 문의가 ${counts[0]}건에서 ${counts[1]}건으로 늘었습니다. 처음부터 하이브리드로 한 번 검색했을 때는 ${counts[2]}건을 맞혔습니다.`,
             ),
           )
         : '') +
       note(
         gen
           ? t(
-              'Six additional questions have no matching article. A correct code must also appear in the retrieved context. Each prompt was run once. This tests code selection, not general answer quality.',
-              '답이 없는 문의 6개는 따로 집계합니다. 정답 코드가 검색한 문서에도 있어야 맞힌 것으로 봅니다. 한 번씩 실행한 코드 선택 과제이므로 자유 서술형 답변의 품질까지 판단할 수는 없습니다.',
+              'We counted a ticket as correct only if the model chose the right code from the articles it received. Six tickets had no matching article. We scored those separately. Each prompt ran once.',
+              '모델이 받은 안내문에서 문의에 맞는 코드를 골랐을 때만 정답으로 셌습니다. 해당 안내문이 없는 문의 6건은 따로 집계했습니다. 각 조합은 한 번씩 실행했습니다.',
             )
           : lab === '007'
             ? t(
@@ -237,8 +276,8 @@ async function korean() {
                 `첫 응답으로 ${row.nori.answer} 코드를 받아 재검색을 생략했습니다. 이 규칙은 정답 코드가 ${row.id}인지 확인하지 않습니다.`,
               )
           : t(
-              'Open a code to see the article the model read. Check whether it covers the issue above.',
-              '코드를 펼쳐 모델이 읽은 안내문이 위 문의를 해결하는 내용인지 확인해 보세요.',
+              'Open the article the model chose. Does it address this ticket?',
+              '아래에서 코드를 눌러 안내문을 읽어 보세요. 이 문의에 맞는 내용인가요?',
             )
       : (lab === '007' ? ['small', 'large'] : ['nori', 'large', 'rrf']).map(rank).join(' · ') +
         '. ' +
@@ -418,8 +457,8 @@ async function science() {
       const matches = row.lists.int8.slice(0, 10).filter((id) => gold.includes(id)).length;
       context += reading(
         t(
-          `The int8 and exact lists share ${matches} of their top 10 papers. Green checks mark those in the exact top ten. Relevance is scored separately.`,
-          `int8 상위 10편 중 ${matches}편이 정확 검색과 겹칩니다. 초록색은 정확 검색 상위 10편에 든 문서입니다. 질문과의 관련성은 별도로 평가합니다.`,
+          `The int8 and exact lists share ${matches} of their top 10 papers. Relevance is scored separately.`,
+          `int8 상위 10편 중 ${matches}편이 정확 검색과 겹칩니다. 질문과의 관련성은 별도로 평가합니다.`,
         ),
       );
     } else {
@@ -431,12 +470,24 @@ async function science() {
         ),
       );
     }
+    const shortResult = (list) => {
+      const ten = list.slice(0, 10);
+      if (filter) return t(list.length + ' papers returned', '검색 결과 ' + list.length + '편');
+      if (lab === '005') {
+        const overlap = ten.filter((d) => gold.includes(d)).length;
+        return t(overlap + ' of 10 match exact search', '정확 검색과 ' + overlap + '편 일치');
+      }
+      const n = ten.findIndex((d) => gold.includes(d)) + 1;
+      return n
+        ? t('First relevant paper at #' + n, '첫 관련 논문 ' + n + '위')
+        : t('No relevant paper in the top 10', '상위 10편에 관련 논문 없음');
+    };
     return (
-      `<p class="sample">${esc(window.claimTitle(id, q.text))}${ko ? '<small lang="en">' + esc(q.text) + '</small>' : ''}</p>${context}${lab === '005' ? '' : `<p>${filter ? t('Green marks documents in the filtered exact top ten.', '초록색은 필터를 적용한 정확 검색 상위 10개에 포함된 문서입니다.') : t('Green marks papers labeled relevant. The benchmark includes claims that may be false.', '초록색은 관련 논문입니다. 평가용 주장에는 사실과 다른 내용도 포함됩니다.')}</p>`}` +
+      `<p class="sample">${esc(window.claimTitle(id, q.text))}${ko ? '<small lang="en">' + esc(q.text) + '</small>' : ''}</p>${context}${`<p class="rawList">${lab === '005' ? t('Green checks mark papers in the exact top ten.', '초록색 체크 표시는 정확 검색 상위 10편에 든 논문입니다.') : filter ? t('Green marks documents in the filtered exact top ten.', '초록색은 필터를 적용한 정확 검색 상위 10개에 포함된 문서입니다.') : t('Green marks papers labeled relevant. The benchmark includes claims that may be false.', '초록색은 관련 논문입니다. 평가용 주장에는 사실과 다른 내용도 포함됩니다.')}</p>`}` +
       Object.entries(order)
         .map(
           ([m, list]) =>
-            `<div class="ranking"><b>${m}</b><span>${
+            `<div class="ranking"><b>${m}</b><div class="rankShort">${shortResult(list)}</div><span class="rawList">${
               list
                 .slice(0, 10)
                 .map((d) => (gold.includes(d) ? '<em>✓ ' + esc(d) + '</em>' : esc(d)))

@@ -53,7 +53,7 @@ export function mountFusion(rows, topics, names, choose) {
   const select = (name, values, v) =>
     `<select id="${name}">${values.map((n) => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   root.innerHTML = `<div class="heading"><h2>${t('Compare two RRF settings', '순위 상수에 따른 검색 결과 비교')}</h2><button class="textlink" id="fusionCsv">${t('Download CSV', 'CSV 다운로드')}</button></div>
- <p>${t('Keep the original setting of 60 as a baseline. Change the other setting to see how many questions have a relevant paper near the top.', '기존 상수는 60입니다. 비교할 값을 바꾸며 관련 논문이 상위에 나온 질문 수를 확인하세요.')}</p>
+ <p>${t('The original search used a constant of 60. Compare it with the value you select.', '처음 실험한 상수 60과 지금 선택한 값을 비교합니다.')}</p>
  <div class="tune"><label>${t('Top results to check', '확인할 상위 문서 수')} ${select('fusionDepth', depths, k)}</label>
  <label>${t('RRF constant', '순위 상수')} ${select('constant', constants, c)}</label><button class="textlink" id="resetFusion">${t('Restore 60', '기존 상수 60 적용')}</button></div>
  <div id="fusionOutcome" role="status"></div><details class="breakdown"><summary>${t('Full comparison and metrics', '검색 방식별 상세 지표')}</summary><div id="comparison"></div></details><div id="caseRanks"></div>
@@ -147,7 +147,7 @@ export function mountFusion(rows, topics, names, choose) {
       <p class="reading">${t(`Top ${k} for #${q}. ${effect} Across all 300 questions, ${gained} gained a hit and ${lost} lost one.`, `${q}번 질문에서 상위 ${k}편만 보면 어떨까요? ${effect} 전체 300건에서는 ${gained}건을 새로 찾고 ${lost}건을 놓쳤습니다.`)}</p>
       <p>${t('Questions that gained or lost a hit', '상수에 따라 적중 여부가 달라진 질문')} (${candidates.length})</p>
       <div class="caseLinks">${candidates.map((id) => `<button data-case="${id}" aria-pressed="${q === id}">#${id}</button>`).join(' ')}</div>
-      <a class="textlink" href="${window.labLocale.localized('./?id=' + q + '#explorer')}">${t('View the original rankings in 002', '002에서 원래 검색 순위 보기')} →</a>`;
+      <a class="textlink" href="${window.labLocale.localized('./?id=' + q + '#explorer')}">${t('See the original rankings', '원래 검색 순위 보기')} →</a>`;
     root.querySelector('.focusQuery').textContent = '#' + q + ' · ' + title;
     for (const b of root.querySelectorAll('[data-case]'))
       b.onclick = () => {

@@ -59,13 +59,33 @@ $('notes').innerHTML =
 
 function start([s, trace, topics]) {
   $('lead').textContent = window.labLessons(t)['011'].intro;
+  const checks = [
+    ['sum', 'query + knn'],
+    ['client_rrf', t('RRF in Python', 'Python에서 RRF 계산')],
+    ['rrf', t('Built-in RRF', 'Elasticsearch 내장 RRF')],
+    ['linear', t('Built-in Linear', 'Elasticsearch 내장 Linear')],
+  ];
+  const status = (tier, key) => {
+    const code = trace.probes[tier][key][0];
+    return `<span class="probe ${code === 200 ? 'ok' : 'blocked'}">${code === 200 ? t('Ran', '실행됨') : t('Rejected', '거부됨')} <small>${code}</small></span>`;
+  };
+  const licenses = document.createElement('section');
+  licenses.className = 'panel';
+  licenses.id = 'licenses';
+  licenses.innerHTML = `<h2>${t('Which requests ran on each license?', '각 라이선스에서 어떤 요청이 실행됐나요?')}</h2>
+    ${table(
+      [t('Search method', '검색 방식'), 'Basic', 'Trial'],
+      checks.map(([key, name]) => [name, status('basic', key), status('trial', key)]),
+    )}
+    <p>${t('HTTP responses from our Elasticsearch ', 'Elasticsearch ')}${esc(trace.es)}${t(' test. Both 403 responses reported a license restriction. On Basic we used _msearch to fetch two lists and combined them in Python.', ' 실험에서 받은 HTTP 응답입니다. 403은 두 요청 모두 라이선스 때문에 거부됐다는 뜻입니다. Basic에서는 _msearch로 두 목록을 받아 Python에서 합쳤습니다.')}</p>`;
+  $('compare').before(licenses);
   const reading = document.createElement('p');
   reading.className = 'reading';
   $('finding').after(reading);
   say(
     'compareTitle',
-    'Same Trial index, two ways to combine results',
-    '같은 Trial 색인에서 앱과 내장 기능 비교',
+    'Trial only · App vs. Elasticsearch',
+    'Trial에서만 비교한 결과 · 앱과 Elasticsearch',
   );
   say('bench', 'Compare all nine strategies and both runs', '검색 방식 9가지와 회차별 측정값 보기');
   if (
@@ -178,7 +198,7 @@ function start([s, trace, topics]) {
     const diff = s.comparisons['trial/' + m + ' client_' + m];
     const pct = fixed(100 * (1 - bytes(es) / bytes(app)), 1);
     const card = (label, a, b, unit = '') =>
-      `<div><span>${label}</span><b>${a} <i>→</i> ${b}${unit}</b></div>`;
+      `<div><span>${label}</span><b>${a} <i>→</i> ${b}${unit}</b><small>${t('App → Elasticsearch', '앱 → Elasticsearch')}</small></div>`;
     $('cards').innerHTML =
       card('nDCG@10', fixed(app.ndcg), fixed(es.ndcg)) +
       card(
@@ -195,8 +215,8 @@ function start([s, trace, topics]) {
     );
     const faster = es.p95_ms < app.p95_ms;
     reading.textContent = t(
-      `The server sent ten results instead of two lists of 50. In this run p95 ${faster ? 'fell' : 'did not fall'}. It measures how long 95% of requests took to finish. Built-in RRF and Linear ran on Trial and returned HTTP 403 on Basic. On Basic, we used _msearch and combined ranks in Python.`,
-      `서버가 50개씩 두 목록을 보내던 방식에서 최종 10개만 보내는 방식으로 바뀌었습니다. 이번 회차에서 요청의 95%가 끝나는 시간(p95)은 ${faster ? '줄었습니다' : '줄지 않았습니다'}. 내장 RRF와 Linear는 Trial에서 실행됐고 Basic에서는 HTTP 403이 반환됐습니다. Basic에서는 _msearch로 두 목록을 받아 Python에서 합쳤습니다.`,
+      `On the same Trial index, combining results in Elasticsearch cut traffic by ${pct}%. The time to finish 95% of requests ${faster ? 'fell' : 'rose'} from ${fixed(app.p95_ms, 2)} to ${fixed(es.p95_ms, 2)} ms.`,
+      `같은 Trial 색인에서 Elasticsearch가 두 목록을 합치면 전송량이 ${pct}% 줄었습니다. 요청의 95%를 처리하는 데 걸린 시간은 ${fixed(app.p95_ms, 2)}ms에서 ${fixed(es.p95_ms, 2)}ms로 ${faster ? '줄었습니다' : '늘었습니다'}.`,
     );
     const shown = blocks.filter((b) =>
       scope === 'both'
@@ -327,7 +347,11 @@ function start([s, trace, topics]) {
         'In the recorded run the app kept the first paper it encounters on a tie, starting with BM25. Scores are recalculated from the recorded lists. A dash means outside the recorded list.',
         '실측 당시 앱은 동점이면 BM25 목록부터 읽어 먼저 나온 논문을 앞에 뒀습니다. 표의 점수는 기록한 순위와 원점수로 다시 계산했습니다. 대시는 기록한 범위 밖이라는 뜻입니다.',
       );
-    history.replaceState(null, '', '?' + new URLSearchParams({ lang, ...state }) + location.hash);
+    history.replaceState(
+      null,
+      '',
+      '?' + window.labLocale.params(new URLSearchParams({ ...state })) + location.hash,
+    );
   }
   $('ops').innerHTML = `<h2>${t('What would you deploy?', '운영 환경에서는 어떻게 고를까요?')}</h2>
 <p>${t('Start with query + knn on Basic to keep score combination in one request. The boosts multiply raw scores. A 0.7 boost does not guarantee a 70% contribution. Tune on held-out queries.', 'Basic에서 간단히 시작하려면 query + knn으로 한 요청 안에서 점수를 합쳐 보세요. 가중치는 원점수에 곱합니다. 벡터 가중치가 0.7이어도 최종 점수에서 차지하는 비중은 70%와 다를 수 있습니다. 별도 검증용 질문으로 조정하세요.')}</p>

@@ -75,6 +75,8 @@ const base = process.argv[2] || 'http://127.0.0.1:18747/';
       await capture('one' + lang);
       await p.click('.goNext');
       await check('002');
+      await p.waitForSelector('#rankStrip strong');
+      await p.click('.extraStudy:has(#matrix)>summary');
       await p.waitForSelector('#matrix .cell');
       assert(!(await p.isVisible('#fusion')) && !(await p.isVisible('#scenario')));
       await p.click('[data-q="716"]');
@@ -105,7 +107,8 @@ const base = process.argv[2] || 'http://127.0.0.1:18747/';
       console.log(lang, width, 'guided path, rankings, environment and navigation passed');
     }
     await p.goto(
-      base + 'retrieval/?id=800&group=36+misses&rows=5&ms=20&k=5&rrf=5&top=5&lang=ko#fusion',
+      base +
+        'retrieval/?ui=play&id=800&group=36+misses&rows=5&ms=20&k=5&rrf=5&top=5&lang=ko#fusion',
     );
     await p.waitForSelector('#fusionOutcome');
     assert.match(await p.innerText('#fusionOutcome'), /239/);

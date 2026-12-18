@@ -25,7 +25,6 @@ body[data-lesson] > header {
 .guideTools,
 .lessonInfo,
 .guideAction,
-.modeLinks,
 .guideHome,
 .dialogHead,
 .guideMenu summary,
@@ -274,26 +273,6 @@ body[data-lesson] > header {
   padding: 4px 9px;
   border-radius: 6px;
   margin-right: 6px;
-}
-.modeLinks {
-  margin: 19px 0 0;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 3px;
-  width: fit-content;
-  background: white;
-}
-.modeLinks a {
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 630;
-  color: var(--quiet);
-  border-radius: 7px;
-}
-.modeLinks [aria-current] {
-  background: #e7edff;
-  color: #2341c9;
 }
 #guideContent .intro {
   margin: 22px 0;
@@ -733,9 +712,6 @@ body[data-lesson] > header {
   #fusion .tune {
     gap: 14px;
   }
-  .modeLinks {
-    margin-top: 12px;
-  }
   .guideAction {
     min-height: 42px;
   }
@@ -816,7 +792,7 @@ body[data-lesson] > header {
 .courseList section {
   position: relative;
 }
-.courseList a:after {
+.courseList section:not(:has(.courseProgress button)) a:after {
   content: '';
   position: absolute;
   inset: 0;
@@ -939,4 +915,380 @@ body[data-lesson] > header {
 [lang='ko'] #guideContent :is(.intro p, .reading, .lessonCheck, .upNext) {
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+/* Shared lesson controls and the two levels of detail. */
+#guideContent [hidden] {
+  display: none !important;
+}
+#guideContent .viewBar,
+.layoutChoice,
+.examplePicks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.viewBar {
+  margin: 14px 0;
+}
+.layoutChoice {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 11px;
+}
+#guideContent
+  :is(.viewBar button, .examplePicks button, .openSettings, .rewind, .courseProgress button) {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  padding: 9px 12px;
+  color: #425571;
+  background: transparent;
+  border-radius: 8px;
+}
+#guideContent .layoutChoice [aria-pressed='true'],
+#guideContent .examplePicks [aria-pressed='true'] {
+  color: #193bbb;
+  background: #e6edff;
+}
+#guideContent .presentBtn {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  background: white;
+}
+#guideContent .liveJump,
+#guideContent .openSettings,
+#guideContent .courseProgress button {
+  color: #2743be;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 8px;
+}
+#guideContent .liveJump svg {
+  vertical-align: middle;
+  width: 15px;
+}
+#guideContent #continue {
+  display: inline-flex;
+  color: #fff;
+  background: #344add;
+  margin: 0;
+  line-height: 1.4;
+}
+#guideContent .rewind {
+  margin: 6px 0 0;
+  display: block;
+  padding-left: 0;
+}
+.courseProgress {
+  display: block;
+  margin: 5px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+#guideContent .courseProgress button {
+  padding: 3px 6px;
+  font-size: 12px;
+  text-decoration: underline;
+}
+#guideContent
+  :is(
+    .openSettings,
+    .liveJump,
+    .rewind,
+    .viewBar button,
+    .courseProgress button,
+    .examplePicks button
+  ):hover {
+  background: #e4ecff;
+  color: #24386a;
+}
+#guideContent .extraStudy {
+  margin: 13px 0;
+  min-width: 0;
+}
+#guideContent .extraStudy > summary {
+  color: #2644c3;
+  cursor: pointer;
+  font-weight: 620;
+  font-size: 14px;
+  padding: 10px 0;
+  line-height: 1.5;
+}
+#guideContent .extraStudy > summary:hover {
+  text-decoration: underline;
+}
+#guideContent .stepEnd .goNext {
+  display: block;
+  border-radius: 10px;
+  color: white;
+  background: #3047cd;
+  padding: 12px 17px;
+  line-height: 1.45;
+}
+#guideContent .stepEnd .goNext small {
+  color: #e4ebff;
+}
+#guideContent .stepEnd .goNext:hover,
+#guideContent #continue:hover {
+  background: #2235a5;
+}
+#guideContent .stepEnd {
+  border-top: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+#guideContent :is(button, summary, a, select):focus-visible {
+  outline: 3px solid #4874ef;
+  outline-offset: 3px;
+}
+body[data-layout='guide']
+  :is(
+    .config label[for='budget'],
+    .config #budget,
+    .config .limits,
+    .config .metrics,
+    .config .controls > .hint,
+    #filters,
+    #simpleBars,
+    #lab #finding,
+    #fusionCsv,
+    #auditCSV,
+    .caseLinks,
+    .caseLinks + a,
+    #caseRanks p:has(+ .caseLinks)
+  ) {
+  display: none !important;
+}
+body[data-layout='guide'] .config {
+  align-self: start;
+}
+body[data-layout='guide'] #pilotOutcome {
+  margin-bottom: 6px;
+}
+body[data-layout='play'] :is(.openSettings, #pilotOutcome, .lessonCheck) {
+  display: none;
+}
+body[data-layout='play'] #guideContent .intro p:not([role='status']) {
+  display: none;
+}
+body[data-layout='play'] #guideContent .returnExample {
+  display: none;
+}
+#guideContent .returnExample {
+  color: #183aad;
+  font-size: 14px;
+  display: block;
+  padding: 7px 0;
+  margin: -14px 0 14px;
+}
+.liveBadge {
+  font-size: 13px;
+  color: #07624f;
+  background: #e6f8f0;
+  border-radius: 7px;
+  padding: 8px;
+}
+body[data-layout='guide'] .caseLinks ~ a {
+  display: none;
+}
+@media (max-width: 510px) {
+  .liveBadge {
+    display: none;
+  }
+}
+body[data-layout='play'] #guideContent #lead:empty {
+  display: none;
+}
+body[data-layout='guide'] #simpleRank {
+  padding-bottom: 18px;
+}
+#guideContent .examplePicks {
+  margin-bottom: 10px;
+}
+#guideContent .examplePicks button {
+  border: 1px solid var(--line);
+}
+#guideContent #case + .options {
+  margin-top: 16px;
+}
+#guideContent #rankStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+#rankStrip div {
+  padding: 14px;
+  background: #f3f6fb;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+#rankStrip span {
+  color: #43536e;
+  font-size: 13px;
+  font-weight: 560;
+}
+#rankStrip strong {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+#rankStrip .highRank {
+  background: #e7f6f0;
+  color: #096952;
+}
+#rankStrip .missRank strong {
+  color: #854626;
+  font-size: 17px;
+}
+#rankStrip ~ #rankReading {
+  display: none;
+}
+#guideContent #licenses {
+  padding: clamp(16px, 2vw, 24px);
+}
+#licenses table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 0;
+  white-space: normal;
+  margin: 14px 0;
+}
+#licenses :is(td, th) {
+  text-align: center;
+  white-space: normal;
+  padding: 9px 6px;
+  font-size: 14px;
+}
+#licenses :is(td, th):first-child {
+  width: 46%;
+  text-align: left;
+}
+#licenses p,
+#cards small {
+  color: var(--quiet);
+  line-height: 1.6;
+  font-size: 13px;
+}
+#licenses .ok {
+  color: #07624f;
+}
+#licenses .blocked {
+  color: #983b16;
+}
+#licenses .probe {
+  font-weight: 650;
+}
+#licenses .probe small {
+  font-weight: 500;
+}
+#cards small {
+  display: block;
+  margin-top: 6px;
+}
+#guideModal .labFlow {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  padding: 0;
+  margin: 18px 0;
+  list-style: none;
+}
+.labFlow li {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.4;
+  padding: 11px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #253e91;
+  background: #edf2ff;
+  border-radius: 8px;
+}
+.labFlow li:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  left: 100%;
+  width: 16px;
+  text-align: center;
+}
+body.presenting
+  :is(#mapRail, .trail, .guideMethod, .guideShare, .lessonCheck, .railExtras, footer, #mapToggle) {
+  display: none !important;
+}
+body.presenting #guideShell {
+  display: block;
+  max-width: 1240px;
+}
+body.presenting #guideContent :is(.reading, .intro p, .upNext, .sample) {
+  font-size: 18px;
+}
+body.presenting #guideContent .viewBar {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+  padding: 6px 0;
+}
+body.presenting .lessonInfo {
+  justify-content: flex-end;
+}
+@media (max-width: 720px) {
+  #guideContent #rankStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #guideContent #licenses :is(th, td) {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  #licenses .probe small {
+    display: block;
+  }
+  #guideContent .viewBar {
+    gap: 6px;
+  }
+  #guideContent .viewBar button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .liveJump {
+    order: 3;
+    width: 100%;
+  }
+  #guideContent .stepEnd .goNext {
+    padding: 10px;
+  }
+  #guideModal .labFlow {
+    flex-direction: column;
+  }
+  .labFlow li:not(:last-child)::after {
+    content: '↓';
+    top: 100%;
+    left: calc(50% - 8px);
+  }
+}
+
+body[data-layout='guide'] #trace .rawList,
+body[data-layout='play'] #trace .rankShort {
+  display: none;
+}
+#trace .rankShort {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pager #page {
+  white-space: nowrap;
 }
