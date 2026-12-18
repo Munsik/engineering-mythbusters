@@ -1,4 +1,7 @@
 'use strict';
+const { ko, pick, text: tr, localized, params: langParams } = window.labLocale;
+window.labLocale.init();
+
 const $ = (id) => document.getElementById(id);
 const icons = {
   book: 'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 0-4-2-9 0zM12 6v14',
@@ -28,7 +31,7 @@ document.querySelectorAll('[data-icon]').forEach((e) => (e.innerHTML = svg(e.dat
 const fmt = (x) => x.toFixed(3),
   signed = (x) => (x > 0 ? '+' : '') + fmt(x);
 const windows = [0, 10, 30, 50];
-const nameOf = (n) => (n ? 'Top ' + n : 'BM25');
+const nameOf = (n) => (n ? pick('Top ' + n, '상위 ' + n + '개') : 'BM25');
 const tone = (x) => (x > 0 ? 'good' : x < 0 ? 'bad' : 'muted');
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function dialog(html) {
@@ -45,18 +48,33 @@ let shareURL = location.href;
 $('share').onclick = async () => {
   try {
     await navigator.clipboard.writeText(shareURL);
-    $('toast').textContent = 'Link copied with your settings';
+    $('toast').textContent = pick(
+      'Link copied with your settings',
+      '설정을 포함한 링크를 복사했습니다',
+    );
     clearTimeout(timer);
     timer = setTimeout(() => ($('toast').textContent = ''), 2500);
   } catch {
     dialog(
-      '<h2 id="dialogtitle">Share this view</h2><input readonly aria-label="View URL" id="url">',
+      '<h2 id="dialogtitle">' +
+        pick('Share this view', '이 화면 공유') +
+        '</h2><input readonly aria-label="URL" id="url">',
     );
     $('url').value = shareURL;
     $('url').select();
   }
 };
 function init({ meta, queries, passages }) {
+  if (ko) {
+    const { questions, documents } = window.airlineKorean;
+    queries = queries.map((q) => ({ ...q, en: q.query, query: questions[Number(q.id) - 6] }));
+    passages = passages.map((d) => ({
+      ...d,
+      en: d.passage,
+      title: documents[d.id][0],
+      passage: documents[d.id][1],
+    }));
+  }
   const docs = Object.fromEntries(passages.map((x) => [x.id, x]));
   const all = windows.map((n) => {
     const times = queries.flatMap((q) => q.runs[n].ms).sort((a, b) => a - b);
@@ -77,15 +95,15 @@ function init({ meta, queries, passages }) {
   let base = Number(params.get('base') ?? 0);
   if (!windows.includes(base)) base = 0;
   let k = params.get('rows') === '10' ? 10 : 5,
-    filter = 0;
+    filter = [1, 2, 3].includes(+params.get('filter')) ? +params.get('filter') : 0;
   $('budget').value = params.get('budget') ?? 150;
   $('run').textContent =
-    `Elasticsearch ${meta.es} · MiniLM L6 · ${meta.cpu} · 300 requests · ${meta.date}`;
+    `Elasticsearch ${meta.es} · MiniLM L6 · ${meta.cpu} · ${pick('300 requests', '요청 300건')} · ${meta.date}`;
   $('query').replaceChildren(...queries.map((x) => new Option(x.query, x.id)));
   $('windows').innerHTML = windows
     .map(
       (n) =>
-        `<button data-w="${n}" aria-label="${n ? 'Rerank top ' + n : 'BM25 only'}">${n || 'Off'}</button>`,
+        `<button data-w="${n}" aria-label="${n ? pick('Rerank top ' + n, '상위 ' + n + '개 재정렬') : pick('BM25 only', 'BM25만')}">${n || pick('Off', '끄기')}</button>`,
     )
     .join('');
   const delta = (item, a, b) => item.runs[b].ndcg - item.runs[a].ndcg;
@@ -93,6 +111,8 @@ function init({ meta, queries, passages }) {
     [1, 0, -1].map((sign) => queries.filter((x) => Math.sign(delta(x, a, b)) === sign).length);
   function sync() {
     const p = new URLSearchParams({ q: q.id, base, window: w, budget: $('budget').value, rows: k });
+    langParams(p);
+    if (filter) p.set('filter', filter);
     history.replaceState(null, '', (offline ? '#' : '?') + p);
     shareURL = offline ? 'https://munsik.github.io/engineering-mythbusters/?' + p : location.href;
   }
@@ -105,29 +125,40 @@ function init({ meta, queries, passages }) {
     const best = all
       .filter((x) => x.p95 <= budget)
       .sort((a, b) => b.quality - a.quality || a.p95 - b.p95)[0];
-    $('count').textContent = w ? w + ' documents' : 'BM25 only';
+    $('count').textContent = w ? pick(w + ' documents', w + '개') : pick('BM25 only', 'BM25만');
     $('ms').textContent = budget + ' ms';
     $('budget').style.setProperty('--fill', (budget / max) * 100 + '%');
     $('quality').textContent = fmt(current.quality);
     $('latency').innerHTML = current.p95.toFixed(1) + '<small> ms</small>';
-    $('gain').textContent = w !== base ? signed(diff) + ' vs ' + nameOf(base) : 'Same setting';
+    $('gain').textContent =
+      w !== base
+        ? pick(signed(diff) + ' vs ' + nameOf(base), nameOf(base) + ' 대비 ' + signed(diff))
+        : pick('Same setting', '같은 설정');
     $('gain').className = tone(diff);
-    $('slack').textContent = Math.abs(spare).toFixed(1) + ' ms ' + (spare < 0 ? 'over' : 'under');
+    $('slack').textContent =
+      Math.abs(spare).toFixed(1) +
+      ' ms ' +
+      (spare < 0 ? pick('over', '초과') : pick('under', '여유'));
     $('slack').className = tone(spare);
     $('advice').classList.toggle('warn', spare < 0);
     $('advice').innerHTML =
       icon(spare < 0 ? 'warn' : 'check') +
       '<div>' +
       (!best
-        ? 'No measured option fits this budget.'
+        ? pick('No measured option fits this budget.', '목표 시간을 충족하는 설정이 없습니다.')
         : best.n === w
-          ? nameOf(w) + ' has the highest mean quality within budget.'
-          : `Best within budget · <button data-w="${best.n}">Use ${nameOf(best.n)}</button>`) +
+          ? pick(
+              nameOf(w) + ' has the highest mean quality within budget.',
+              '목표 시간 내 평균 품질이 가장 높은 설정은 ' + nameOf(w) + '입니다.',
+            )
+          : `${pick('Best within budget', '목표 시간 내 최고 품질')} · <button data-w="${best.n}">${pick('Use ' + nameOf(best.n), nameOf(best.n) + ' 적용')}</button>`) +
       '</div>';
     $('options').innerHTML =
-      '<div class="line"><span>Window</span><span>nDCG@10</span><span>p95</span><span>Over ' +
-      budget +
-      ' ms</span></div>' +
+      '<div class="line"><span>' +
+      pick('Window', '후보 수') +
+      '</span><span>nDCG@10</span><span>p95</span><span>' +
+      pick('Over ' + budget + ' ms', budget + 'ms 초과') +
+      '</span></div>' +
       all
         .map(
           (a) =>
@@ -156,16 +187,24 @@ function init({ meta, queries, passages }) {
     for (const a of all) {
       const x = X(a.p95),
         y = Y(a.quality);
-      s += `<g class="point" data-w="${a.n}" tabindex="0" role="button" aria-label="Select ${nameOf(a.n)}" aria-pressed="${w === a.n}"><circle cx="${x}" cy="${y}" r="${a.n === w ? 10 : 6}" fill="${a.n === w ? '#354fea' : 'white'}" stroke="#354fea" stroke-width="2.5"/><text x="${x}" y="${y - 18}" text-anchor="${x < 74 ? 'start' : x > 445 ? 'end' : 'middle'}">${nameOf(a.n)}</text></g>`;
+      s += `<g class="point" data-w="${a.n}" tabindex="0" role="button" aria-label="${pick('Select ', '선택 ')}${nameOf(a.n)}" aria-pressed="${w === a.n}"><circle cx="${x}" cy="${y}" r="${a.n === w ? 10 : 6}" fill="${a.n === w ? '#354fea' : 'white'}" stroke="#354fea" stroke-width="2.5"/><text x="${x}" y="${y - 18}" text-anchor="${x < 74 ? 'start' : x > 445 ? 'end' : 'middle'}">${nameOf(a.n)}</text></g>`;
     }
     $('plot').innerHTML =
-      '<svg viewBox="0 0 500 235" aria-label="Shaded area is within budget">' + s + '</svg>';
+      '<svg viewBox="0 0 500 235" aria-label="' +
+      pick('Shaded area is within budget', '색칠한 영역이 목표 시간 이내입니다') +
+      '">' +
+      s +
+      '</svg>';
   }
   function showDocument(id) {
     const p = docs[id],
       grade = q.labels[id] || 0,
       rank = q.pool.indexOf(id) + 1;
     const top = q.runs[w].top.indexOf(id) + 1;
+    if (ko)
+      return dialog(
+        `<div class="kicker">문서 ${id} · 관련성 ${grade}/2</div><h2 id="dialogtitle">${p.title}</h2><p>${p.passage}</p><h3>선택한 질문</h3><p>${q.query}</p><p><strong>${['무관', '참고 자료', '직접 답변'][grade]}</strong> · BM25 ${rank}위 → ${top ? top + '위' : '상위 10개 밖'}</p><p>${!w ? '재정렬을 껐습니다.' : rank > w ? '선택한 후보 범위 밖이라 모델이 이 문서를 평가하지 않았습니다.' : 'MiniLM 원점수는 ' + fmt(q.runs[w].logits[rank - 1]) + '입니다. 이 값은 확률이 아닙니다.'}</p><details><summary>실험에 사용한 영어 원문</summary><p lang="en">${q.en}</p><p lang="en">${p.en}</p></details><p class="hint">가상의 항공사 문서입니다. 관련성 등급은 실험 전에 지정했습니다.</p>`,
+      );
     dialog(`<div class="kicker">DOCUMENT ${id} / GRADE ${grade} OF 2</div><h2 id="dialogtitle">${p.title}</h2><p>${p.passage}</p>
       <h3>For this question</h3><p>${q.query}</p><p><strong>${['Unrelated', 'Supporting evidence', 'Direct answer'][grade]}</strong> · BM25 #${rank} → ${top ? '#' + top : 'outside the top 10'}</p>
       <p>${!w ? 'Reranking is off.' : rank > w ? 'Outside the selected window. The model never saw this passage.' : 'Inside the window. MiniLM assigned a raw score of ' + fmt(q.runs[w].logits[rank - 1]) + '. This score is not a probability.'}</p>
@@ -176,15 +215,18 @@ function init({ meta, queries, passages }) {
     $('pos').textContent = pos + 1 + ' / ' + queries.length;
     $('query').value = q.id;
     $('query').title = q.query;
-    $('target').textContent = w ? 'Reranked · ' + w : 'Reranking off';
+    $('target').textContent = w
+      ? pick('Reranked · ' + w, w + '개 재정렬')
+      : pick('Reranking off', '재정렬 끔');
     for (const [id, n] of [
       ['score0', base],
       ['scoreW', w],
     ]) {
       $(id).textContent = fmt(q.runs[n].ndcg);
-      $(id).title = 'Query nDCG@10';
+      $(id).title = pick('Query nDCG@10', '질문별 nDCG@10');
     }
-    $('expand').textContent = k === 5 ? 'Show top 10' : 'Show top 5';
+    $('expand').textContent =
+      k === 5 ? pick('Show top 10', '10개 보기') : pick('Show top 5', '5개 보기');
     $('expand').setAttribute('aria-expanded', String(k === 10));
     $('mobilequery').textContent = q.query;
     const logits = q.runs[base].logits;
@@ -198,11 +240,15 @@ function init({ meta, queries, passages }) {
       right = q.runs[w].top.slice(0, k);
     const direct = (n) => q.runs[n].top.filter((id) => q.labels[id] === 2).length;
     $('insight').innerHTML =
-      '<strong>Query nDCG@10</strong> ' +
+      '<strong>' +
+      pick(pick('Query nDCG@10', '질문별 nDCG@10'), '질문별 nDCG@10') +
+      '</strong> ' +
       fmt(q.runs[base].ndcg) +
       ' → ' +
       fmt(q.runs[w].ndcg) +
-      ' <span>·</span> Direct answers in top 10 &nbsp;' +
+      ' <span>·</span> ' +
+      pick('Direct answers in top 10', '상위 10개 중 직접 답변 수') +
+      ' &nbsp;' +
       direct(base) +
       ' → ' +
       direct(w);
@@ -214,11 +260,11 @@ function init({ meta, queries, passages }) {
         target && d
           ? `<span class="move ${d > 0 ? 'up' : 'down'}">${d > 0 ? '↑' : '↓'}${Math.abs(d)}</span>`
           : '';
-      return `<button class="doc ${grade(id)}" data-doc="${id}" title="${p.title}" aria-label="${target ? 'Selected' : nameOf(base)} rank ${i + 1}, ${p.title}, grade ${q.labels[id] || 0}"><span class="rank">${i + 1}</span><span class="name">${p.title}</span>${change}</button>`;
+      return `<button class="doc ${grade(id)}" data-doc="${id}" title="${p.title}" aria-label="${target ? pick('Selected', '선택 결과') : nameOf(base)} ${pick('rank ', '순위 ')}${i + 1}, ${p.title}, ${pick('grade', '관련성')} ${q.labels[id] || 0}"><span class="rank">${i + 1}</span><span class="name">${p.title}</span>${change}</button>`;
     }
     let html = left.map((id, i) => card(id, i, false) + card(right[i], i, true)).join('');
     const incoming = right.filter((id) => !left.includes(id));
-    html += `<div class="bus">${incoming.length ? 'From below #' + k : 'Same ' + k + ' documents'}</div><span class="bus">${incoming.length ? incoming.length + ' new in top ' + k : 'No new entries'}</span>`;
+    html += `<div class="bus">${incoming.length ? pick('From below #' + k, k + '위 밖에서 진입') : pick('Same ' + k + ' documents', '같은 문서 ' + k + '개')}</div><span class="bus">${incoming.length ? pick(incoming.length + ' new in top ' + k, '새 문서 ' + incoming.length + '개') : pick('No new entries', '신규 진입 없음')}</span>`;
     $('flow').innerHTML = html;
     const row = $('flow').firstChild.offsetHeight;
     const center = (i) => 10 + row / 2 + i * (row + 8);
@@ -266,7 +312,7 @@ function init({ meta, queries, passages }) {
     $('filters').innerHTML = ['All', 'Improved', 'Tied', 'Worse']
       .map(
         (t, i) =>
-          `<button data-filter="${i}" aria-pressed="${i === filter}">${t} ${[queries.length, ...counts][i]}</button>`,
+          `<button data-filter="${i}" aria-pressed="${i === filter}">${tr(t)} ${[queries.length, ...counts][i]}</button>`,
       )
       .join('');
     $('rows').innerHTML =
@@ -276,13 +322,25 @@ function init({ meta, queries, passages }) {
           const d = delta(x, base, w);
           return `<button class="row" data-q="${x.id}"><span>${x.query}</span><span>${fmt(x.runs[base].ndcg)}</span><span>${fmt(x.runs[w].ndcg)}</span><span class="${tone(d)}">${signed(d)}</span>${icon('right')}</button>`;
         })
-        .join('') || '<p>No questions in this group.</p>';
+        .join('') ||
+      pick('<p>No questions in this group.</p>', '<p>이 조건에 맞는 질문이 없습니다.</p>');
   }
   const [wins, ties, losses] = changes(30, 50);
-  $('finding').innerHTML =
-    `<strong>Top 30 → Top 50</strong> · ${signed(all[3].quality - all[2].quality)} mean nDCG@10 for ${(all[3].p95 - all[2].p95).toFixed(1)} ms of additional p95 latency. The shaded area shows your budget.`;
-  $('conclusion').textContent =
-    `Going from 30 to 50 candidates improved ${wins} questions, tied ${ties} and hurt ${losses}. A higher average can hide a worse answer. A reranker also cannot promote an answer the first stage never retrieved.`;
+  if (ko) {
+    $('finding').innerHTML =
+      '<strong>상위 30개 → 50개</strong> · 평균 nDCG@10은 ' +
+      signed(all[3].quality - all[2].quality) +
+      ', p95 응답시간은 ' +
+      (all[3].p95 - all[2].p95).toFixed(1) +
+      'ms 증가했습니다. 색칠한 영역은 목표 시간 이내입니다.';
+    $('conclusion').textContent =
+      `후보를 30개에서 50개로 늘리자 질문 ${wins}개는 개선됐고 ${ties}개는 같았으며 ${losses}개는 하락했습니다. 평균이 올라도 개별 질문의 답은 나빠질 수 있습니다. 처음 검색할 때 놓친 문서는 재정렬로 찾을 수 없습니다.`;
+  } else {
+    $('finding').innerHTML =
+      `<strong>Top 30 → Top 50</strong> · ${signed(all[3].quality - all[2].quality)} mean nDCG@10 for ${(all[3].p95 - all[2].p95).toFixed(1)} ms of additional p95 latency. The shaded area shows your budget.`;
+    $('conclusion').textContent =
+      `Going from 30 to 50 candidates improved ${wins} questions, tied ${ties} and hurt ${losses}. A higher average can hide a worse answer. A reranker also cannot promote an answer the first stage never retrieved.`;
+  }
   function render() {
     config();
     movement();
@@ -333,6 +391,7 @@ function init({ meta, queries, passages }) {
       document.querySelector('.explorer').scrollIntoView({ block: 'start' });
     } else {
       filter = +b.dataset.filter;
+      sync();
       breakdown();
       $('filters').children[filter].focus({ preventScroll: true });
     }
@@ -344,14 +403,24 @@ function init({ meta, queries, passages }) {
     }
   };
   $('method').onclick = $('details').onclick = () =>
-    dialog(`
+    dialog(
+      ko
+        ? `<div class="kicker">실험 001 · 항공사 데모</div><h2 id="dialogtitle">순위 변화 읽는 법</h2>
+<p>왼쪽 목록의 기준과 재정렬할 후보 수를 선택하세요. 실선은 화면 안에서 이동한 문서를, 점선은 목록에서 벗어난 문서를 표시합니다. 문서를 누르면 내용과 기존 순위, 관련성 등급을 확인할 수 있습니다. 5개만 표시해도 점수는 상위 10개 기준입니다.</p>
+<h3>어떤 조건을 바꿨나요?</h3><p>Elasticsearch ${meta.es} BM25가 가상 항공사 문서 80개 중 50개를 검색했습니다. MiniLM L6가 상위 10개, 30개 또는 50개를 다시 평가했습니다. 끄면 원래 순서입니다. 영어로 측정한 결과를 한국어로 보여줍니다.</p>
+<h3>점수의 의미</h3><p>질문마다 직접 답변 2개(2점), 참고 자료 1개(1점), 무관한 문서 77개(0점)가 있습니다. 좋은 답변이 앞에 나올수록 nDCG@10이 1에 가까워집니다. 질문 15개의 가중치는 같습니다.</p>
+<h3>목표 시간과 p95</h3><p>개발 질문 5개로 준비한 뒤 설정별로 75회 실행했습니다. 로컬 HTTP, 토큰화, 추론, 정렬을 합쳐 72번째로 빠른 응답시간이 p95입니다. p95가 목표 이내여도 일부 요청은 초과할 수 있습니다.</p>
+<p>${meta.cpu} · ${meta.system} · ONNX Runtime ${meta.runtime} · CPU 스레드 ${meta.threads}개 · ${meta.date} UTC</p>
+<a href="https://github.com/Munsik/engineering-mythbusters/blob/main/experiments/001-reranking/PROTOCOL.md">실험 설계 보기 ↗</a>`
+        : `
     <div class="kicker">EXPERIMENT 001</div><h2 id="dialogtitle">How to read this replay</h2>
     <p>Choose a window. Change the left dropdown from BM25 to compare two rerankers with different windows. Open a document to see its text, original rank and grade. Solid curves track the displayed results. Dashed curves leave the visible list. The two small scores above the rows are nDCG@10 for this question, even when only five rows are visible.</p>
     <h3>What changed?</h3><p>Elasticsearch ${meta.es} retrieved 50 of 80 fictional airline articles with BM25. Every article shares a Flight / Flights category to keep the pool full. The local <a href="https://huggingface.co/${meta.model}/tree/${meta.revision}">MiniLM L6 cross-encoder</a> rescored the first 10, 30 or 50. Off keeps the original order. This page replays measurements, with no live inference.</p>
     <h3>How good were the results?</h3><p>Each question has two direct answers (2), one supporting article (1) and 77 unrelated ones (0). These authored labels were frozen before scoring. nDCG@10 rewards better answers near the top. A perfect list scores 1. The mean weights all 15 test questions equally.</p>
     <h3>What does the budget mean?</h3><p>Five development questions warmed up the system. Each configuration ran 75 times across 15 questions in shuffled order. p95 is the 72nd fastest total elapsed time, including local HTTP, tokenization, inference and sorting. A setting fits if p95 is within budget. Individual requests may still exceed it.</p>
     <p>${meta.cpu} · ${meta.system} · ONNX Runtime ${meta.runtime}, ${meta.threads} CPU threads · ${meta.date} UTC. Results depend on this setup.</p>
-    <a href="https://github.com/Munsik/engineering-mythbusters/blob/main/experiments/001-reranking/PROTOCOL.md">Read the protocol ↗</a>`);
+    <a href="https://github.com/Munsik/engineering-mythbusters/blob/main/experiments/001-reranking/PROTOCOL.md">Read the protocol ↗</a>`,
+    );
   $('app').hidden = false;
   render();
   $('loading').hidden = true;
@@ -368,7 +437,9 @@ async function loadRun() {
 loadRun()
   .then(init)
   .catch((error) => {
-    $('loading').textContent =
-      'Could not open the replay. Reload the page or serve the docs directory over HTTP.';
+    $('loading').textContent = pick(
+      'Could not open the replay. Reload the page or serve the docs directory over HTTP.',
+      '실험을 열 수 없습니다. 페이지를 다시 불러오거나 HTTP 서버에서 열어 주세요.',
+    );
     console.error(error);
   });

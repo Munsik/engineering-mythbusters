@@ -17,6 +17,10 @@ def uri(name, mime):
 
 def build():
     html = read('pilot.html')
+    for js in ('locale.js', 'airline-ko.js'):
+        html = html.replace(f'<script src="{js}"></script>', '<script>' + read(js) + '</script>')
+    html = html.replace('<link rel="stylesheet" href="locale.css" />',
+                        '<style>' + read('locale.css') + '</style>')
     css = read('style.css').replace('assets/Inter.ttf', uri('assets/Inter.ttf', 'font/ttf'))
     html = html.replace('<link rel="stylesheet" href="style.css" />',
                         '<!--\n' + read('assets/OFL.txt') + '\n-->\n<style>' + css + '</style>')
@@ -27,7 +31,7 @@ def build():
     html = html.replace('<script defer src="app.js"></script>', '')
     html = html.replace('</body>', '<script type="application/json" id="snapshot">' + snapshot
                         + '</script>\n<script>' + read('app.js') + '</script>\n</body>')
-    if any(x in html for x in ['src="app.js"', 'href="style.css"', 'assets/Inter.ttf']):
+    if any(x in html for x in ['src="app.js"', 'src="locale.js"', 'href="locale.css"', 'src="airline-ko.js"', 'href="style.css"', 'assets/Inter.ttf']):
         raise ValueError('Unbundled asset')
     target = root / 'dist' / 'Architecture-Playground-001.html'
     target.parent.mkdir(exist_ok=True)

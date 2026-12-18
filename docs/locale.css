@@ -1,0 +1,175 @@
+.locale {
+  display: inline-flex;
+  align-items: center;
+  background: #eff3fa;
+  border: 1px solid #e0e6f0;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 1px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.locale button {
+  border: 0;
+  font:
+    600 12px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  padding: 5px 9px;
+  letter-spacing: 0;
+  color: #51627c;
+  background: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.locale button[aria-pressed='true'] {
+  color: #2444cc;
+  background: white;
+  box-shadow: 0 1px 4px #172a5b20;
+}
+.locale button:focus-visible {
+  outline: 2px solid #344cdf;
+}
+html:lang(ko) body {
+  font-family: Inter, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+html:lang(ko) h1 {
+  letter-spacing: -0.045em;
+  line-height: 1.24;
+}
+html:lang(ko) .intro p {
+  line-height: 1.7;
+}
+html:lang(ko) .matRow {
+  grid-template-columns: 148px minmax(0, 1fr) 72px 72px;
+}
+html:lang(ko) .labeldoc small {
+  line-height: 1.7;
+}
+html:lang(ko) .chooser #current small,
+.claim-original {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #566983;
+  margin-top: 4px;
+}
+html:lang(ko) .score {
+  font-size: 12px;
+}
+html:lang(ko) .score span:first-child {
+  white-space: nowrap;
+}
+@media (max-width: 1080px) {
+  .nav .actions,
+  header nav {
+    gap: 12px;
+  }
+  .nav .brand {
+    font-size: 14px;
+  }
+  .nav nav a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 980px) {
+  html[data-mode] .nav {
+    flex-wrap: wrap;
+    padding-top: 10px;
+    min-height: 0;
+  }
+  html[data-mode] .nav nav {
+    order: 3;
+    width: 100%;
+  }
+  html[data-mode] .nav nav a {
+    height: 43px;
+  }
+}
+@media (max-width: 640px) {
+  .nav .actions,
+  .nav nav {
+    gap: 7px;
+  }
+  .locale button {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  html:lang(ko) .matRow {
+    grid-template-columns: 1fr 55px 55px;
+  }
+  html:lang(ko) .score {
+    font-size: 11px;
+  }
+  .nav .brand img {
+    width: 23px;
+    height: 23px;
+  }
+  .nav .brand {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (max-width: 465px) {
+  header .nav .brand {
+    max-width: 132px;
+    white-space: normal;
+    line-height: 1.18;
+    font-size: 12px;
+  }
+  header .nav nav a {
+    font-size: 11px;
+  }
+  header .nav .actions {
+    gap: 7px;
+  }
+  header .nav .actions button {
+    font-size: 11px;
+  }
+  header .nav .primary {
+    padding: 8px;
+  }
+  header .nav nav {
+    gap: 6px;
+  }
+  header .nav .locale button {
+    padding: 4px;
+  }
+}
+@media (max-width: 365px) {
+  header .nav .brand img {
+    display: none;
+  }
+  header .nav .brand {
+    max-width: 88px;
+  }
+  header .nav nav a {
+    font-size: 10px;
+  }
+  header .nav .signal {
+    display: none;
+  }
+  html:lang(ko) .score span:first-child {
+    font-size: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .score:first-child span {
+    white-space: nowrap;
+  }
+  html:lang(ko) .score:first-child {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  html[data-mode] .score {
+    grid-template-columns: 42px 51px 47px 50px 1fr;
+    gap: 3px;
+  }
+  html[data-mode] .score:first-child {
+    font-size: 9px;
+  }
+}

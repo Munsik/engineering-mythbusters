@@ -1,3 +1,6 @@
+const { ko, pick, text: tr, localized, params: langParams } = window.labLocale;
+window.labLocale.init();
+import { mountBudget } from './budget.mjs';
 const $ = (id) => document.getElementById(id);
 const live = document.documentElement.dataset.mode === 'live';
 const windows = [0, 10, 30, 50],
@@ -17,6 +20,7 @@ const esc = (str) =>
   );
 const link =
   'https://github.com/Munsik/engineering-mythbusters/tree/main/experiments/002-retrieval';
+window.labLocale.currentView = () => share();
 let share = () => location.href,
   timer;
 function modal(html) {
@@ -28,17 +32,25 @@ $('modal').onclick = (e) => {
   if (e.target === $('modal')) $('modal').close();
 };
 $('share').onclick = async () => {
-  const url = share();
+  const url = localized(share());
   try {
     await navigator.clipboard.writeText(url);
     $('toast').textContent = live
-      ? 'Link copied · Includes the query text'
-      : 'Link copied with your settings';
+      ? pick(
+          'Link copied · Includes the query text',
+          '검색어가 포함된 링크를 복사했습니다',
+        )
+      : pick(
+          'Link copied with your settings',
+          '현재 설정이 담긴 링크를 복사했습니다',
+        );
     clearTimeout(timer);
     timer = setTimeout(() => ($('toast').textContent = ''), 3200);
   } catch {
     modal(
-      '<h2 id="dialogTitle">Share this view</h2><input readonly id="copy" aria-label="Link">',
+      '<h2 id="dialogTitle">' +
+        pick('Share this view', '이 화면 공유') +
+        '</h2><input readonly id="copy" aria-label="URL">',
     );
     $('copy').value = url;
     $('copy').select();
@@ -48,9 +60,9 @@ $('share').onclick = async () => {
 const methods = ['bm25', 'dense', 'hybrid', 'rerank'];
 const names = {
   bm25: 'BM25',
-  dense: 'Dense vector',
-  hybrid: 'Hybrid',
-  rerank: 'Hybrid + reranker',
+  dense: pick('Dense vector', '벡터 검색'),
+  hybrid: pick('Hybrid', '하이브리드'),
+  rerank: pick('Hybrid + reranker', '하이브리드 + 재정렬'),
 };
 const read = async (path) => {
   const r = await fetch(path);
@@ -71,7 +83,7 @@ const title = (q) => topics[q].text;
 const rank = (m, key) => lists[m]?.indexOf(key) + 1 || null;
 const relevant = (key) => id && topics[id].relevant.includes(key);
 const first = (m) => lists[m]?.findIndex(relevant) + 1 || null;
-const say = (r) => (r ? '#' + r : 'Miss');
+const say = (r) => (r ? '#' + r : pick('Miss', '없음'));
 const style = (r) => (!r ? '' : r <= 10 ? 'rescued' : 'partial');
 function quality(m) {
   const gold = topics[id].relevant;
@@ -86,7 +98,16 @@ function quality(m) {
 }
 
 $('method').onclick = () =>
-  modal(`<div class="eyebrow">EXPERIMENT 002</div>
+  modal(
+    ko
+      ? `<div class="eyebrow">실험 002</div><h2 id="dialogTitle">어떤 경우에 복구로 보나요?</h2>
+<p>실험 001에서 BM25 상위 50개에 관련 논문이 없던 질문은 36개였습니다. 이번에 다시 검색한 300개 질문의 BM25 순위가 모두 일치했습니다. 상위 50개 안에 관련 논문이 하나라도 들어오면 복구로 집계합니다. 상위 10개는 첫 화면에서의 노출을 뜻합니다.</p>
+<h3>네 가지 검색 방식</h3><p>Elasticsearch 9.6.0에서 BM25와 all-MiniLM-L6-v2 기반 코사인 유사도 검색으로 각각 50개를 찾습니다. 하이브리드는 각 문서가 등장한 목록마다 1/(60+순위)를 더한 뒤 상위 50개를 남깁니다. 교차 인코더는 이 중 상위 30개만 재정렬합니다. 31~50위는 그대로이며 후보 밖의 문서는 복구할 수 없습니다.</p>
+<h3>지표 읽기</h3><p>nDCG@10은 관련 문서가 앞에 있을수록 높아집니다. MRR@10은 상위 10개 중 첫 관련 문서 순위의 역수를 평균한 값입니다. Recall@K는 알려진 관련 문서 중 상위 K개 안에서 찾은 비율을 질문별로 평균합니다. Hits는 하나 이상 찾은 질문 수입니다. 미평가 논문은 0점으로 계산하며 관련 논문이 주장을 반박할 수도 있습니다.</p>
+<p>주 비교는 하이브리드와 BM25입니다. 동일한 300개 질문을 짝지어 1만 번 복원 추출해 95% 신뢰구간을 구했습니다. BM25가 놓친 36개는 실패 사례를 선별한 집합입니다.</p>
+<h3>응답시간과 실시간 검색</h3><p>Apple M4 Pro에서 질문과 방식별로 한 번씩 측정했습니다. p95는 방식별 300건을 빠른 순서로 정렬했을 때 285번째 시간입니다. Linux에서 재계산한 1,200개 목록의 순위도 모두 일치했습니다. 실시간 검색은 브라우저의 BM25와 양자화 모델을 사용하며 준비 시간을 제외한 단계별 시간을 표시합니다. 영어 평가 원문과 일치할 때만 관련성 표시가 나옵니다.</p>
+<p>질문은 기기에서 처리됩니다. 공유 링크와 내보내기 파일에는 입력한 문장이 포함될 수 있습니다.</p><a href="${link}">실험 재현 방법 ↗</a>`
+      : `<div class="eyebrow">EXPERIMENT 002</div>
 <h2 id="dialogTitle">What counts as recovery?</h2>
 <p>The original 36 queries have no labeled paper in Experiment 001B’s BM25 top 50. All 300 ordered BM25 lists matched when we retested them. A recovery means at least one labeled paper appears in the top 50. The top-10 count measures first-page visibility.</p>
 <h3>Four methods</h3><p>Elasticsearch 9.6.0 retrieves 50 BM25 results and 50 exact cosine neighbors using all-MiniLM-L6-v2. Hybrid adds 1/(60 + rank) for each list containing the document and keeps 50. The cross-encoder rescores ranks 1–30 and preserves the last 20. It cannot recover documents outside this pool.</p>
@@ -94,15 +115,16 @@ $('method').onclick = () =>
 <p>Hybrid versus BM25 is the primary comparison. Its paired 95% interval resamples 300 query IDs 10,000 times. The 36 original misses were selected for BM25 failure. They are not an independent test set.</p>
 <h3>Different environments</h3><p>Benchmark ranks, model scores and elapsed times come from 1,200 full pipeline runs on an Apple M4 Pro. Each query has one observation per method. The table reports the 285th fastest of 300 observations per method as p95. An independent Linux replay matched all 1,200 top-50 lists in order. Browser search uses local BM25 and quantized models. Live timings show incremental stages and exclude setup. Only exact test queries receive labels.</p>
 <p>Queries stay on this device. A shared link or exported file can contain your text.</p>
-<a href="${link}">Reproduce the experiment ↗</a>`);
+<a href="${link}">Reproduce the experiment ↗</a>`,
+  );
 
 function paper(key) {
   const [name, text] = docs[key];
   const label = id
     ? relevant(key)
-      ? 'Labeled evidence'
-      : 'Unjudged'
-    : 'Custom query · No judgments';
+      ? pick('Labeled evidence', '관련 논문')
+      : pick('Unjudged', '미평가')
+    : pick('Custom query · No judgments', '직접 입력 · 평가 자료 없음');
   const lines = methods
     .map((m) => {
       const r = rank(m, key);
@@ -111,7 +133,7 @@ function paper(key) {
         const v = source[m][r - 1].score;
         score =
           v == null
-            ? 'Unchanged tail'
+            ? pick('Unchanged tail', '순위 유지')
             : (m === 'bm25'
                 ? 'BM25 '
                 : m === 'dense'
@@ -125,19 +147,20 @@ function paper(key) {
             (sum, k) => sum + (rank(k, key) ? 1 / (60 + rank(k, key)) : 0),
             0,
           );
-          score = 'RRF ' + fusion.toFixed(5) + (r ? '' : ' · cut');
+          score =
+            'RRF ' + fusion.toFixed(5) + (r ? '' : pick(' · cut', ' · 제외'));
         }
         if (m === 'rerank' && r)
           score =
             r > 30
-              ? 'Unchanged tail'
+              ? pick('Unchanged tail', '순위 유지')
               : 'Logit ' + rows[id].logits[rank('hybrid', key) - 1].toFixed(4);
       }
       return (
         '<tr><td>' +
         names[m] +
         '</td><td>' +
-        (!lists[m] ? '—' : r ? '#' + r : 'Outside 50') +
+        (!lists[m] ? '—' : r ? '#' + r : pick('Outside 50', '50위 밖')) +
         '</td><td>' +
         score +
         '</td></tr>'
@@ -145,12 +168,12 @@ function paper(key) {
     })
     .join('');
   modal(
-    `<div class="eyebrow">SCIFACT · ${esc(key)}</div><h2 id="dialogTitle">${esc(name)}</h2><p>${label} · ${esc(phrase)}</p><table><tbody>${lines}</tbody></table><h3>Abstract</h3><p>${esc(text)}</p><a href="https://www.semanticscholar.org/search?q=${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">Find by title ↗</a>`,
+    `<div class="eyebrow">SCIFACT · ${esc(key)}</div><h2 id="dialogTitle">${esc(name)}</h2><p>${label} · ${esc(phrase)}</p><table><tbody>${lines}</tbody></table><h3>${pick('Abstract', '논문 초록 · 영어 원문')}</h3><p>${esc(text)}</p><a href="https://www.semanticscholar.org/search?q=${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${pick('Find by title', '제목으로 검색')} ↗</a>`,
   );
 }
 function labels() {
   modal(
-    `<div class="eyebrow">BEIR · QUERY #${id}</div><h2 id="dialogTitle">Labeled papers</h2><p>${esc(phrase)}</p>` +
+    `<div class="eyebrow">BEIR · ${pick('QUERY', '질문')} #${id}</div><h2 id="dialogTitle">${pick('Labeled papers', '관련 논문')}</h2><p>${esc(phrase)}</p>` +
       topics[id].relevant
         .map(
           (key) =>
@@ -166,36 +189,50 @@ function labels() {
 let misses, recorded;
 function render() {
   $('explorer').hidden = false;
-  $('queryHeading').textContent = live ? phrase : 'Inspect a query';
+  $('queryHeading').textContent = live
+    ? phrase
+    : pick('Inspect a query', '질문별 순위 비교');
   const target = live ? './?id=' + id + '#explorer' : '?mode=live#id=' + id;
   $('topicStats').innerHTML = id
-    ? `<b>Query #${id}</b><span>${misses.includes(id) ? 'Original BM25 miss' : 'Original BM25 hit'} · ${topics[id].relevant.length} labeled</span><button id="labels" class="textlink">View evidence</button>
- <a class="textlink" href="${target}">${live ? 'Compare benchmark' : 'Run live'} ↗</a>`
-    : 'Custom query · No judgments. Open a paper to inspect its ranks and abstract.';
+    ? `<b>${pick('Query', '질문')} #${id}</b><span>${misses.includes(id) ? pick('Original BM25 miss', 'BM25 누락') : pick('Original BM25 hit', 'BM25 검색 성공')} · ${pick(topics[id].relevant.length + ' labeled', '관련 논문 ' + topics[id].relevant.length + '개')}</span><button id="labels" class="textlink">${pick('View evidence', '근거 보기')}</button>
+ <a class="textlink" href="${localized(target)}">${live ? pick('Compare benchmark', '실측 결과 비교') : pick('Run live', '직접 실행')} ↗</a>`
+    : pick(
+        'Custom query · No judgments. Open a paper to inspect its ranks and abstract.',
+        '직접 입력한 질문은 평가 자료가 없습니다. 논문을 누르면 순위와 초록을 볼 수 있습니다.',
+      );
   if (id) $('labels').onclick = labels;
+  if (live && ko && window.claimsKo[id])
+    $('queryHeading').textContent = window.claimsKo[id] + ' · ' + phrase;
   $('grid').innerHTML = methods
     .map((m) => {
       const ar = lists[m],
         r = first(m);
       const desc = id
-        ? 'First hit ' + (r ? '#' + r : '· none')
-        : 'Top ' + (ar?.length || 0);
+        ? pick(
+            'First hit ' + (r ? '#' + r : '· none'),
+            r ? '첫 관련 문서 ' + r + '위' : '관련 문서 없음',
+          )
+        : pick('Top ' + (ar?.length || 0), '상위 ' + (ar?.length || 0) + '개');
       const detail = live
         ? (m === 'bm25'
-            ? 'Lexical'
+            ? pick('Lexical', '키워드')
             : m === 'dense'
-              ? 'Vector'
+              ? pick('Vector', '벡터')
               : m === 'hybrid'
-                ? 'Fusion only'
-                : 'Rescore only') +
+                ? pick('Fusion only', '순위 결합만')
+                : pick('Rescore only', '재정렬만')) +
           ' · ' +
           (times[m]?.toFixed(1) ?? '—') +
           ' ms'
         : 'nDCG@10 · ' + quality(m).toFixed(3);
       const past = live
-        ? (recorded[id] ? 'Recorded ' + say(recorded[id][m]) : '')
-        : 'End to end · ' + rows[id].ms[m].toFixed(2) + ' ms';
-      const head = `<div class="rank ${style(r)}"><h3>${names[m]}</h3><b>${ar ? desc : 'Waiting…'}</b><p>${ar ? detail : ''}</p><p>${past}</p></div>`;
+        ? recorded[id]
+          ? pick('Recorded ', '실측 ') + say(recorded[id][m])
+          : ''
+        : pick('End to end · ', '전체 시간 · ') +
+          rows[id].ms[m].toFixed(2) +
+          ' ms';
+      const head = `<div class="rank ${style(r)}"><h3>${names[m]}</h3><b>${ar ? desc : pick('Waiting…', '대기 중…')}</b><p>${ar ? detail : ''}</p><p>${past}</p></div>`;
       if (!ar) return '<div class="col">' + head + '</div>';
       return (
         '<div class="col">' +
@@ -204,10 +241,15 @@ function render() {
           .slice(0, more ? 10 : 5)
           .map((key, i) => {
             const ok = relevant(key);
-            return `<button class="paper ${ok ? 'relevant' : ''}" data-id="${key}" title="${esc(docs[key][0])}"><strong>${i + 1}</strong><span><em>${esc(docs[key][0])}</em><small>${ok ? '✓ Labeled · ' : ''}ID ${key}</small></span></button>`;
+            return `<button class="paper ${ok ? 'relevant' : ''}" data-id="${key}" title="${esc(docs[key][0])}"><strong>${i + 1}</strong><span><em>${esc(docs[key][0])}</em><small>${ok ? pick('✓ Labeled · ', '✓ 관련 · ') : ''}ID ${key}</small></span></button>`;
           })
           .join('') +
-        (ar.length === 0 ? '<p>No keyword matches.</p>' : '') +
+        (ar.length === 0
+          ? pick(
+              '<p>No keyword matches.</p>',
+              '<p>일치하는 키워드가 없습니다.</p>',
+            )
+          : '') +
         '</div>'
       );
     })
@@ -222,7 +264,9 @@ function render() {
     b.onmouseenter = b.onfocus = () => glow(true);
     b.onmouseleave = b.onblur = () => glow(false);
   });
-  $('more').textContent = more ? 'Show top 5' : 'Show top 10';
+  $('more').textContent = more
+    ? pick('Show top 5', '5개 보기')
+    : pick('Show top 10', '10개 보기');
 }
 $('more').onclick = () => {
   more = !more;
@@ -259,13 +303,17 @@ async function benchmark() {
         : 'All 300';
   more = input.get('rows') === '10';
   $('matrix').innerHTML =
-    '<div class="matRow labels"><span>Method</span><div></div><b>Top 10</b><b>Top 50</b></div>' +
+    pick(
+      '<div class="matRow labels"><span>Method</span><div></div><b>Top 10</b><b>Top 50</b></div>',
+      '<div class="matRow labels"><span>검색 방식</span><div></div><b>10위 이내</b><b>50위 이내</b></div>',
+    ) +
     methods
       .map((m) => {
         const cells = misses
           .map((q) => {
             const r = recorded[q][m];
-            const hint = names[m] + ' · Query ' + q + ' · ' + say(r);
+            const hint =
+              names[m] + pick(' · Query ', ' · 질문 ') + q + ' · ' + say(r);
             return `<button class="cell ${r ? (r <= 10 ? 'hit10' : 'hit50') : ''}" data-q="${q}" aria-label="${hint}" title="${hint}"></button>`;
           })
           .join('');
@@ -280,9 +328,49 @@ async function benchmark() {
     })
     .join('');
   const c = metrics.contrasts['bm25-hybrid'];
-  $('finding').innerHTML =
-    `<b>Hybrid vs. BM25</b> · ${signed(c.mean)} mean nDCG@10 · 95% paired interval [${signed(c.ci[0])}, ${signed(c.ci[1])}] · ${stats.hybrid.hits50 - stats.bm25.hits50} more queries with evidence in the top 50.`;
+  $('finding').innerHTML = ko
+    ? `<b>하이브리드와 BM25 비교</b> · 평균 nDCG@10 ${signed(c.mean)} · 95% 신뢰구간 [${signed(c.ci[0])}, ${signed(c.ci[1])}] · 상위 50개에서 근거를 찾은 질문이 ${stats.hybrid.hits50 - stats.bm25.hits50}개 늘었습니다.`
+    : `<b>Hybrid vs. BM25</b> · ${signed(c.mean)} mean nDCG@10 · 95% paired interval [${signed(c.ci[0])}, ${signed(c.ci[1])}] · ${stats.hybrid.hits50 - stats.bm25.hits50} more queries with evidence in the top 50.`;
   const cells = [...$('matrix').querySelectorAll('.cell')];
+  const syncBudget = mountBudget(rows, topics, names, (method, late) => {
+    const list = [...late].sort(
+      (a, b) => rows[b].ms[method] - rows[a].ms[method],
+    );
+    modal(
+      '<h2 id="dialogTitle">' +
+        names[method] +
+        ' · ' +
+        pick('Over budget', '시간 초과') +
+        ' (' +
+        list.length +
+        ')</h2>' +
+        list
+          .map(
+            (q) =>
+              '<button class="labeldoc" data-open="' +
+              q +
+              '"><strong>#' +
+              q +
+              ' · ' +
+              rows[q].ms[method].toFixed(2) +
+              ' ms</strong><br>' +
+              esc(window.claimTitle(q, title(q))) +
+              '</button>',
+          )
+          .join(''),
+    );
+    $('body')
+      .querySelectorAll('[data-open]')
+      .forEach(
+        (b) =>
+          (b.onclick = () => {
+            $('modal').close();
+            group = 'All 300';
+            choose(b.dataset.open);
+            $('explorer').scrollIntoView({ block: 'start' });
+          }),
+      );
+  });
   function show(q) {
     const list = groups[group];
     id = q;
@@ -290,26 +378,35 @@ async function benchmark() {
     lists = rows[q];
     $('page').textContent = list.indexOf(q) + 1 + ' / ' + list.length;
     $('query').value = q;
-    $('current').textContent = phrase;
+    window.showClaim($('current'), q, phrase);
     cells.forEach((cell) =>
       cell.classList.toggle('active', cell.dataset.q === q),
     );
     $('readout').innerHTML =
-      `<b>#${q}</b><span>${esc(phrase)}</span><a class="textlink" href="#explorer">Inspect ranks ↓</a>`;
+      `<b>#${q}</b><span>${esc(window.claimTitle(q, phrase))}</span><a class="textlink" href="#explorer">${pick('Inspect ranks', '순위 보기')} ↓</a>`;
     render();
     const url = new URL(location.href);
     url.search = new URLSearchParams({ id: q, group, rows: more ? 10 : 5 });
+    if (url.hash === '#scenario' && $('measured').dataset.ready)
+      url.hash = 'explorer';
+    syncBudget(url.searchParams);
+    langParams(url.searchParams);
     history.replaceState(null, '', url);
   }
   function choose(q) {
     $('query').replaceChildren(
-      ...groups[group].map((k) => new Option('#' + k + ' · ' + title(k), k)),
+      ...groups[group].map(
+        (k) => new Option('#' + k + ' · ' + window.claimTitle(k, title(k)), k),
+      ),
     );
     $('filters').replaceChildren(
       ...Object.keys(groups).map((g) => {
         const btn = document.createElement('button');
-        btn.textContent = g;
-        btn.title = 'Hybrid at 50 · ' + groups[g].length + ' queries';
+        btn.textContent = tr(g);
+        btn.title = pick(
+          'Hybrid at 50 · ' + groups[g].length + ' queries',
+          '하이브리드 상위 50개 · 질문 ' + groups[g].length + '개',
+        );
         btn.disabled = !groups[g].length;
         btn.setAttribute('aria-pressed', String(g === group));
         btn.onclick = () => {
@@ -342,10 +439,14 @@ async function benchmark() {
   };
   $('measured').hidden = false;
   choose(active);
+  $('measured').dataset.ready = 'true';
+  if (location.hash === '#scenario')
+    $('scenario').scrollIntoView({ block: 'start' });
   if (location.hash === '#explorer')
     $('explorer').scrollIntoView({ block: 'start' });
-  $('limitations').innerHTML =
-    'Recovery filters use Hybrid at 50. Each time above is a single end-to-end measurement on an Apple M4 Pro. The 36 misses were selected for BM25 failure. Use all 300 queries to compare overall quality. <a href="summary.json" download>Per-query metrics ↓</a> · <a href="rankings.json" download>Independent Linux replay ↓</a>';
+  $('limitations').innerHTML = ko
+    ? '복구 필터는 하이브리드 상위 50개 기준입니다. 시간은 Apple M4 Pro에서 각 방식을 한 번씩 실행한 전체 시간입니다. 전체 품질은 300개 질문으로 비교하세요. <a href="summary.json" download>질문별 지표 ↓</a> · <a href="rankings.json" download>Linux 재검증 기록 ↓</a>'
+    : 'Recovery filters use Hybrid at 50. Each time above is a single end-to-end measurement on an Apple M4 Pro. The 36 misses were selected for BM25 failure. Use all 300 queries to compare overall quality. <a href="summary.json" download>Per-query metrics ↓</a> · <a href="rankings.json" download>Independent Linux replay ↓</a>';
 }
 
 function playground() {
@@ -355,7 +456,9 @@ function playground() {
     busy = false;
   const sample = $('samples');
   sample.append(
-    ...misses.map((q) => new Option('#' + q + ' · ' + title(q), q)),
+    ...misses.map(
+      (q) => new Option('#' + q + ' · ' + window.claimTitle(q, title(q)), q),
+    ),
   );
   $('browse').hidden = true;
   $('filters').hidden = true;
@@ -377,7 +480,9 @@ function playground() {
     field.readOnly = value;
     sample.disabled = value;
     $('example').disabled = value;
-    $('go').textContent = value ? 'Stop' : 'Compare ↵';
+    $('go').textContent = value
+      ? pick('Stop', '중지')
+      : pick('Compare ↵', '비교 ↵');
     $('search').noValidate = value;
     if (!value) $('bar').hidden = true;
   }
@@ -392,12 +497,15 @@ function playground() {
     if (d.type === 'error') {
       console.error(d.message);
       fail(
-        'Could not complete all stages. Check the connection and retry in a browser with WebAssembly.',
+        pick(
+          'Could not complete all stages. Check the connection and retry in a browser with WebAssembly.',
+          '검색을 완료하지 못했습니다. 네트워크를 확인하고 WebAssembly 지원 브라우저에서 다시 시도하세요.',
+        ),
       );
       return;
     }
     if (d.type === 'status') {
-      $('progress').textContent = d.text;
+      $('progress').textContent = tr(d.text);
       if (d.done) {
         $('bar').hidden = false;
         $('bar').value = d.done;
@@ -413,19 +521,24 @@ function playground() {
     if (d.type === 'complete') {
       lock(false);
       $('export').hidden = false;
-      $('progress').textContent =
-        'Four rankings ready. Timings show individual stages on this device, excluding setup.';
+      $('progress').textContent = pick(
+        'Four rankings ready. Timings show individual stages on this device, excluding setup.',
+        '네 가지 결과가 준비됐습니다. 시간은 준비 과정을 제외한 기기별 단계 실행 시간입니다.',
+      );
     }
     render();
   }
   function start() {
     if (busy) {
-      fail('Search stopped.');
+      fail(pick('Search stopped.', '검색을 중지했습니다.'));
       return;
     }
     const s = field.value.trim();
     if (!/[\p{L}\p{N}]/u.test(s)) {
-      $('progress').textContent = 'Enter a question with words or numbers.';
+      $('progress').textContent = pick(
+        'Enter a question with words or numbers.',
+        '단어나 숫자가 포함된 질문을 입력하세요.',
+      );
       return;
     }
     lock(true);
@@ -435,11 +548,14 @@ function playground() {
     docs = {};
     more = false;
     id = Object.keys(topics).find((q) => title(q) === s) || null;
-    history.replaceState(null, '', '?mode=live');
+    history.replaceState(null, '', localized('?mode=live'));
     $('steps').hidden = true;
     $('explorer').hidden = true;
     $('export').hidden = true;
-    $('progress').textContent = 'Starting local retrieval…';
+    $('progress').textContent = pick(
+      'Starting local retrieval…',
+      '브라우저 검색 시작 중…',
+    );
     try {
       if (!worker) {
         worker = new Worker(new URL('./worker.mjs', import.meta.url), {
@@ -447,14 +563,24 @@ function playground() {
         });
         worker.onmessage = receive;
         worker.onerror = () =>
-          fail('Worker unavailable. Reload this page in a modern browser.');
+          fail(
+            pick(
+              'Worker unavailable. Reload this page in a modern browser.',
+              '검색을 시작할 수 없습니다. 최신 브라우저에서 다시 열어 주세요.',
+            ),
+          );
       }
       worker.postMessage({
         query: phrase,
         gold: id ? topics[id].relevant : [],
       });
     } catch {
-      fail('Could not initialize the search. Check your connection and retry.');
+      fail(
+        pick(
+          'Could not initialize the search. Check your connection and retry.',
+          '연결을 확인하고 다시 검색해 주세요.',
+        ),
+      );
     }
   }
   $('search').onsubmit = (e) => {
@@ -492,8 +618,9 @@ function playground() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
-  $('limitations').innerHTML =
-    'Browser BM25 and quantized MiniLM can differ from Elasticsearch. Only exact test texts have labels. The cross-encoder reorders the first 30 of 50 fused results. <a href="./">See benchmark ↗</a>';
+  $('limitations').innerHTML = ko
+    ? '브라우저 BM25와 양자화 모델의 결과는 Elasticsearch 실측치와 다를 수 있습니다. 평가 질문과 일치해야 관련성이 표시됩니다. 상위 50개 중 30개만 재정렬합니다. <a href="?lang=ko">벤치마크 보기 ↗</a>'
+    : 'Browser BM25 and quantized MiniLM can differ from Elasticsearch. Only exact test texts have labels. The cross-encoder reorders the first 30 of 50 fused results. <a href="?lang=en">See benchmark ↗</a>';
 }
 async function main() {
   const csv = await fetch('recovery.csv').then((r) => r.text());
@@ -524,5 +651,8 @@ async function main() {
 }
 main().catch((error) => {
   console.error(error);
-  $('loading').textContent = 'Could not load the experiment. Please reload.';
+  $('loading').textContent = pick(
+    'Could not load the experiment. Please reload.',
+    '실험을 불러올 수 없습니다. 다시 로드해 주세요.',
+  );
 });

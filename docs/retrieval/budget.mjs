@@ -1,0 +1,152 @@
+// Analyze the published end-to-end measurements. K only changes which results we inspect.
+export function evaluateBudget(rows, topics, k, limit) {
+  const methods = ['bm25', 'dense', 'hybrid', 'rerank'];
+  const results = methods.map((method) => {
+    const hits = [],
+      late = [],
+      onTime = [],
+      times = [];
+    for (const [q, row] of Object.entries(rows)) {
+      const ms = row.ms[method];
+      const hit = row[method].slice(0, k).some((d) => topics[q].relevant.includes(d));
+      times.push(ms);
+      if (hit) hits.push(q);
+      if (ms > limit) late.push(q);
+      else if (hit) onTime.push(q);
+    }
+    times.sort((a, b) => a - b);
+    const p95 = times[Math.ceil(times.length * 0.95) - 1];
+    return { method, hits, late, onTime, p95, fits: p95 <= limit };
+  });
+  const best = results
+    .filter((x) => x.fits)
+    .sort((a, b) => b.onTime.length - a.onTime.length || a.p95 - b.p95)[0];
+  return { results, best };
+}
+
+export function mountBudget(rows, topics, names, inspect) {
+  const { pick: t } = window.labLocale;
+  const el = document.getElementById('scenario');
+  const params = new URLSearchParams(location.search);
+  const depths = [1, 3, 5, 10, 20, 50];
+  let k = depths.includes(+params.get('k')) ? +params.get('k') : 5;
+  let ms = Number(params.get('ms') || 20);
+  if (!Number.isInteger(ms) || ms < 1 || ms > 1000) ms = 20;
+  el.innerHTML = `<div class="heading"><h2>${t('Can the evidence arrive in time?', '제한 시간 안에 근거를 찾을 수 있을까?')}</h2>
+ <button id="auditCSV" class="textlink">${t('Export 300 queries ↓', '질문 300개 CSV ↓')}</button></div>
+ <p>${t('Set how many papers your RAG system passes to the model and how much time retrieval can take.', 'RAG가 모델에 전달할 논문 수와 검색에 쓸 수 있는 시간을 정하세요.')}</p>
+ <div class="controls">
+ <label>${t('Papers sent to the model', '전달 문서 수')} <select id="depthK">${depths.map((n) => '<option value="' + n + '">Top ' + n + '</option>').join('')}</select></label>
+ <label>${t('Retrieval budget', '검색 목표 시간')} <input type="number" min="1" max="1000" required step="1" id="targetMs"> ms</label>
+ <div class="presets">${[5, 10, 20, 550].map((n) => '<button data-ms="' + n + '">' + n + ' ms</button>').join('')}</div></div>
+ <div id="decision" role="status"></div>
+ <div id="impact"></div>
+ <p class="hint">${t('Each bar counts queries with at least one labeled paper in the top K within the deadline. Select an overrun to inspect it. Changing K only changes the cutoff. All times include the full recorded search and exclude answer generation.', '막대는 상위 K개에 관련 논문이 하나 이상 있고 검색 시간도 지킨 질문 수입니다. 초과 건수를 누르면 해당 질문을 볼 수 있습니다. K는 결과를 읽는 범위만 바꿉니다. 응답시간은 검색 전 과정을 실측한 값이며 답변 생성은 제외합니다.')}</p>`;
+  const depth = el.querySelector('#depthK'),
+    target = el.querySelector('#targetMs');
+  depth.value = k;
+  target.value = ms;
+  function sync() {
+    const url = new URL(location.href);
+    url.hash = 'scenario';
+    url.searchParams.set('ms', ms);
+    url.searchParams.set('k', k);
+    history.replaceState(null, '', url);
+  }
+  function refresh() {
+    const { results, best } = evaluateBudget(rows, topics, k, ms);
+    const count = Object.keys(rows).length;
+    el.querySelectorAll('[data-ms]').forEach((b) =>
+      b.setAttribute('aria-pressed', String(+b.dataset.ms === ms)),
+    );
+    el.querySelector('#decision').textContent = best
+      ? t(
+          'Best within the p95 budget · ' +
+            names[best.method] +
+            ' delivered evidence on time for ' +
+            best.onTime.length +
+            ' of ' +
+            count +
+            ' queries. Ties favor lower p95.',
+          '추천 방식은 ' +
+            names[best.method] +
+            '입니다. p95 목표를 충족하면서 ' +
+            count +
+            '개 중 ' +
+            best.onTime.length +
+            '개 질문에서 시간 내 근거를 찾았습니다. 동률이면 p95가 더 낮은 방식을 선택합니다.',
+        )
+      : t('No recorded method met this p95 budget.', '이 p95 목표를 충족한 검색 방식이 없습니다.');
+    const impact = el.querySelector('#impact');
+    impact.innerHTML = results
+      .map(
+        (x) =>
+          `<div class="impactRow ${best === x ? 'best' : ''}"><strong>${names[x.method]}</strong><div class="impactBar" title="${x.onTime.length} / ${count}"><i style="width:${(100 * x.onTime.length) / count}%"></i></div><b>${x.onTime.length} / ${count}</b><span>${t('Any time ', '시간 무관 ')}${x.hits.length}</span><span class="${x.fits ? 'good' : 'bad'}">p95 ${x.p95.toFixed(1)} ms ${x.fits ? '✓' : '×'}</span><button class="textlink" data-over="${x.method}" ${x.late.length ? '' : 'disabled'}>${t('Over ', '초과 ')}${x.late.length}${x.late.length ? ' ↗' : ''}</button></div>`,
+      )
+      .join('');
+    for (const x of results) {
+      const btn = impact.querySelector('[data-over="' + x.method + '"]');
+      btn.setAttribute('aria-label', names[x.method] + ' · ' + btn.textContent);
+      btn.onclick = () => inspect(x.method, x.late);
+    }
+    el.querySelector('#auditCSV').onclick = () => {
+      const header = [
+        'query_id',
+        'top_k',
+        'budget_ms',
+        ...results.flatMap(({ method: m }) => [m + '_ms', m + '_hit', m + '_hit_in_time']),
+      ];
+      const lines = Object.entries(rows).map(([id, row]) => [
+        id,
+        k,
+        ms,
+        ...results.flatMap((x) => [row.ms[x.method], +x.hits.includes(id), +x.onTime.includes(id)]),
+      ]);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob([[header, ...lines].map((r) => r.join(',')).join('\r\n') + '\r\n'], {
+          type: 'text/csv',
+        }),
+      );
+      a.download = 'scifact-k' + k + '-' + ms + 'ms.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    };
+  }
+  function update() {
+    const invalid = !target.validity.valid;
+    target.setAttribute('aria-invalid', String(invalid));
+    if (invalid) {
+      el.querySelector('#decision').textContent = t(
+        'Enter a whole number from 1 to 1,000 ms.',
+        '1~1,000ms 사이의 정수를 입력하세요.',
+      );
+      el.querySelector('#impact').replaceChildren();
+      el.querySelector('#auditCSV').disabled = true;
+      return;
+    }
+    el.querySelector('#auditCSV').disabled = false;
+    ms = +target.value;
+    k = +depth.value;
+    refresh();
+    sync();
+  }
+  depth.onchange = update;
+  target.oninput = update;
+  target.onblur = () => {
+    if (!target.validity.valid) {
+      target.value = ms;
+      update();
+    }
+  };
+  for (const b of el.querySelectorAll('[data-ms]'))
+    b.onclick = () => {
+      target.value = b.dataset.ms;
+      update();
+    };
+  refresh();
+  return (p) => {
+    p.set('ms', ms);
+    p.set('k', k);
+  };
+}

@@ -477,6 +477,123 @@ td .bar {
   }
 }
 
+.scenarioLink {
+  display: inline-block;
+  margin-top: 12px;
+}
+#scenario > p:not(.hint) {
+  font-size: 14px;
+  color: var(--sub);
+}
+#scenario .controls,
+#scenario .presets,
+#scenario label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#scenario .controls {
+  gap: 10px 24px;
+  margin: 18px 0;
+  font-size: 13px;
+  font-weight: 580;
+}
+#scenario select,
+#scenario input,
+#scenario .presets button {
+  background: #f5f7fc;
+  padding: 7px 10px;
+  border: 1px solid #dae2ee;
+  border-radius: 8px;
+}
+#scenario input {
+  width: 88px;
+}
+#scenario input:invalid {
+  outline: 2px solid #b94122;
+}
+#scenario .presets button[aria-pressed='true'] {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#decision {
+  padding: 12px 15px;
+  background: #e8f7f3;
+  color: #086651;
+  font-size: 13px;
+  border-radius: 9px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.impactRow {
+  display: grid;
+  grid-template-columns: 156px minmax(64px, 1fr) 85px 114px 112px 88px;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  padding: 11px 0;
+  text-align: right;
+}
+.impactRow strong {
+  text-align: left;
+}
+.impactBar {
+  height: 9px;
+  background: #e7edf5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.impactBar i {
+  display: block;
+  height: 100%;
+  background: #7585e9;
+  border-radius: 8px;
+}
+.best .impactBar i {
+  background: #07947b;
+}
+.impactRow button {
+  text-align: right;
+}
+.impactRow button:disabled {
+  color: var(--sub);
+  cursor: default;
+}
+#scenario .hint {
+  line-height: 1.65;
+}
+@media (max-width: 900px) {
+  .impactRow {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .impactRow span:nth-child(4) {
+    text-align: left;
+  }
+  .impactRow strong {
+    font-size: 11px;
+  }
+  .impactRow .textlink {
+    font-size: 11px;
+  }
+}
+@media (max-width: 480px) {
+  .impactRow {
+    grid-template-columns: 1.15fr 1.2fr 1fr;
+    gap: 6px 3px;
+  }
+  #scenario .presets {
+    gap: 5px;
+  }
+  #scenario .presets button {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+}
 .downloads {
   display: flex;
   flex-wrap: wrap;

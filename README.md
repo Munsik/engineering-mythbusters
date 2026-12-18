@@ -1,5 +1,17 @@
 # Engineering Mythbusters
 
+[English](https://munsik.github.io/engineering-mythbusters/?lang=en) · [한국어](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [Roadmap / 다음 실험](ROADMAP.md)
+
+| Demo | English | 한국어 |
+| --- | --- | --- |
+| Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=30) | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=30) |
+| 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/?mode=live&lang=en) | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/?mode=live&lang=ko) |
+| 002 · Retrieval | [Time budget](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=en&ms=10&k=5#scenario) · [Live](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=en) | [시간 내 근거 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&ms=10&k=5#scenario) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=ko) |
+
+The language switch preserves benchmark settings. Both live interfaces accept English queries. Switching languages carries the input in the URL fragment and requires running the search again. The airline pilot includes Korean translations of all 15 questions and 80 articles. SciFact includes Korean reading aids for the 36 original misses and three featured examples. Scientific papers, labels, model inputs and recorded ranks retain the English benchmark.
+
+한국어 화면에서 항공사 데모의 질문과 안내 문서 전체를 읽을 수 있습니다. SciFact는 BM25가 놓친 질문 36개와 주요 사례 3개에 한국어 번역을 덧붙였습니다. 논문과 검색 입력은 영어 원문을 사용합니다. 실시간 검색 도중 언어를 변경하면 검색어가 주소의 # 뒤에 유지되며 검색은 다시 실행해야 합니다.
+
 ## Experiment 002 · What did BM25 miss?
 
 [Explore the 36 misses](https://munsik.github.io/engineering-mythbusters/retrieval/) · [Live Playground](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live) · [Results and reproduction](experiments/002-retrieval/) · [Recovery CSV](docs/retrieval/recovery.csv) · [1,200 measured runs](docs/retrieval/run.json) · [Per-query metrics](docs/retrieval/summary.json)
@@ -76,7 +88,7 @@ This is a teaching pilot on one Apple M4 Pro, 80 fictional airline help articles
 
 [Download Architecture-Playground-001.html](https://github.com/Munsik/engineering-mythbusters/releases/download/v0.1.0/Architecture-Playground-001.html) from the first release and open it in a modern browser. This self-contained copy works offline, including the ranking explorer, methodology and raw JSON download. Share view copies a link to the public version. No benchmark runs on the participant's device.
 
-Build the same portable file from source with `python3 scripts/offline.py`. It writes to `dist/`. For an optional browser check with Playwright and Chrome installed, run `node tests/browser.cjs` after building. The test accepts a deployed playground URL as its first argument.
+Build the current bilingual portable file from source with `python3 scripts/offline.py`. It writes to `dist/`. For an optional browser check with Playwright and Chrome installed, run `node tests/browser.cjs` after building. The test accepts a deployed playground URL as its first argument.
 
 ## Run the experiments locally
 
@@ -90,6 +102,6 @@ Visit [reranking](http://127.0.0.1:8000/) or [retrieval](http://127.0.0.1:8000/r
 
 ## Verification
 
-Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
+Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
 
 An independent project by [Munsik Kim](https://github.com/Munsik). See [data attribution, model, runtime and font licenses](NOTICE.md). Related projects include [Engineering Notes](https://munsik.github.io/engineering-notes/) and [Hybrid Search Lab](https://github.com/Munsik/es-hybrid-search-lab).

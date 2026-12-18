@@ -1,8 +1,10 @@
+const { ko, pick, text: tr, localized, params: langParams } = window.labLocale;
+window.labLocale.init();
 const $ = (id) => document.getElementById(id);
 const live = document.documentElement.dataset.mode === 'live';
 const windows = [0, 10, 30, 50],
   input = new URLSearchParams(location.search);
-const label = (n) => (n ? 'Top ' + n : 'BM25');
+const label = (n) => (n ? pick('Top ' + n, '상위 ' + n + '개') : 'BM25');
 const safeWindow = (n, def) => (n !== null && windows.includes(+n) ? +n : def);
 const fmt = (x) => x.toFixed(3),
   signed = (x) => (x > 0 ? '+' : '') + x.toFixed(4);
@@ -14,6 +16,7 @@ const esc = (str) =>
   );
 const link =
   'https://github.com/Munsik/engineering-mythbusters/tree/main/experiments/001-reranking/scifact';
+window.labLocale.currentView = () => share();
 let share = () => location.href,
   timer;
 function modal(html) {
@@ -25,35 +28,50 @@ $('modal').onclick = (e) => {
   if (e.target === $('modal')) $('modal').close();
 };
 $('share').onclick = async () => {
-  const url = share();
+  const url = localized(share());
   try {
     await navigator.clipboard.writeText(url);
     $('toast').textContent = live
-      ? 'Link copied · Includes the query text'
-      : 'Link copied with your settings';
+      ? pick('Link copied · Includes the query text', '검색어가 포함된 링크를 복사했습니다')
+      : pick('Link copied with your settings', '현재 설정이 담긴 링크를 복사했습니다');
     clearTimeout(timer);
     timer = setTimeout(() => ($('toast').textContent = ''), 3200);
   } catch {
-    modal('<h2 id="dialogTitle">Share this view</h2><input readonly id="copy" aria-label="Link">');
+    modal(
+      '<h2 id="dialogTitle">' +
+        pick('Share this view', '이 화면 공유') +
+        '</h2><input readonly id="copy" aria-label="URL">',
+    );
     $('copy').value = url;
     $('copy').select();
   }
 };
 $('method').onclick = () =>
-  modal(`<div class="eyebrow">EXPERIMENT 001 · METHODS</div>
+  modal(
+    ko
+      ? `<div class="eyebrow">실험 001 · 실험 방법</div>
+<h2 id="dialogTitle">검색 결과를 비교하는 두 가지 방법</h2>
+<h3>실측 벤치마크</h3><p>BEIR SciFact의 평가 질문 300개와 논문 초록 5,183개를 사용했습니다. Elasticsearch 9.6.0이 BM25로 찾은 최대 50개 중 상위 10개, 30개 또는 50개를 별도의 CPU 클라이언트에서 MiniLM L6 교차 인코더로 재평가했습니다. 질문과 문서를 합쳐 256토큰으로 제한하고 네 방식 모두 같은 후보를 사용했습니다.</p>
+<p>nDCG@10은 관련 논문이 상위에 있을수록 높아집니다. MRR@10은 상위 10개 중 첫 관련 문서 순위의 역수를 평균한 값입니다. Recall@10은 관련 문서 중 상위 10개에서 찾은 비율입니다. 주장을 반박하는 논문도 관련 문서이며 미평가 문서는 0점입니다.</p>
+<p>준비 실행 후 설정별로 검색과 재평가를 포함한 300건을 순차 측정했습니다. p95는 285번째로 빠른 시간입니다. 질문을 짝지어 1만 번 복원 추출해 95% 신뢰구간을 구했습니다. 주 비교는 후보 30개와 50개이며 나머지는 탐색적 비교입니다. 여러 질문이 같은 논문을 공유할 수 있습니다.</p>
+<h3>실시간 검색</h3><p>브라우저 Web Worker에서 BM25로 단어와 숫자를 검색합니다. 양자화된 MiniLM이 ONNX Runtime Web에서 최대 4개씩 재평가합니다. 토큰화, 양자화, 일괄 처리와 하드웨어에 따라 순위와 시간이 달라집니다. 직접 입력한 질문에는 평가 점수가 없습니다.</p>
+<p>작은 후보 수와 비교할 때 이미 계산한 점수를 재사용하므로 시간을 따로 측정하지 않습니다. 검색어는 기기에서 처리합니다. 공유 링크와 내보낸 파일에 검색어가 포함되므로 민감한 내용은 공유하지 마세요.</p>
+<a href="${link}">실험 설계와 실측 결과, 한계 ↗</a>`
+      : `<div class="eyebrow">EXPERIMENT 001 · METHODS</div>
 <h2 id="dialogTitle">Two ways to explore retrieval</h2>
 <h3>Recorded benchmark</h3><p>The test covers all 300 labeled BEIR SciFact queries and 5,183 abstracts. Elasticsearch 9.6.0 retrieves up to 50 BM25 matches. The original MiniLM L6 cross-encoder runs in a separate CPU client and rescores the first 10, 30 or 50 documents. Each query and document share 256 tokens. All four conditions use identical candidate IDs for each query.</p>
 <p>nDCG@10 rewards highly ranked relevant papers. MRR@10 measures the reciprocal rank of the first relevant hit. Recall@10 is the fraction of each query’s known relevant documents found in ten results. A paper counts as relevant whether it supports or refutes the claim. Unjudged papers receive zero credit.</p>
 <p>Each setting has 300 sequential client observations after warm-up, including retrieval and scoring. The p95 is the 285th fastest. Paired 95% intervals resample query IDs 10,000 times. The primary comparison is 30 → 50. Other contrasts are exploratory. Queries can share evidence.</p>
 <h3>Live Playground</h3><p>Search runs in a Web Worker. A local BM25 implementation splits Unicode words and numbers, then a quantized MiniLM model rescores batches of up to four with ONNX Runtime Web. Tokenization, quantization, batching and hardware can change the order and timing. Rankings are computed from your text. Arbitrary queries have no benchmark grades.</p>
 <p>The optional smaller baseline reuses scores from the selected window. It has no separate timing measurement. The page requests static assets. Query text stays in your browser. Share copies it into a link fragment and Export includes it in a local file. Avoid sharing sensitive text.</p>
-<a href="${link}">Protocol, measurements and limitations ↗</a>`);
+<a href="${link}">Protocol, measurements and limitations ↗</a>`,
+  );
 
 function showArticle(hit, graded, query, extra) {
   const [title, text] = hit.doc;
   modal(`<div class="eyebrow">SCIFACT · ${esc(hit.id)}</div><h2 id="dialogTitle">${esc(title)}</h2>
- <p><strong>Query</strong> · ${esc(query)}</p><p>${graded ? (hit.gold ? 'Labeled relevant · May support or refute the claim.' : 'Unjudged · No published relevance label for this pair.') : 'Custom query · No relevance judgments.'}</p>
- <p>${esc(extra)}</p><h3>Abstract</h3><p>${esc(text)}</p><a target="_blank" rel="noopener noreferrer" href="https://www.semanticscholar.org/search?q=${encodeURIComponent(title)}">Find by title on Semantic Scholar ↗</a>`);
+ <p><strong>${pick('Query', '질문')}</strong> · ${esc(query)}</p><p>${graded ? (hit.gold ? pick('Labeled relevant · May support or refute the claim.', '관련 논문 · 주장을 지지하거나 반박할 수 있습니다.') : pick('Unjudged · No published relevance label for this pair.', '미평가 · 이 질문과 논문에 대한 관련성 평가가 없습니다.')) : pick('Custom query · No relevance judgments.', '직접 입력 · 관련성 평가가 없습니다.')}</p>
+ <p>${esc(extra)}</p><h3>${pick('Abstract', '논문 초록 · 영어 원문')}</h3><p>${esc(text)}</p><a target="_blank" rel="noopener noreferrer" href="https://www.semanticscholar.org/search?q=${encodeURIComponent(title)}">${pick('Find by title on Semantic Scholar', 'Semantic Scholar에서 제목 검색')} ↗</a>`);
 }
 const graphObserver = new ResizeObserver((entries) =>
   entries.forEach(({ target }) => drawPaths(target)),
@@ -133,8 +151,8 @@ function lists(
         : '';
     const meta = graded
       ? x.gold
-        ? '<span class="badge">Relevant</span>'
-        : ' · Unjudged'
+        ? pick('<span class="badge">Relevant</span>', '<span class="badge">관련</span>')
+        : pick(' · Unjudged', ' · 미평가')
       : x.logit != null
         ? ' · logit ' + fmt(x.logit)
         : ' · BM25 ' + fmt(x.bm);
@@ -156,7 +174,9 @@ function lists(
     '</span>' +
     (left.length > 5
       ? '<button class="more">' +
-        (more ? 'Show top 5' : 'Show top ' + Math.min(10, left.length)) +
+        (more
+          ? pick('Show top 5', '5개 보기')
+          : pick('Show top ' + Math.min(10, left.length), Math.min(10, left.length) + '개 보기')) +
         '</button>'
       : '') +
     '</div>';
@@ -217,7 +237,7 @@ async function benchmark() {
       rows: more ? 10 : 5,
       budget: slider.value,
     });
-    history.replaceState(null, '', '?' + params);
+    history.replaceState(null, '', '?' + langParams(params));
   }
   function budget() {
     const ms = +slider.value;
@@ -226,7 +246,9 @@ async function benchmark() {
       .sort((x, y) => scores[y].ndcg - scores[x].ndcg || scores[x].p95 - scores[y].p95)[0];
     $('limit').textContent = ms + ' ms';
     $('recommend').textContent =
-      best == null ? 'No setting fits' : 'Best in budget · ' + label(best);
+      best == null
+        ? pick('No setting fits', '목표 충족 설정 없음')
+        : pick('Best in budget · ', '목표 내 최고 품질 · ') + label(best);
     $('recommend').style.color = best == null ? 'var(--orange)' : '';
     sync();
   }
@@ -235,7 +257,9 @@ async function benchmark() {
     $('base').value = a;
     $('target').value = b;
     $('scores').innerHTML =
-      '<div class="score"><span>Window</span><span class="metric">nDCG@10</span><span>MRR@10</span><span>Recall@10</span><span>p95 (ms)</span></div>' +
+      '<div class="score"><span>' +
+      pick('Window', '후보 수') +
+      '</span><span class="metric">nDCG@10</span><span>MRR@10</span><span>Recall@10</span><span>p95 (ms)</span></div>' +
       windows
         .map(
           (n) =>
@@ -254,8 +278,8 @@ async function benchmark() {
           : summary.contrasts[b + '-' + a].ci.map((x) => -x).reverse();
     const lag = scores[b].p95 - scores[a].p95;
     $('difference').innerHTML =
-      `<strong class="${color(diff)}">${signed(diff)}</strong><span>95% CI [${signed(ci[0])}, ${signed(ci[1])}]</span>
-    <p>${a === b ? 'Choose two different windows to compare.' : `${lag > 0 ? '+' : ''}${lag.toFixed(1)} ms p95 · ${ci[0] <= 0 && ci[1] >= 0 ? 'The interval includes zero.' : diff > 0 ? 'Higher mean quality on this set.' : 'Lower mean quality on this set.'}`}</p>`;
+      `<strong class="${color(diff)}">${signed(diff)}</strong><span>${pick('95% CI', '95% 신뢰구간')} [${signed(ci[0])}, ${signed(ci[1])}]</span>
+    <p>${a === b ? pick('Choose two different windows to compare.', '서로 다른 후보 수를 선택하세요.') : `${lag > 0 ? '+' : ''}${lag.toFixed(1)} ms p95 · ${ci[0] <= 0 && ci[1] >= 0 ? pick('The interval includes zero.', '신뢰구간에 0이 포함됩니다.') : diff > 0 ? pick('Higher mean quality on this set.', '평균 검색 품질이 높아졌습니다.') : pick('Lower mean quality on this set.', '평균 검색 품질이 낮아졌습니다.')}`}</p>`;
     const groups = {
       All: ids,
       Improved: ids.filter((q) => delta(q) > 0),
@@ -269,13 +293,16 @@ async function benchmark() {
       counts.map(([, arr]) => '<i style="flex:' + arr.length + '"></i>').join('') +
       '</div><div class="key">' +
       counts
-        .map(([name, arr]) => '<span>' + arr.length + ' ' + name.toLowerCase() + '</span>')
+        .map(
+          ([name, arr]) =>
+            '<span>' + arr.length + ' ' + (ko ? tr(name) : name.toLowerCase()) + '</span>',
+        )
         .join('') +
       '</div>';
     $('filters').replaceChildren(
       ...Object.entries(groups).map(([g, qs]) => {
         const btn = document.createElement('button');
-        btn.textContent = g + ' ' + qs.length;
+        btn.textContent = tr(g) + ' ' + qs.length;
         btn.disabled = !qs.length;
         btn.setAttribute('aria-pressed', String(group === g));
         btn.onclick = () => {
@@ -290,7 +317,9 @@ async function benchmark() {
       .slice()
       .sort((x, y) => Math.abs(delta(y)) - Math.abs(delta(x)) || Number(x) - Number(y));
     if (!list.includes(id)) id = list[0];
-    $('query').replaceChildren(...list.map((q) => new Option('#' + q + ' · ' + topics[q].text, q)));
+    $('query').replaceChildren(
+      ...list.map((q) => new Option('#' + q + ' · ' + window.claimTitle(q, topics[q].text), q)),
+    );
     $('query').onchange = (e) => {
       id = e.target.value;
       detail(list);
@@ -334,18 +363,18 @@ async function benchmark() {
       right = ordered(b);
     const score = (n) => 'nDCG@10 · ' + fmt(summary.topics[id][n].ndcg);
     $('query').value = id;
-    $('current').textContent = topic.text;
+    window.showClaim($('current'), id, topic.text);
     $('page').textContent = list.indexOf(id) + 1 + ' / ' + list.length;
     const found = pool.filter((x) => x.gold).length;
     $('topicStats').innerHTML =
-      `<span>Query #${id}</span><span>${found} of ${topic.relevant.length} labeled papers retrieved</span><strong class="${color(delta(id))}">Δ ${signed(delta(id))} nDCG@10</strong><button class="textlink" id="gold">View labels</button><a href="?mode=live#${new URLSearchParams({ text: topic.text, window: b || 10 })}">Try live ↗</a>`;
+      `<span>${pick('Query', '질문')} #${id}</span><span>${pick(found + ' of ' + topic.relevant.length + ' labeled papers retrieved', '관련 논문 ' + topic.relevant.length + '개 중 ' + found + '개 검색')}</span><strong class="${color(delta(id))}">Δ ${signed(delta(id))} nDCG@10</strong><button class="textlink" id="gold">${pick('View labels', '관련 문서 보기')}</button><a href="?mode=live&lang=${window.labLocale.lang}#${new URLSearchParams({ text: topic.text, window: b || 10 })}">${pick('Try live', '직접 실행')} ↗</a>`;
     $('gold').onclick = () =>
       modal(
-        `<div class="eyebrow">PUBLISHED RELEVANCE LABELS</div><h2 id="dialogTitle">${esc(topic.text)}</h2>` +
+        `<div class="eyebrow">${pick('PUBLISHED RELEVANCE LABELS', '공개 관련성 평가 자료')}</div><h2 id="dialogTitle">${esc(topic.text)}</h2>` +
           topic.relevant
             .map(
               (d) =>
-                `<p><strong>${esc(docs[d][0])}</strong><br>ID ${d} · ${row.pool.includes(d) ? 'BM25 #' + (row.pool.indexOf(d) + 1) : 'Missing from the candidate pool'}</p>`,
+                `<p><strong>${esc(docs[d][0])}</strong><br>ID ${d} · ${row.pool.includes(d) ? 'BM25 #' + (row.pool.indexOf(d) + 1) : pick('Missing from the candidate pool', '후보에 없음')}</p>`,
             )
             .join(''),
       );
@@ -363,7 +392,10 @@ async function benchmark() {
         more = !more;
         detail(list);
       },
-      foot: 'Green marks labeled evidence. A match may support or refute the claim.',
+      foot: pick(
+        'Green marks labeled evidence. A match may support or refute the claim.',
+        '초록색은 관련 논문입니다. 질문의 주장을 지지하거나 반박할 수 있습니다.',
+      ),
       open: (x) => {
         const info = (n, arr) =>
           label(n) +
@@ -374,15 +406,23 @@ async function benchmark() {
           x,
           true,
           topic.text,
-          'Original rank ' + x.rank + ' · ' + info(a, left) + ' → ' + info(b, right),
+          pick('Original rank ', '기존 순위 ') +
+            x.rank +
+            ' · ' +
+            info(a, left) +
+            ' → ' +
+            info(b, right),
         );
       },
     });
     sync();
   }
   const c = summary.contrasts['30-50'];
-  $('findings').innerHTML =
-    `<p><b>The 30 → 50 test</b>${c.wins} queries improved and ${c.losses} fell. The mean change was ${signed(c.mean)}. ${c.ci[0] <= 0 && c.ci[1] >= 0 ? 'These data are consistent with no average gain.' : 'This interval excludes zero for this sample.'}</p>
+  $('findings').innerHTML = ko
+    ? `<p><b>후보 30개 → 50개</b>질문 ${c.wins}개는 개선되고 ${c.losses}개는 하락했습니다. 평균 변화는 ${signed(c.mean)}입니다. ${c.ci[0] <= 0 && c.ci[1] >= 0 ? '신뢰구간에 0이 포함돼 평균 효과가 있다고 단정할 수 없습니다.' : '신뢰구간에 0이 포함되지 않습니다.'}</p>
+<p><b>첫 검색이 정하는 한계</b>평균 Recall@50은 ${fmt(summary.recall50)}입니다. 질문 ${summary.misses}개는 후보에 관련 문서가 없었습니다. 이 질문들도 모든 평균에 포함했습니다.</p>
+<p><b>기기 한 대에서 요청 1,200건</b>${esc(meta.cpu)}에서 Elasticsearch ${esc(meta.es)}와 MiniLM L6를 실행했습니다. ${esc(meta.date)} 측정 기준이며 p95는 설정별 300건으로 계산했습니다.</p>`
+    : `<p><b>The 30 → 50 test</b>${c.wins} queries improved and ${c.losses} fell. The mean change was ${signed(c.mean)}. ${c.ci[0] <= 0 && c.ci[1] >= 0 ? 'These data are consistent with no average gain.' : 'This interval excludes zero for this sample.'}</p>
  <p><b>Retrieval sets the ceiling</b>Mean recall@50 was ${fmt(summary.recall50)}. For ${summary.misses} questions no labeled document reached the candidate pool. We kept those queries in every average.</p>
  <p><b>One machine, 1,200 requests</b>Elasticsearch ${esc(meta.es)} and MiniLM L6 on ${esc(meta.cpu)}. Each p95 uses 300 individual requests. This measures local response time on ${esc(meta.date)}.</p>`;
   $('benchdata').hidden = false;
@@ -416,7 +456,7 @@ function playground() {
   }
   function wait(flag) {
     busy = flag;
-    $('submit').textContent = flag ? 'Stop' : 'Search ↵';
+    $('submit').textContent = flag ? pick('Stop', '중지') : pick('Search ↵', '검색 ↵');
     box.readOnly = flag;
     $('search').toggleAttribute('novalidate', flag);
     $('depth')
@@ -432,7 +472,7 @@ function playground() {
       ...windows.map((n) => {
         const node = document.createElement('button');
         node.type = 'button';
-        node.textContent = n || 'Off';
+        node.textContent = n || pick('Off', '끄기');
         node.setAttribute('aria-pressed', String(depth === n));
         node.onclick = () => {
           depth = n;
@@ -458,15 +498,19 @@ function playground() {
     latest.baseline = active;
     $('timings').textContent =
       pool.length +
-      ' candidates · BM25 ' +
+      pick(' candidates · BM25 ', '개 후보 · BM25 ') +
       searchMs.toFixed(1) +
       ' ms' +
       (scores
-        ? ' · MiniLM ' + modelMs.toFixed(1) + ' ms · This device, excluding setup'
-        : ' · Browser search');
+        ? ' · MiniLM ' +
+          modelMs.toFixed(1) +
+          pick(' ms · This device, excluding setup', ' ms · 이 기기 기준, 준비 시간 제외')
+        : pick(' · Browser search', ' · 브라우저 검색'));
     if (!pool.length) {
-      $('rankings').textContent =
-        'No matching words in this corpus. Try fewer terms or an English synonym.';
+      $('rankings').textContent = pick(
+        'No matching words in this corpus. Try fewer terms or an English synonym.',
+        '일치하는 단어가 없습니다. 검색어를 줄이거나 다른 영어 표현을 입력하세요.',
+      );
       return;
     }
     const right = scores
@@ -493,22 +537,25 @@ function playground() {
       query,
       headA: active ? 'MiniLM · Top ' + active : 'BM25',
       headB: 'MiniLM · Top ' + limit,
-      subA: active ? 'Raw model score' : 'Keyword score',
-      subB: 'Raw model score',
+      subA: active ? pick('Raw model score', '모델 원점수') : pick('Keyword score', '키워드 점수'),
+      subB: pick('Raw model score', '모델 원점수'),
       more,
       toggle: () => {
         more = !more;
         render();
       },
       foot: right
-        ? `${overlap} of ${k} documents in common · ${active ? 'Both columns reuse the same model scores.' : 'Compare ranks across the different scoring scales.'}`
-        : 'Keyword matches in the SciFact corpus.',
+        ? `${pick(overlap + ' of ' + k + ' documents in common', k + '개 중 공통 문서 ' + overlap + '개')} · ${active ? pick('Both columns reuse the same model scores.', '두 목록은 같은 모델 점수를 재사용합니다.') : pick('Compare ranks across the different scoring scales.', '점수 기준이 다르므로 순위를 비교하세요.')}`
+        : pick(
+            'Keyword matches in the SciFact corpus.',
+            'SciFact에서 키워드가 일치하는 결과입니다.',
+          ),
       open: (x) => {
         const pos = right?.findIndex((y) => y.id === x.id);
         const detail = right
           ? pos >= 0
             ? ' → MiniLM #' + (pos + 1) + ' (logit ' + fmt(right[pos].logit) + ')'
-            : ' · Outside the reranking window'
+            : pick(' · Outside the reranking window', ' · 재정렬 범위 밖')
           : '';
         showArticle(
           x,
@@ -534,13 +581,18 @@ function playground() {
     $('export').disabled = false;
   }
   function receive({ data: d }) {
-    if (d.type === 'status') state(d.text);
+    if (d.type === 'status') state(tr(d.text));
     else if (d.type === 'pool') {
       Object.assign(latest, { pool: d.pool, searchMs: d.ms, limit: d.limit });
       if (!d.limit) {
         wait(false);
         state(
-          d.pool.length ? 'Reranking is off. Select a window to compare.' : 'No keyword matches.',
+          d.pool.length
+            ? pick(
+                'Reranking is off. Select a window to compare.',
+                '재정렬을 껐습니다. 비교할 후보 수를 선택하세요.',
+              )
+            : pick('No keyword matches.', '일치하는 키워드가 없습니다.'),
         );
       }
       render();
@@ -548,53 +600,90 @@ function playground() {
       $('bar').hidden = false;
       $('bar').max = d.limit;
       $('bar').value = d.done;
-      state('Reranking ' + d.done + ' of ' + d.limit + ' documents…');
+      state(
+        pick(
+          'Reranking ' + d.done + ' of ' + d.limit + ' documents…',
+          '문서 ' + d.limit + '개 중 ' + d.done + '개 재정렬 중…',
+        ),
+      );
     } else if (d.type === 'ranked') {
       latest.scores = d.scores;
       latest.modelMs = d.ms;
       wait(false);
       render();
       state(
-        'Search complete. Change the window to rerun. Custom queries have no relevance labels.',
+        pick(
+          'Search complete. Change the window to rerun. Custom queries have no relevance labels.',
+          '검색이 끝났습니다. 후보 수를 바꾸면 다시 실행합니다. 직접 입력한 질문에는 평가 자료가 없습니다.',
+        ),
       );
     } else if (d.type === 'error') {
       console.error(d.message);
       stop(
         latest.pool
-          ? 'MiniLM could not load. BM25 matches remain available. Retry in a WebAssembly-enabled browser.'
-          : 'Corpus unavailable. Check your connection and retry.',
+          ? pick(
+              'MiniLM could not load. BM25 matches remain available. Retry in a WebAssembly-enabled browser.',
+              'MiniLM을 불러오지 못했습니다. BM25 결과는 볼 수 있습니다. WebAssembly 지원 브라우저에서 다시 시도하세요.',
+            )
+          : pick(
+              'Corpus unavailable. Check your connection and retry.',
+              '데이터를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.',
+            ),
         true,
       );
     }
   }
   function search() {
     if (busy) {
-      stop('Stopped. Change the query or press Search to try again.');
+      stop(
+        pick(
+          'Stopped. Change the query or press Search to try again.',
+          '중지했습니다. 질문을 바꾸거나 검색을 눌러 다시 실행하세요.',
+        ),
+      );
       return;
     }
     const query = chosen();
     if (!query) {
-      state('Enter an English question or choose an example.', true);
+      state(
+        pick(
+          'Enter an English question or choose an example.',
+          '영어 질문을 입력하거나 예시를 선택하세요.',
+        ),
+        true,
+      );
       box.focus();
       return;
     }
-    history.replaceState(null, '', location.pathname + '?mode=live');
+    history.replaceState(null, '', localized('?mode=live'));
     more = false;
     latest = { query, window: depth };
     $('hits').hidden = true;
     $('empty').hidden = true;
-    state('Searching abstracts…');
+    state(pick('Searching abstracts…', '논문 초록 검색 중…'));
     wait(true);
     try {
       if (!worker) {
         worker = new Worker(new URL('./live/worker.mjs', import.meta.url), { type: 'module' });
         worker.onmessage = receive;
         worker.onerror = () =>
-          stop('Could not start the search worker. Try a current browser and reload.', true);
+          stop(
+            pick(
+              'Could not start the search worker. Try a current browser and reload.',
+              '검색을 시작할 수 없습니다. 최신 브라우저에서 다시 시도하세요.',
+            ),
+            true,
+          );
       }
       worker.postMessage({ query, window: depth });
     } catch {
-      stop('The search worker is unavailable in this browser.', true);
+      stop(
+        pick(
+          'The search worker is unavailable in this browser.',
+          '이 브라우저에서는 검색을 실행할 수 없습니다.',
+        ),
+        true,
+      );
     }
   }
   $('export').onclick = () => {
@@ -638,5 +727,8 @@ if (live) playground();
 else
   benchmark().catch((err) => {
     console.error(err);
-    $('loading').textContent = 'Could not load the recorded run. Check your connection and reload.';
+    $('loading').textContent = pick(
+      'Could not load the recorded run. Check your connection and reload.',
+      '실측 기록을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.',
+    );
   });
