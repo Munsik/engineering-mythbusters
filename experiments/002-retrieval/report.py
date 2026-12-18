@@ -1,4 +1,5 @@
 """Recalculate quality, recovery and paired intervals from a replay or a new measured run."""
+import itertools
 import json
 import math
 import sys
@@ -48,7 +49,7 @@ def evaluate(rows):
             result.update(p50=times[149], p95=times[284])
         metrics[method] = result
     samples = np.random.default_rng(317).integers(0, len(ids), (10000, len(ids)))
-    for left, right in [('bm25','dense'), ('bm25','hybrid'), ('bm25','rerank'), ('hybrid','rerank')]:
+    for left, right in itertools.combinations(METHODS, 2):
         diff = ndcg[right] - ndcg[left]
         ci = np.percentile(diff[samples].mean(axis=1), [2.5, 97.5])
         contrasts[left+'-'+right] = dict(mean=float(diff.mean()), ci=ci.tolist(),
@@ -59,8 +60,9 @@ def evaluate(rows):
 
 
 if __name__ == '__main__':
-    source = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT/'rankings.json'
-    result = evaluate(read(source))
+    source = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT/'run.json'
+    data = read(source)
+    result = evaluate(data.get('results', data))
     print(json.dumps(result, indent=2))
     if len(sys.argv) == 1:
         reference = read(OUT/'metrics.json')
@@ -69,4 +71,4 @@ if __name__ == '__main__':
                 for key, value in values.items():
                     np.testing.assert_allclose(value, reference[group][method][key],
                                                atol=1e-10, rtol=0, err_msg=method+' '+key)
-        print('Verified all published quality measures and paired comparisons.')
+        print('Verified all published quality measures, timing percentiles and six paired comparisons.')

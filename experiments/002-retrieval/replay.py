@@ -1,5 +1,6 @@
 """Independent deterministic check using archived ES BM25, exact cosine and full precision reranking."""
 import json
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -29,11 +30,14 @@ def cross_encoder():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--matrix-dir", type=Path, default=OUT)
+    args = parser.parse_args()
     docs = read(SF / "corpus.json")
     topics = read(SF / "topics.json")
     historical = read(SF / "run.json")["results"]
-    ids = read(OUT / "ids.json")
-    matrix = np.fromfile(OUT / "vectors.f32",dtype="<f4").reshape(len(ids),384)
+    ids = read(args.matrix_dir / "ids.json")
+    matrix = np.fromfile(args.matrix_dir / "vectors.f32",dtype="<f4").reshape(len(ids),384)
     assert ids == sorted(docs,key=int) and np.allclose(np.linalg.norm(matrix,axis=1),1)
     dense, cross = load_dense(), cross_encoder()
     result = {}
@@ -48,7 +52,7 @@ def main():
         result[q] = dict(bm25=a,dense=b,hybrid=h,rerank=r,logits=logits)
         if i%20==0:
             print(i, flush=True)
-    (OUT/"rankings.json").write_text(json.dumps(result,separators=(",",":"),allow_nan=False)+"\n")
+    (CACHE/"rankings.json").write_text(json.dumps(result,separators=(",",":"),allow_nan=False)+"\n")
 
 if __name__ == "__main__":
     main()

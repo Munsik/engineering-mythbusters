@@ -2,7 +2,7 @@
 
 ## Experiment 002 · What did BM25 miss?
 
-[Explore the 36 misses](https://munsik.github.io/engineering-mythbusters/retrieval/) · [Live Playground](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live) · [Results and reproduction](experiments/002-retrieval/) · [Recovery CSV](docs/retrieval/recovery.csv)
+[Explore the 36 misses](https://munsik.github.io/engineering-mythbusters/retrieval/) · [Live Playground](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live) · [Results and reproduction](experiments/002-retrieval/) · [Recovery CSV](docs/retrieval/recovery.csv) · [1,200 measured runs](docs/retrieval/run.json) · [Per-query metrics](docs/retrieval/summary.json)
 
 **Dense recovered 23 of 36 misses. Hybrid recovered 21 and kept 263 of the original 264 hits.** On the same 300 SciFact queries, hybrid had the highest mean nDCG@10 (0.6894). Reranking the first 30 hybrid results put evidence in the top ten for three more of the original misses, while the full-set hit count at ten fell from 253 to 246.
 

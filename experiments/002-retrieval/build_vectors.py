@@ -77,9 +77,11 @@ def build():
         if i % 320 == 0:
             print("Encoded", i)
     assert np.allclose(np.linalg.norm(matrix, axis=1),1)
-    matrix.tofile(OUT / "vectors.f32")
-    (OUT / "ids.json").write_text(json.dumps(ids,separators=(",",":"))+"\n")
-    print("Matrix ready", hashlib.sha256((OUT/"vectors.f32").read_bytes()).hexdigest())
+    # Rebuild in isolation. CPU implementations can differ slightly in FP32.
+    CACHE.mkdir(parents=True, exist_ok=True)
+    matrix.tofile(CACHE / "vectors.f32")
+    (CACHE / "ids.json").write_text(json.dumps(ids,separators=(",",":"))+"\n")
+    print("Matrix ready", hashlib.sha256((CACHE/"vectors.f32").read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

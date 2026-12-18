@@ -42,11 +42,23 @@ Recall averages the fraction of each query’s positive passages retrieved. MRR 
 4. For the fourth path run the same FP32 [MiniLM cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a) as in 001B on the first 30 pairs in a padded batch, 256 tokens per pair. Break ties by prior rank. Preserve the last 20 documents. The depth choice used prior results on this same test split and is exploratory. See [Elastic’s native alternative](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/text-similarity-reranker-retriever).
 5. Warm up on five non-test strings. Shuffle 1,200 independent pipeline executions with seed 317. Time each query and method once on the same Apple M4 Pro with four ONNX intra-op threads. Include query encoding, local HTTP, retrieval, fusion and inference where applicable. Exclude document encoding, setup and evaluation. p95 is observation 285 of 300 per method. These sequential, shared-machine timings do not predict cluster throughput or production latency.
 
+## Inspect the original measurements
+
+The benchmark interface reads the original Mac trace. Select a query to compare end-to-end times next to nDCG@10. Each time is one pipeline execution for that query. The table above reports percentiles across 300 queries per method.
+
+| Download | Contents |
+| --- | --- |
+| [Raw run](../../docs/retrieval/run.json) | Environment, model revisions, matrix SHA-256, the 36 original IDs and 300 result records. Each record contains the four top-50 lists, 30 logits in hybrid candidate order and four elapsed times in milliseconds. |
+| [Per-query results](../../docs/retrieval/summary.json) | First relevant ranks, quality metrics, totals and all six paired comparisons. A null first rank indicates no labeled paper in the top 50. |
+| [Aggregate results](../../docs/retrieval/metrics.json) | Compact table and bootstrap intervals for the interface. |
+| [Recovery CSV](../../docs/retrieval/recovery.csv) | The first labeled rank for each of the 36 original misses by method. |
+| [Linux replay](../../docs/retrieval/rankings.json) | Separate FP32 replay using archived BM25 lists, exhaustive matrix products and a cross-encoder. |
+
+We compared the original Elasticsearch trace with the independent Linux replay. All **1,200 ordered lists** matched, covering 60,000 rank positions. The largest absolute difference between corresponding components of the original and [Linux document matrices](https://github.com/Munsik/engineering-mythbusters/blob/d83bea72965420b64c4f8d9b3051b711c086d133/docs/retrieval/vectors.f32) was 1.64 × 10⁻⁷. The site uses the original matrix identified in the trace. Only the Mac run contributes latency data.
+
 ## Reproduce
 
-[Measured summary](../../docs/retrieval/metrics.json) and [first-hit ranks for the 36 misses](../../docs/retrieval/recovery.csv) come from the Mac benchmark. Its per-request trace is unavailable here. We independently reconstructed the [ranked lists](../../docs/retrieval/rankings.json) on Linux using archived BM25 candidates, exhaustive FP32 matrix products and the FP32 cross-encoder. The file includes all four lists per query and logits in the original top-30 hybrid order. Recalculation matches the published quality measures and all 36 first-hit rows. Floating point differences can still affect individual documents. No Linux timings enter the table.
-
-Run these commands from the repository root with Python 3.12. The first check needs only the standard library. The second recalculates the metrics and paired intervals using NumPy.
+Run these commands from the repository root with Python 3.12. The first check needs only the standard library. The second recalculates the quality metrics, nearest-rank timing percentiles and six paired intervals using NumPy.
 
 ```sh
 python3.12 -m venv .venv
@@ -56,13 +68,12 @@ python -m pip install -r experiments/001-reranking/requirements.txt
 python experiments/002-retrieval/report.py
 ```
 
-To rebuild the document matrix and replay the lists, use a fresh checkout. These two commands replace the local matrix and ranked lists. The models are downloaded with curl and verified by SHA-256. The matrix contains 384 little-endian float32 values per row in [ID order](../../docs/retrieval/ids.json).
+To rebuild the document matrix and replay the lists, run the following commands. New vectors and ranked lists go into the ignored experiment cache, preserving both published snapshots. The models are downloaded with curl and verified by SHA-256. The matrix contains 384 little-endian float32 values per row in [ID order](../../docs/retrieval/ids.json).
 
 ```sh
 python -u experiments/002-retrieval/build_vectors.py
-python -u experiments/002-retrieval/replay.py
-python experiments/002-retrieval/report.py
-python -m unittest discover -s tests -v
+python -u experiments/002-retrieval/replay.py --matrix-dir experiments/002-retrieval/.cache
+python experiments/002-retrieval/report.py experiments/002-retrieval/.cache/rankings.json
 ```
 
 To measure all four pipelines again, start a [disposable Elasticsearch 9.6.0 node](../001-reranking/README.md#reproduce-from-the-repository-root) on loopback port 19237. This reproduction script creates a unique temporary index and removes it afterwards. It writes a new trace to a local cache without replacing the published data. Expect timings to vary.

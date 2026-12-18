@@ -92,7 +92,7 @@ $('method').onclick = () =>
 <h3>Four methods</h3><p>Elasticsearch 9.6.0 retrieves 50 BM25 results and 50 exact cosine neighbors using all-MiniLM-L6-v2. Hybrid adds 1/(60 + rank) for each list containing the document and keeps 50. The cross-encoder rescores ranks 1–30 and preserves the last 20. It cannot recover documents outside this pool.</p>
 <h3>Reading the evidence</h3><p>nDCG@10 rewards labeled papers near the top. MRR@10 measures the reciprocal rank of the first relevant result. Recall@K averages the fraction of known relevant papers found per query. Hits count queries with at least one match. Unjudged papers receive zero gain. Relevant papers may contradict the claim.</p>
 <p>Hybrid versus BM25 is the primary comparison. Its paired 95% interval resamples 300 query IDs 10,000 times. The 36 original misses were selected for BM25 failure. They are not an independent test set.</p>
-<h3>Different environments</h3><p>Headline metrics and recovery counts come from 1,200 requests on an Apple M4 Pro. The ranked lists were independently reconstructed on Linux using archived BM25 and FP32 embeddings. Browser search uses local BM25 and quantized models. Live timings show incremental stages and exclude setup. Only exact test queries receive labels.</p>
+<h3>Different environments</h3><p>Benchmark ranks, model scores and elapsed times come from 1,200 full pipeline runs on an Apple M4 Pro. Each query has one observation per method. The table reports the 285th fastest of 300 observations per method as p95. An independent Linux replay matched all 1,200 top-50 lists in order. Browser search uses local BM25 and quantized models. Live timings show incremental stages and exclude setup. Only exact test queries receive labels.</p>
 <p>Queries stay on this device. A shared link or exported file can contain your text.</p>
 <a href="${link}">Reproduce the experiment ↗</a>`);
 
@@ -192,8 +192,9 @@ function render() {
           (times[m]?.toFixed(1) ?? '—') +
           ' ms'
         : 'nDCG@10 · ' + quality(m).toFixed(3);
-      const past =
-        live && recorded[id] ? 'Recorded ' + say(recorded[id][m]) : '';
+      const past = live
+        ? (recorded[id] ? 'Recorded ' + say(recorded[id][m]) : '')
+        : 'End to end · ' + rows[id].ms[m].toFixed(2) + ' ms';
       const head = `<div class="rank ${style(r)}"><h3>${names[m]}</h3><b>${ar ? desc : 'Waiting…'}</b><p>${ar ? detail : ''}</p><p>${past}</p></div>`;
       if (!ar) return '<div class="col">' + head + '</div>';
       return (
@@ -230,7 +231,7 @@ $('more').onclick = () => {
 
 async function benchmark() {
   [rows, docs] = await Promise.all([
-    read('rankings.json'),
+    read('run.json').then((run) => run.results),
     read('../scifact/corpus.json'),
   ]);
   const all = Object.keys(topics),
@@ -344,7 +345,7 @@ async function benchmark() {
   if (location.hash === '#explorer')
     $('explorer').scrollIntoView({ block: 'start' });
   $('limitations').innerHTML =
-    'Recovery filters use Hybrid at 50. Recorded metrics are from the Mac run. Lists are the Linux reconstruction. The 36 misses are selected for BM25 failure. Use all 300 queries to compare overall quality. <a href="rankings.json" download>Download rankings ↓</a>';
+    'Recovery filters use Hybrid at 50. Each time above is a single end-to-end measurement on an Apple M4 Pro. The 36 misses were selected for BM25 failure. Use all 300 queries to compare overall quality. <a href="summary.json" download>Per-query metrics ↓</a> · <a href="rankings.json" download>Independent Linux replay ↓</a>';
 }
 
 function playground() {

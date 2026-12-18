@@ -34,7 +34,20 @@ const assert = require('node:assert/strict');
     assert.equal(await p.inputValue('#query'), '800');
     assert.equal(await p.locator('#grid .col').count(), 4);
     console.log(await p.innerText('#table'));
-    if (base.startsWith('http://127.0.0.1'))
+    const [traceFile] = await Promise.all([
+      p.waitForEvent('download'),
+      p.click('a[href="run.json"]'),
+    ]);
+    const trace = JSON.parse(require('node:fs').readFileSync(await traceFile.path(), 'utf8'));
+    assert.equal(Object.keys(trace.results).length, 300);
+    const checkTimes = async (q) => {
+      const cards = await p.locator('#grid .rank').allInnerTexts();
+      ['bm25', 'dense', 'hybrid', 'rerank'].forEach((method, i) => {
+        assert.ok(cards[i].includes('End to end · ' + trace.results[q].ms[method].toFixed(2) + ' ms'));
+      });
+    };
+    await checkTimes('800');
+    if (process.env.UPDATE_PREVIEW === '1' && base.startsWith('http://127.0.0.1'))
       await p.screenshot({ path: 'docs/assets/recovery.png' });
     await fits();
     await p.click('#labels');
@@ -42,6 +55,7 @@ const assert = require('node:assert/strict');
     assert.match(await p.innerText('#body'), /#20/);
     await p.keyboard.press('Escape');
     await p.click('[data-q="716"]');
+    await checkTimes('716');
     assert.match(await p.innerText('#grid'), /#38/);
     await p.click('#filters button:nth-child(4)');
     assert.equal(await p.locator('#query option').count(), 1);
@@ -64,6 +78,7 @@ const assert = require('node:assert/strict');
     await p.click('#go');
     await p.waitForSelector('#export');
     await p.click('#labels');
+    assert.doesNotMatch(await p.innerText('#grid'), /End to end/);
     console.log('Live ranks', await p.innerText('#body'));
     await p.keyboard.press('Escape');
     await fits();
