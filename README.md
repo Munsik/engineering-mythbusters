@@ -7,10 +7,35 @@
 | Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=30) | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=30) |
 | 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/?mode=live&lang=en) | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/?mode=live&lang=ko) |
 | 002 · Retrieval | [Time budget](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=en&ms=10&k=5#scenario) · [Live](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=en) | [시간 내 근거 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&ms=10&k=5#scenario) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=ko) |
+| Elasticsearch lab | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lang=en) | [Elasticsearch 실험실](https://munsik.github.io/engineering-mythbusters/native/?lang=ko) |
+| 003 · Korean search | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=003&lang=en) | [한국어 고객 문의](https://munsik.github.io/engineering-mythbusters/native/?lab=003&lang=ko) |
+| 004 · RRF settings | [Explore](https://munsik.github.io/engineering-mythbusters/retrieval/?top=5&rrf=5&lang=en#fusion) | [순위 결합 상수](https://munsik.github.io/engineering-mythbusters/retrieval/?top=5&rrf=5&lang=ko#fusion) |
+| 005 · Vector quantization | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=005&lang=en) | [벡터 양자화](https://munsik.github.io/engineering-mythbusters/native/?lab=005&lang=ko) |
+| 006 · Filter timing | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=006&lang=en) | [필터 적용 시점](https://munsik.github.io/engineering-mythbusters/native/?lab=006&lang=ko) |
+| 007 · Embedding models | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=007&lang=en) | [임베딩 모델 비교](https://munsik.github.io/engineering-mythbusters/native/?lab=007&lang=ko) |
+| 008 · RAG routing accuracy | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=008&lang=en) | [검색 결과와 답변](https://munsik.github.io/engineering-mythbusters/native/?lab=008&lang=ko) |
+| 009 · Retry on abstention | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=en) | [답변 보류 후 재검색](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=ko) |
+| 010 · Selective reranking | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=en) | [조건부 재정렬](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=ko) |
 
-The language switch preserves benchmark settings. Both live interfaces accept English queries. Switching languages carries the input in the URL fragment and requires running the search again. The airline pilot includes Korean translations of all 15 questions and 80 articles. SciFact includes Korean reading aids for the 36 original misses and three featured examples. Scientific papers, labels, model inputs and recorded ranks retain the English benchmark.
+The language switch preserves benchmark settings. Both live interfaces accept English queries. Switching languages carries the input in the URL fragment and requires running the search again. The airline pilot includes Korean translations of all 15 questions and 80 articles. All 300 SciFact claims include Korean reading aids. The claims can be false. Scientific papers, labels, model inputs and recorded ranks retain the English benchmark.
 
-한국어 화면에서 항공사 데모의 질문과 안내 문서 전체를 읽을 수 있습니다. SciFact는 BM25가 놓친 질문 36개와 주요 사례 3개에 한국어 번역을 덧붙였습니다. 논문과 검색 입력은 영어 원문을 사용합니다. 실시간 검색 도중 언어를 변경하면 검색어가 주소의 # 뒤에 유지되며 검색은 다시 실행해야 합니다.
+한국어 화면에서 항공사 데모의 질문과 안내 문서 전체를 읽을 수 있습니다. SciFact의 평가용 주장 300개 모두에 한국어 번역을 덧붙였습니다. 여기에는 사실과 다른 주장도 있습니다. 논문과 검색 입력은 영어 원문을 사용합니다. 실시간 검색 도중 언어를 변경하면 검색어가 주소의 # 뒤에 유지되며 검색은 다시 실행해야 합니다.
+
+## Start with a decision
+
+**Which five papers would you send to a model?** In 002, Hybrid found evidence for 232 of 300 queries in its first five results. Among the 36 queries missed by BM25 at 50, it found none in the first five. Dense found 11. Open 004 and change the fusion constant to see which questions change. These settings were examined on the test split. Tune on separate data before deploying.
+
+**Where does the search run?** The benchmark pages replay measurements. The two live playgrounds use browser BM25 and quantized ONNX models. Elasticsearch 9.6.0 handled retrieval in the original benchmarks. Python combined the lists in 002. The [new native lab](experiments/native/) runs HNSW, RRF, Linear, filters, ranking evaluation and a text similarity reranker through Elasticsearch. Use the local scripts to send your own query to a disposable node. No public cluster or API credentials are needed.
+
+**What changed with native retrieval?** On the same 300 questions, Linear reached 0.7146 nDCG@10 and RRF reached 0.6887. Both returned a labeled paper in the first five results for 233 queries. The new timings exclude query encoding. See [raw ranks](docs/native/scifact.json), [paired intervals](docs/native/analysis.json) and [the original benchmark recheck](docs/retrieval/recheck.csv). The recheck preserves individual timings from five extra passes over BM25, Dense and Hybrid. Browser BM25 matched the Elasticsearch top ten in the exact same order for 81 of 300 queries.
+
+### 한국어로 살펴보기
+
+모델에 논문을 다섯 편만 전달한다면 어떤 방식이 좋을까요? 실험 002에서 하이브리드 검색은 300개 중 232개 질문에서 관련 논문을 상위 5개 안에 올렸습니다. 그런데 BM25가 상위 50개에서 놓친 36개만 보면 벡터 검색은 11개를 찾았고 하이브리드는 한 개도 찾지 못했습니다. 실험 004에서 순위 상수를 바꿔 어떤 질문의 결과가 달라지는지 확인해 보세요.
+
+기존 벤치마크는 저장된 실측 결과를 읽습니다. 직접 검색 화면에서는 브라우저가 계산합니다. [Elasticsearch 실험실](experiments/native/#한국어)은 실제 Elasticsearch 9.6.0에서 검색과 순위 결합을 수행한 기록을 보여 줍니다. 같은 300개 질문에서 Linear의 nDCG@10은 0.7146, RRF는 0.6887이었지만 상위 5개에 관련 논문이 나온 질문은 둘 다 233개였습니다. 질문을 벡터로 변환하는 시간이 빠져 있어 기존 실험 002와 응답시간을 직접 비교할 수 없습니다.
+
+한국어 실험은 주문, 결제, 배송 등 가상의 고객 문의 36건으로 진행했습니다. 답이 있는 30건과 답이 없는 6건을 따로 채점합니다. 새로운 모델이나 설정을 적용하려면 실제 서비스에 맞는 별도 평가 자료에서 확인하세요.
 
 ## Experiment 002 · What did BM25 miss?
 
@@ -20,7 +45,7 @@ The language switch preserves benchmark settings. Both live interfaces accept En
 
 [![Compare recovery at 10 and 50, retrieval quality and latency](docs/assets/recovery.png)](https://munsik.github.io/engineering-mythbusters/retrieval/)
 
-Try [query 800](https://munsik.github.io/engineering-mythbusters/retrieval/?id=800#explorer). Open **View evidence** to see the paper move from a BM25 miss to dense rank 2, hybrid rank 20 and reranked rank 1. Then try [query 834](https://munsik.github.io/engineering-mythbusters/retrieval/?id=834#explorer), the one previous hit that hybrid lost. Choose **Run live** or type an English question to compare four rankings in your browser. Only exact benchmark questions have relevance judgments.
+Try [query 800](https://munsik.github.io/engineering-mythbusters/retrieval/?id=800#explorer). Open **View evidence** to see the paper move from a BM25 miss to dense rank 2, hybrid rank 20 and reranked rank 1. Then try [query 834](https://munsik.github.io/engineering-mythbusters/retrieval/?id=834#explorer), the one previous hit that hybrid lost. Choose **Run live** or enter an English question. After the first three lists arrive, select **Rerank top 30** for the fourth. Only exact benchmark questions have relevance judgments.
 
 ## Experiment 001 · Reranking
 
@@ -102,6 +127,6 @@ Visit [reranking](http://127.0.0.1:8000/) or [retrieval](http://127.0.0.1:8000/r
 
 ## Verification
 
-Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
+Run `node tests/fusion.mjs` to verify the original fusion order and translation coverage. With Chrome, Playwright and the local server, run `node tests/native.cjs` for the new experiments. Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
 
 An independent project by [Munsik Kim](https://github.com/Munsik). See [data attribution, model, runtime and font licenses](NOTICE.md). Related projects include [Engineering Notes](https://munsik.github.io/engineering-notes/) and [Hybrid Search Lab](https://github.com/Munsik/es-hybrid-search-lab).

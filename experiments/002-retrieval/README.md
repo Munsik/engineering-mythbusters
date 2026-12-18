@@ -19,7 +19,7 @@ All 300 historical BM25 lists matched the ordered output of Experiment 001B. Com
 
 - [Query 800](https://munsik.github.io/engineering-mythbusters/retrieval/?id=800#explorer) moves from outside the BM25 pool to dense rank 2, fused rank 20 and reranked rank 1.
 - [Query 716](https://munsik.github.io/engineering-mythbusters/retrieval/?id=716#explorer) has evidence at dense rank 38. It falls outside the fused 50 and never reaches the reranker.
-- [Query 1191](https://munsik.github.io/engineering-mythbusters/retrieval/?id=1191#explorer) drops from hybrid rank 7 to rank 11 after reranking. The paper stays in the candidate pool but leaves the first page.
+- [Query 1191](https://munsik.github.io/engineering-mythbusters/retrieval/?id=1191#explorer) drops from hybrid rank 7 to rank 11 after reranking. The paper stays in the candidate pool but leaves the top ten.
 
 ## All 300 questions
 
@@ -30,7 +30,7 @@ All 300 historical BM25 lists matched the ordered output of Experiment 001B. Com
 | Hybrid | 0.6894 | 0.6490 | 0.8296 | 0.9403 | 253 | 8.0 | 10.9 |
 | Hybrid + reranker | 0.6807 | 0.6485 | 0.8064 | 0.9403 | 246 | 517.8 | 538.3 |
 
-Hybrid minus BM25 produced **+0.02884 mean nDCG@10** with a paired percentile 95% interval of **[+0.00592, +0.05071]**. The primary contrast improved 70 questions, tied 197 and regressed on 33. On this corpus, hybrid had the highest observed mean. Hybrid plus reranking versus hybrid alone produced −0.00873 [−0.03552, +0.01831]. That exploratory interval includes zero. Reranking helped the first-page count for the 36 while reducing the full-set count from 253 to 246.
+Hybrid minus BM25 produced **+0.02884 mean nDCG@10** with a paired percentile 95% interval of **[+0.00592, +0.05071]**. The primary contrast improved 70 questions, tied 197 and regressed on 33. On this corpus, hybrid had the highest observed mean. Hybrid plus reranking versus hybrid alone produced −0.00873 [−0.03552, +0.01831]. That exploratory interval includes zero. Reranking helped the top-ten count for the 36 while reducing the full-set count from 253 to 246.
 
 Recall averages the fraction of each query’s positive passages retrieved. MRR rewards the first relevant hit. nDCG rewards earlier positions for all positives. Labels can include evidence contradicting a claim. Unjudged items receive zero credit. The public labels are incomplete. Query-level bootstrap intervals use 10,000 draws with replacement, sorted numeric IDs and seed 317. They omit model and dataset uncertainty. Related claims can share evidence.
 
@@ -85,6 +85,6 @@ python experiments/002-retrieval/report.py experiments/002-retrieval/.cache/meas
 
 ## Live mode
 
-Type an English question, choose an original miss, or use Run live in the benchmark. The Web Worker builds BM25 locally, embeds your text with a quantized sentence encoder, scans the saved FP32 matrix, applies RRF and runs quantized MiniLM on 30 candidates. Browser tokenization, quantization and batching can change the ranking. The interface labels exact test texts with official judgments and displays their recorded first-hit ranks for comparison. Other searches are ungraded.
+Type an English question, choose an original miss, or use Run live in the benchmark. The Web Worker builds BM25 locally, embeds your text with a quantized sentence encoder, scans the saved FP32 matrix, and applies RRF. Select **Rerank top 30** to run quantized MiniLM on the saved hybrid candidates. Browser tokenization, quantization and batching can change the ranking. The interface labels exact test texts with official judgments and displays their recorded first-hit ranks for comparison. Other searches are ungraded.
 
-Browser timings are incremental stage costs excluding setup. The first load can download about 73 MB. No account or external inference service is needed. The app does not send query text to a backend. Shared links include text in the fragment and exported JSON includes the query. [Dataset and model credits](../../NOTICE.md).
+Cards show incremental stage costs excluding setup. The search status includes setup. The first search loads about 50 MB of assets and optional reranking adds about 23 MB before transfer compression. No account or external inference service is needed. The app does not send query text to a backend. Shared links include text in the fragment and exported JSON includes the query. [Dataset and model credits](../../NOTICE.md).

@@ -13,6 +13,8 @@ jobs:
       - run: node --check docs/app.js
       - run: node --check docs/locale.js && node --check docs/airline-ko.js && node --check docs/claims-ko.js
       - run: node tests/budget.mjs
+      - run: node tests/fusion.mjs && node --check docs/native/lab.mjs
+      - run: python3 -m compileall -q experiments/native
       - run: python3 scripts/offline.py
       - run: node --check docs/lab.mjs && node --check docs/live/worker.mjs
       - run: node --check docs/live/core.mjs && node --check docs/retrieval/worker.mjs && node --check docs/retrieval/compare.mjs
@@ -22,3 +24,18 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy==2.2.6
       - run: python experiments/002-retrieval/report.py
+      - name: Check native ranking comparisons
+        run: |
+          python experiments/native/analysis.py > "$RUNNER_TEMP/native.json"
+          python - "$RUNNER_TEMP/native.json" <<'PY'
+          import json, sys
+          import numpy as np
+          actual = json.load(open(sys.argv[1]))
+          reference = json.load(open('docs/native/analysis.json'))
+          assert actual['calls'] == reference['calls']
+          for section in ('native','policy'):
+              assert actual[section].keys() == reference[section].keys()
+              for method, values in reference[section].items():
+                  for key, expected in values.items():
+                      np.testing.assert_allclose(actual[section][method][key], expected, rtol=0, atol=1e-10)
+          PY

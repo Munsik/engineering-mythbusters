@@ -20,9 +20,7 @@ async function prepare() {
 }
 
 function best(items) {
-  return items
-    .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))
-    .slice(0, 50);
+  return items.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1)).slice(0, 50);
 }
 
 async function vectorSearch(query) {
@@ -58,13 +56,12 @@ async function vectorSearch(query) {
 function fuse(a, b) {
   const scores = new Map();
   for (const list of [a, b])
-    list.forEach(({ id }, i) =>
-      scores.set(id, (scores.get(id) || 0) + 1 / (61 + i)),
-    );
+    list.forEach(({ id }, i) => scores.set(id, (scores.get(id) || 0) + 1 / (61 + i)));
   return best(Array.from(scores, ([id, score]) => ({ id, score })));
 }
 
-let busy = false;
+let busy = false,
+  previous;
 self.onmessage = async ({ data }) => {
   if (busy) return;
   busy = true;
@@ -80,27 +77,38 @@ self.onmessage = async ({ data }) => {
     send(final ? 'complete' : 'partial', { lists, times, docs });
   };
   try {
-    if (!index) {
-      send('status', { text: 'Preparing 5,183 abstracts…' });
-      index = await build();
+    if (!data.rerank) {
+      previous = null;
+      if (!index) {
+        send('status', { text: 'Preparing 5,183 abstracts…' });
+        index = await build();
+      }
+      let t = performance.now();
+      const bm25 = retrieve(query, index).map((x) => ({ id: x.id, score: x.bm }));
+      const times = { bm25: performance.now() - t };
+      publish({ bm25 }, times);
+      if (!encoder) {
+        send('status', {
+          text: 'Loading the sentence encoder and vector index…',
+        });
+        await prepare();
+      }
+      t = performance.now();
+      const dense = await vectorSearch(query);
+      times.dense = performance.now() - t;
+      t = performance.now();
+      const hybrid = fuse(bm25, dense);
+      times.hybrid = performance.now() - t;
+      previous = { query, lists: { bm25, dense, hybrid }, times };
+      publish(previous.lists, times, true);
+      return;
     }
-    let t = performance.now();
-    const bm25 = retrieve(query, index).map((x) => ({ id: x.id, score: x.bm }));
-    const times = { bm25: performance.now() - t };
-    publish({ bm25 }, times);
-    if (!encoder) {
-      send('status', {
-        text: 'Loading the sentence encoder and vector index…',
-      });
-      await prepare();
-    }
-    t = performance.now();
-    const dense = await vectorSearch(query);
-    times.dense = performance.now() - t;
-    t = performance.now();
-    const hybrid = fuse(bm25, dense);
-    times.hybrid = performance.now() - t;
-    publish({ bm25, dense, hybrid }, times);
+    if (!previous || previous.query !== query) throw Error('No matching search');
+    const {
+      lists: { bm25, dense, hybrid },
+      times,
+    } = previous;
+    let t;
     if (!reranker) {
       send('status', { text: 'Loading the cross-encoder…' });
       reranker = await loadModel();

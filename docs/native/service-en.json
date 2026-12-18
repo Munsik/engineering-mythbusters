@@ -1,0 +1,140 @@
+[
+  [
+    "No suggestions appear as I type. Who can help?",
+    "If search suggestions are missing, check the autocomplete dictionary."
+  ],
+  [
+    "The same item appears twice in my results.",
+    "Check for duplicate index entries when products appear twice."
+  ],
+  [
+    "Everything I added to my cart yesterday is gone.",
+    "Check the session lifetime if items disappear from the cart."
+  ],
+  [
+    "I bought two items but my order history shows three.",
+    "Check the order ledger if the order and payment quantities differ."
+  ],
+  [
+    "PAY-401 stops me from paying.",
+    "PAY-401 indicates an expired payment token."
+  ],
+  [
+    "I got PAY-409 during checkout.",
+    "PAY-409 indicates that a duplicate payment request has already been processed."
+  ],
+  [
+    "I paid once but my card was charged twice.",
+    "Review duplicate authorizations for double charges."
+  ],
+  [
+    "My card was issued abroad and I can’t use it here.",
+    "Check the list of supported countries if a foreign card is declined."
+  ],
+  [
+    "My receipt hasn’t reached my inbox.",
+    "Check delivery logs for missing email receipts."
+  ],
+  [
+    "I can’t sign up because the verification text never arrived.",
+    "Check SMS sending limits for missing verification codes."
+  ],
+  [
+    "I forgot my password.",
+    "Send a reset link if the customer forgot their password."
+  ],
+  [
+    "After several failed attempts I’m locked out.",
+    "Request an unlock after too many failed sign-ins."
+  ],
+  [
+    "I got an alert about a device I don’t use.",
+    "Review active devices after a new sign-in alert."
+  ],
+  [
+    "I’d like to sign up again with my old ID.",
+    "Check the waiting period for reuse of an email address after account closure."
+  ],
+  [
+    "Can I download all the information you have about me?",
+    "Customers can request a copy of their personal data."
+  ],
+  [
+    "I already placed my order. Can you send it to a different house?",
+    "Check dispatch status before changing the shipping address."
+  ],
+  [
+    "It says delivered but there’s nothing at my door.",
+    "Request proof of delivery if a parcel marked as delivered is missing."
+  ],
+  [
+    "I entered the tracking number but can’t follow the shipment.",
+    "Check when the carrier received the parcel if tracking is unavailable."
+  ],
+  [
+    "I opened the box and the dishes were broken.",
+    "Attach photos when requesting an exchange for damaged items."
+  ],
+  [
+    "I ordered shoes but received a bag.",
+    "Report a delivery error if the item differs from the order."
+  ],
+  [
+    "No one came to collect my return.",
+    "Reschedule collection if the courier missed a return pickup."
+  ],
+  [
+    "My return is complete. Where is my money?",
+    "Check the payment schedule if an approved refund hasn’t arrived."
+  ],
+  [
+    "Can I still use a discount that expired yesterday?",
+    "Check whether the expiry date of a coupon can be extended."
+  ],
+  [
+    "My coupon shows CP-11.",
+    "CP-11 means the purchase falls below the minimum order value."
+  ],
+  [
+    "I didn’t earn points on my purchase.",
+    "Check purchase confirmation if points have not been credited."
+  ],
+  [
+    "My rewards balance is lower than yesterday.",
+    "Check expiry dates and recent activity for a sudden drop in points."
+  ],
+  [
+    "I’d like to stop monthly payments next month.",
+    "Turn off automatic renewal to cancel a subscription."
+  ],
+  [
+    "Can I pay for my subscription with a different card?",
+    "Update the card details to change a subscription payment method."
+  ],
+  [
+    "The app closes as soon as I open it.",
+    "Check OS and app versions if the app crashes on launch."
+  ],
+  [
+    "I can’t select a gallery image for my review.",
+    "Check photo library permissions if image attachments fail."
+  ],
+  [
+    "What does gift wrapping cost?"
+  ],
+  [
+    "Can I pay in bitcoin?"
+  ],
+  [
+    "Can I pick up my order on weekends?"
+  ],
+  [
+    "What coupons do new members get?"
+  ],
+  [
+    "How much do I need to spend for free shipping?"
+  ],
+  [
+    "Can my family share my subscription?"
+  ]
+]

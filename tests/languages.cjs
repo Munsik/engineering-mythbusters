@@ -116,6 +116,8 @@ const { pathToFileURL } = require('node:url');
       await p.waitForFunction(() => document.getElementById('phrase').value === 'Sleep and memory');
       if (prefix) {
         await p.selectOption('#samples', '800');
+        await p.click('#rerankNow');
+        await p.waitForSelector('#rerankNow', {state:'hidden',timeout:90000});
         await p.waitForSelector('#export', { timeout: 90000 });
         assert.match(await p.innerText('#progress'), /네 가지/);
         assert.match(await p.innerText('#grid'), /재정렬/);

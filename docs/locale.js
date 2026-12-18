@@ -12,10 +12,28 @@ window.labLocale = (() => {
   document.documentElement.lang = lang;
   const pick = (en, kr) => (ko ? kr : en);
   const messages = {
+    'Rerank top 30': '상위 30개 재정렬',
+    'Compare three searches, then try reranking.':
+      '세 가지 검색 결과를 비교하고 직접 재정렬해 보세요.',
+    'Optional. Rescore the first 30 hybrid results.':
+      '원할 때 하이브리드 검색 상위 30개를 다시 평가합니다.',
+    'The first search loads about 50 MB of assets. Reranking adds about 23 MB. Your query stays on this device.':
+      '처음 검색할 때 약 50MB, 재정렬할 때 약 23MB를 추가로 내려받습니다. 검색어는 이 기기에서 처리합니다.',
+    'Recorded on Elasticsearch 9.6.0 with Python inference':
+      'Elasticsearch 9.6.0과 Python으로 측정한 기록입니다.',
+    'Search runs in your browser. No Elasticsearch connection.':
+      '이 화면은 Elasticsearch에 연결하지 않고 브라우저에서 검색합니다.',
+    'Elasticsearch lab': 'Elasticsearch 실험실',
+    'Korean search and RAG': '한국어 검색과 RAG',
+    'Explore RRF settings': 'RRF 설정 비교',
+    'Compare the retrieval methods': '검색 방식 비교',
+    'Tune the fusion constant': '순위 상수 조정',
+    'Replay results': '실측 결과',
+    'Search locally': '직접 검색',
     'Reranking Lab · Engineering Mythbusters': '재정렬 실험 · Engineering Mythbusters',
     'Retrieval Lab · Engineering Mythbusters': '검색 방식 비교 · Engineering Mythbusters',
     'Does reranking more documents help? · Engineering Mythbusters':
-      '재정렬 후보를 늘리면 더 좋아질까? · Engineering Mythbusters',
+      '재정렬할 문서를 늘리면 검색 품질이 좋아질까요? · Engineering Mythbusters',
     Benchmark: '벤치마크',
     'Live Playground': '실시간 검색',
     '002 · Hybrid search ↗': '002 · 하이브리드 ↗',
@@ -31,7 +49,7 @@ window.labLocale = (() => {
     'EXPERIMENT 001': '실험 001',
     'EXPERIMENT 002': '실험 002',
     'LIVE PLAYGROUND': '실시간 검색',
-    'Does reranking more documents help?': '재정렬 후보를 늘리면 더 좋아질까?',
+    'Does reranking more documents help?': '재정렬할 문서를 늘리면 검색 품질이 좋아질까요?',
     'Compare 300 test queries across 5,183 abstracts. Each search starts with Elasticsearch BM25.':
       '논문 초록 5,183개를 대상으로 질문 300개를 비교합니다. Elasticsearch BM25가 찾은 문서의 순위가 어떻게 바뀌는지 살펴보세요.',
     'Try your own query': '직접 검색하기',
@@ -53,7 +71,7 @@ window.labLocale = (() => {
     'Reproduce the run ↗': '실험 재현 방법 ↗',
     'Search the abstracts yourself.': '논문 초록을 직접 검색해 보세요.',
     'Type an English question to compare keyword search with neural reranking on the same documents.':
-      '영어로 질문을 입력하면 같은 문서를 대상으로 키워드 검색과 신경망 재정렬 결과를 비교할 수 있습니다.',
+      '영어로 검색해 보세요. 키워드 검색 결과를 모델이 다시 평가하면 순위가 어떻게 달라지는지 볼 수 있습니다.',
     'Search abstracts in English': '영어로 논문 초록 검색',
     'Search abstracts': '논문 초록 검색',
     'How does sleep affect memory?': '예) Sleep and memory',
@@ -89,7 +107,7 @@ window.labLocale = (() => {
     'What did BM25 miss?': 'BM25가 놓친 문서를 찾을 수 있을까?',
     'For 36 of 300 queries, BM25 found no labeled paper in its first 50 results. Which searches brought one back?':
       '질문 300개 중 36개는 BM25 상위 50위 안에 관련 논문이 없었습니다. 다른 검색 방식으로 얼마나 찾을 수 있었을까요?',
-    'Recovery across the 36 misses': 'BM25가 놓친 질문 36개의 복구 결과',
+    'Recovery across the 36 misses': 'BM25가 놓친 질문 36개 중 몇 개를 다시 찾았을까요?',
     'Download CSV ↓': 'CSV 다운로드 ↓',
     'Top 10': '상위 10개',
     'Top 30': '상위 30개',
@@ -102,10 +120,10 @@ window.labLocale = (() => {
     'Metrics JSON ↓': '지표 JSON ↓',
     'Raw run · 1,200 timings ↓': '실측 1,200건 ↓',
     'Search method': '검색 방식',
-    Gained: '복구',
-    Lost: '손실',
+    Gained: '새로 찾음',
+    Lost: '놓침',
     'Gained and lost count queries relative to BM25 at rank 50. Recall measures the fraction of labeled papers found per query.':
-      '복구와 손실은 BM25 상위 50개 결과 대비 질문 수입니다. Recall은 질문별로 관련 논문 중 몇 퍼센트를 찾았는지 나타냅니다.',
+      'BM25와 상위 50개 결과를 비교해 새로 찾은 질문과 놓친 질문을 셌습니다. Recall은 질문별로 관련 논문 중 몇 퍼센트를 찾았는지 나타냅니다.',
     'One query, four rankings.': '한 번의 검색으로 네 가지 순위를 비교하세요.',
     'Search 5,183 abstracts in English or replay one of the 36 original misses on your device.':
       '영어로 논문 초록 5,183개를 검색하거나 BM25가 놓친 질문 36개 중 하나를 선택하세요. 한국어 번역을 선택해도 검색에는 영어 원문을 사용합니다.',
@@ -170,10 +188,10 @@ window.labLocale = (() => {
     Tied: '동일',
     Worse: '하락',
     All: '전체',
-    '36 misses': '누락 36개',
-    Recovered: '복구 성공',
-    'Still missing': '미복구',
-    'New losses': '신규 손실',
+    '36 misses': 'BM25가 놓친 36개',
+    Recovered: '다시 찾은 질문',
+    'Still missing': '여전히 놓친 질문',
+    'New losses': '새로 놓친 질문',
     'All 300': '전체 300개',
   };
   function text(s) {
