@@ -1,5 +1,7 @@
 # Engineering Mythbusters
 
+[Engineering Notes · Search design](https://munsik.github.io/engineering-notes/en/search/06-retrieval-layer/) · [검색 설계](https://munsik.github.io/engineering-notes/search/06-retrieval-layer/) · [All experiments](https://munsik.github.io/engineering-notes/en/experiments/) · [전체 실험](https://munsik.github.io/engineering-notes/experiments/)
+
 [English](https://munsik.github.io/engineering-mythbusters/?lang=en) · [한국어](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [Roadmap / 다음 실험](ROADMAP.md)
 
 **First visit?** [Try the guitar question](https://munsik.github.io/engineering-mythbusters/?lang=en) and follow **Search quality**. To inspect the stack, open **Environment** in any lab. Choose **Elasticsearch in practice** to compare Basic and Trial, or **Korean support & RAG** to follow one ticket from lookup to routing.

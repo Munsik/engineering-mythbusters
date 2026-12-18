@@ -93,6 +93,7 @@ window.mountGuide = () => {
   const rail = document.createElement('aside');
   rail.id = 'mapRail';
   rail.setAttribute('aria-label', t('Lab guide', '실험 길잡이'));
+  const notesRoot = 'https://munsik.github.io/engineering-notes/' + (ko ? '' : 'en/');
   const contents =
     `<a class="guideHome" href="${href('home')}" ${home ? 'aria-current="page"' : ''}>${icon('M3 10l9-7 9 7v10h-6v-7H9v7H3z', 17)}${pages.home[1]}</a>` +
     tracks
@@ -104,7 +105,7 @@ window.mountGuide = () => {
  <ol>${c.steps.map((id, j) => `<li><a data-lesson-link="${id}" href="${href(id)}" ${current === id ? 'aria-current="page"' : ''}><span>${j + 1}</span>${pages[id][1]}</a></li>`).join('')}</ol></details>`,
       )
       .join('') +
-    `<div class="railExtras"><button data-env>${icon('M3 4h18v12H3zM12 16v4m-4 0h8', 17)}${t('Lab environment', '실험 환경')}</button><a href="${repo}">${icon('M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18', 17)}GitHub</a></div>`;
+    `<div class="railExtras"><a data-notes-home href="${notesRoot}">${icon('M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', 17)}Engineering Notes</a><button data-env>${icon('M3 4h18v12H3zM12 16v4m-4 0h8', 17)}${t('Lab environment', '실험 환경')}</button><a href="${repo}">${icon('M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18', 17)}GitHub</a></div>`;
   rail.innerHTML = contents;
   const header = document.querySelector('body > header');
   const brand = header.querySelector('.brand');
@@ -711,6 +712,41 @@ window.mountGuide = () => {
     );
     end.before(check);
   }
+  // Keep external reading links outside .stepEnd so query IDs and view flags stay in this lab.
+  const reading = {
+    pilot: ['12-context-metrics', t('How ranking metrics work', '검색 순위와 점수 읽는 법')],
+    '001': [
+      '12-context-metrics',
+      t('When a high score hides missing evidence', '점수가 높아도 근거가 빠지는 이유'),
+    ],
+    '003': ['04-korean-analysis', t('Korean text analysis with Nori', 'Nori로 한국어 분석하기')],
+    '005': [
+      '08-model-dependency',
+      t('Changing an embedding model', '임베딩 모델을 바꿀 때 확인할 것'),
+    ],
+    '006': ['02-query-dsl', t('Filters in Query DSL', 'Query DSL 필터 사용법')],
+    '007': [
+      '08-model-dependency',
+      t('Changing an embedding model', '임베딩 모델을 바꿀 때 확인할 것'),
+    ],
+    '008': [
+      '07-context-assembly',
+      t('What actually reaches the model?', '모델이 실제로 읽는 근거'),
+    ],
+    '009': ['10-rag-evaluation', t('Evaluating RAG answers', 'RAG 답변 평가하기')],
+    '010': ['12-context-metrics', t('Choosing a ranking metric', '검색 평가 지표 고르기')],
+    budget: ['07-context-assembly', t('What to pass to the model', '모델에 전달할 근거 고르기')],
+  };
+  const [slug, text] = reading[current] || [
+    '06-retrieval-layer',
+    t('Designing retrieval for RAG', 'RAG 검색 계층 설계하기'),
+  ];
+  const related = document.createElement('nav');
+  related.className = 'notesLinks';
+  related.setAttribute('aria-label', t('Further reading', '더 알아보기'));
+  related.innerHTML = `<a data-notes-article href="${notesRoot}search/${slug}/">Engineering Notes · ${text}</a>
+    <a href="${notesRoot}workshops/#search-lab">${t('Build a search demo', '검색 데모 직접 구현하기')} →</a>`;
+  end.after(related);
   // Only share an ID where it refers to the same question in both datasets.
   if (!live && (korean || (track === tracks[0] && current !== 'pilot'))) {
     let selected;
