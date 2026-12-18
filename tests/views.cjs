@@ -73,6 +73,12 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
       assert.equal(await p.inputValue('#query'), '800');
       assert.match(await p.innerText('#page'), /800/);
       await check('search');
+      const notes = 'https://munsik.github.io/engineering-notes/' + (lang === 'ko' ? '' : 'en/');
+      assert.equal(await p.getAttribute('#mapRail [data-notes-home]', 'href'), notes);
+      assert.equal(
+        await p.getAttribute('[data-notes-article]', 'href'),
+        notes + 'search/06-retrieval-layer/',
+      );
       await click('.extraStudy:has(#matrix)>summary');
       assert.equal(await p.locator('#matrix button').count(), 36);
       assert.equal(await p.locator('#matrix button[tabindex="0"]').count(), 1);

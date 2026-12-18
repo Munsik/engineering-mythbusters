@@ -1292,3 +1292,27 @@ body[data-layout='play'] #trace .rankShort {
 .pager #page {
   white-space: nowrap;
 }
+
+#guideContent .notesLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 1rem 0;
+}
+#guideContent .notesLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .9rem;
+  color: var(--blue);
+  line-height: 1.55;
+  text-underline-offset: .2rem;
+}
+#guideContent .notesLinks a:hover {
+  text-decoration: underline;
+}
+body.presenting #guideContent .notesLinks {
+  display: none;
+}
