@@ -1,0 +1,9 @@
+# Experiment 001B · SciFact retrieval
+
+Frozen before scoring. Primary question: does extending the reranking window from 30 to 50 improve mean nDCG@10 on the BEIR SciFact test split? Also show BM25 and top 10. Use all 300 test IDs with their published 339 positive pairs, including first-stage misses. No tuning on test. No airline data or hand labels. Each ID gets one vote.
+
+- Index all 5,183 titles and abstracts as a single standard-analyzed BM25 field in Elasticsearch 9.6.0. One shard, no replicas. Retrieve up to 50 hits via match with OR, break equal BM25 scores by ascending string ID. Do not pad or inject known answers. Check the ordered pool across all four requests.
+- Rerank the first min(window, hits) pairs with cross-encoder/ms-marco-MiniLM-L6-v2, the pilot's pinned FP32 model and tokenizer, 256 tokens per pair including special tokens, longest-first truncation and stable ties. Keep the initial tail. No score blending.
+- Report nDCG@10 (binary gains, ideal list over all positives), reciprocal rank at 10, recall at 10 and candidate recall at 50. Count unjudged passages as zero for scoring. Recompute with trec_eval bindings. Bootstrap paired per-query differences of means with 10,000 draws, seed 317, percentile 95% intervals. Other contrasts are descriptive. Claims can share evidence. These intervals assume exchangeable query IDs, not independent replications across datasets.
+- Five train queries for warm-up. Shuffle 300 × 4 requests with seed 317. One timed observation per test ID per setting. Measure sequential client time from HTTP retrieval through tokenization, CPU inference and sorting. Exclude downloads, warm-up, indexing and evaluation. Report nearest-rank p50 and p95 across the 300 requests per setting. No concurrency or SLA claims.
+- The browser runs a separate local approximation. Never merge its latency, model scores or arbitrary user queries with these test labels.
