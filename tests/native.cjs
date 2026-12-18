@@ -35,12 +35,14 @@ const assert = require('node:assert/strict');
           await p.screenshot({ path: process.env.QA_DIR + '/' + lab + '.png' });
       }
       await p.goto(base + 'retrieval/?lang=' + lang + '&rrf=5&top=5#fusion');
+      await p.click('#fusion .breakdown summary');
       await p.waitForSelector('#fusion .tuned');
       assert.match(await p.innerText('#fusion .tuned'), /239/);
       await p.selectOption('#constant', '1');
       await p.selectOption('#fusionDepth', '10');
       assert.match(await p.innerText('#fusion .tuned'), /258/);
       await p.reload();
+      await p.click('#fusion .breakdown summary');
       await p.waitForSelector('#fusion .tuned');
       assert.equal(await p.inputValue('#constant'), '1');
       const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#fusionCsv')]);

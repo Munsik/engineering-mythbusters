@@ -10,6 +10,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
+      - run: node --check docs/guide.js && node --check tests/guide.cjs
       - run: node --check docs/app.js
       - run: node --check docs/locale.js && node --check docs/airline-ko.js && node --check docs/claims-ko.js
       - run: node tests/budget.mjs

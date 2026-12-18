@@ -281,6 +281,7 @@ window.labLocale = (() => {
       group.append(b);
     }
     (document.querySelector('.actions') || document.querySelector('header nav')).prepend(group);
+    window.mountGuide?.();
   }
   return { ko, lang, init, pick, text, localized, params };
 })();

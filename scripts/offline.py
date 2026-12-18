@@ -17,6 +17,8 @@ def uri(name, mime):
 
 def build():
     html = read('pilot.html')
+    html = html.replace('<link rel="stylesheet" href="guide.css" />', '')
+    html = html.replace('<script src="guide.js"></script>', '')
     for js in ('locale.js', 'airline-ko.js'):
         html = html.replace(f'<script src="{js}"></script>', '<script>' + read(js) + '</script>')
     html = html.replace('<link rel="stylesheet" href="locale.css" />',

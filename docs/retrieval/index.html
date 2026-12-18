@@ -30,18 +30,16 @@
     <link rel="stylesheet" href="../locale.css" />
     <script src="../locale.js"></script>
     <script src="../claims-ko.js"></script>
+    <link rel="stylesheet" href="../guide.css" />
+    <script src="../guide.js"></script>
   </head>
-  <body>
+  <body data-page="002" data-root="../">
     <header>
       <div class="wrap nav">
         <a href="../" class="brand"
           ><img src="../assets/mark.svg" width="34" height="34" alt="" />Engineering Mythbusters</a
         >
-        <nav>
-          <a href="./" class="benchlink">Replay results</a
-          ><a class="livelink" href="?mode=live"><span class="signal"></span>Search locally</a
-          ><a href="../">001 · Reranking ↗</a>
-        </nav>
+
         <div class="actions">
           <button id="method">Method</button>
           <button id="share" class="primary">
@@ -68,25 +66,17 @@
         <a href="recovery.csv">Download recovery CSV</a></noscript
       >
       <div id="benchmark">
-        <div class="labstrip">
-          <span>Elasticsearch 9.6.0 searched. Python combined the rankings and ran the models.</span
-          ><a href="../hybrid/">011 · Basic vs Trial</a><a href="../native/">Elasticsearch lab</a
-          ><a href="../native/?lab=003">Korean search and RAG</a
-          ><a href="#fusion">Explore RRF settings</a>
-        </div>
         <div class="intro">
           <div>
-            <div class="eyebrow">EXPERIMENT 002 <i>/</i> BEIR · SCIFACT</div>
             <h1>What did BM25 miss?</h1>
             <p>
               For 36 of 300 queries, BM25 found no labeled paper in its first 50 results. Which
               searches brought one back?
             </p>
           </div>
-          <a class="outline" href="?mode=live">Try your own query <b>↗</b></a>
         </div>
         <div id="measured" hidden>
-          <section class="panel box">
+          <section class="panel box" data-recovery>
             <div class="heading">
               <h2>Recovery across the 36 misses</h2>
               <a href="recovery.csv" download class="textlink">Download CSV ↓</a>
@@ -98,9 +88,9 @@
             <div id="matrix"></div>
             <div id="readout" aria-live="polite"></div>
           </section>
-          <section class="panel box">
+          <details class="panel box readMore" data-recovery id="fullMetrics">
+            <summary>All 300 queries</summary>
             <div class="heading">
-              <h2>All 300 queries</h2>
               <div class="downloads">
                 <a href="metrics.json" download class="textlink">Metrics JSON ↓</a>
                 <a href="run.json" download class="textlink">Raw run · 1,200 timings ↓</a>
@@ -129,21 +119,14 @@
               fraction of labeled papers found per query.
             </p>
             <div id="finding"></div>
-            <a href="#scenario" class="textlink scenarioLink">Test a RAG time budget ↓</a>
-          </section>
-          <section class="panel box" id="fusion"></section>
-          <section class="panel box" id="scenario"></section>
+          </details>
+          <section class="panel box" id="fusion" hidden></section>
+          <section class="panel box" id="scenario" hidden></section>
         </div>
       </div>
       <div id="live">
-        <div class="labstrip">
-          <span>Search runs in your browser. No Elasticsearch connection.</span
-          ><a href="../hybrid/">011 · Basic vs Trial</a><a href="../native/">Elasticsearch lab</a
-          ><a href="../native/?lab=003">Korean search and RAG</a>
-        </div>
         <div class="intro">
           <div>
-            <div class="eyebrow">LIVE PLAYGROUND <i>/</i> EXPERIMENT 002</div>
             <h1>Compare three searches, then try reranking.</h1>
             <p>
               Search 5,183 abstracts in English or replay one of the 36 original misses on your

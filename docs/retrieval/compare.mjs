@@ -255,6 +255,29 @@ $('more').onclick = () => {
 };
 
 async function benchmark() {
+  const view = document.body.dataset.lesson;
+  const budget = view === 'budget',
+    tuning = view === '004';
+  for (const el of document.querySelectorAll('[data-recovery]')) el.hidden = budget || tuning;
+  if (tuning) {
+    // 004 only uses ranks and labels. Do not load the abstract corpus or the other labs.
+    const rows = (await read('run.json')).results;
+    const sync = mountFusion(rows, topics, names, choose);
+    function choose(q) {
+      const u = new URL(location.href);
+      u.search = new URLSearchParams({ view: 'fusion', id: q });
+      sync(u.searchParams, q);
+      window.linkRankingExample(q);
+      history.replaceState(null, '', '?' + langParams(u.searchParams));
+    }
+    choose(Object.hasOwn(topics, input.get('id')) ? input.get('id') : '800');
+    $('fusion').hidden = false;
+    $('measured').hidden = false;
+    $('limitations').hidden = true;
+    return;
+  }
+  $('scenario').hidden = !budget;
+
   [rows, docs] = await Promise.all([
     read('run.json').then((run) => run.results),
     read('../scifact/corpus.json'),
@@ -307,51 +330,50 @@ async function benchmark() {
     ? `<b>하이브리드와 BM25 비교</b> · 평균 nDCG@10 ${signed(c.mean)} · 95% 신뢰구간 [${signed(c.ci[0])}, ${signed(c.ci[1])}] · 상위 50개에서 근거를 찾은 질문이 ${stats.hybrid.hits50 - stats.bm25.hits50}개 늘었습니다.`
     : `<b>Hybrid vs. BM25</b> · ${signed(c.mean)} mean nDCG@10 · 95% paired interval [${signed(c.ci[0])}, ${signed(c.ci[1])}] · ${stats.hybrid.hits50 - stats.bm25.hits50} more queries with evidence in the top 50.`;
   const cells = [...$('matrix').querySelectorAll('.cell')];
-  const syncBudget = mountBudget(rows, topics, names, (method, late) => {
-    const list = [...late].sort((a, b) => rows[b].ms[method] - rows[a].ms[method]);
-    modal(
-      '<h2 id="dialogTitle">' +
-        names[method] +
-        ' · ' +
-        pick('Over budget', '시간 초과') +
-        ' (' +
-        list.length +
-        ')</h2>' +
-        list
-          .map(
-            (q) =>
-              '<button class="labeldoc" data-open="' +
-              q +
-              '"><strong>#' +
-              q +
-              ' · ' +
-              rows[q].ms[method].toFixed(2) +
-              ' ms</strong><br>' +
-              esc(window.claimTitle(q, title(q))) +
-              '</button>',
-          )
-          .join(''),
-    );
-    $('body')
-      .querySelectorAll('[data-open]')
-      .forEach(
-        (b) =>
-          (b.onclick = () => {
-            $('modal').close();
-            group = 'All 300';
-            choose(b.dataset.open);
-            $('explorer').scrollIntoView({ block: 'start' });
-          }),
+  const syncBudget =
+    budget &&
+    mountBudget(rows, topics, names, (method, late) => {
+      const list = [...late].sort((a, b) => rows[b].ms[method] - rows[a].ms[method]);
+      modal(
+        '<h2 id="dialogTitle">' +
+          names[method] +
+          ' · ' +
+          pick('Over budget', '시간 초과') +
+          ' (' +
+          list.length +
+          ')</h2>' +
+          list
+            .map(
+              (q) =>
+                '<button class="labeldoc" data-open="' +
+                q +
+                '"><strong>#' +
+                q +
+                ' · ' +
+                rows[q].ms[method].toFixed(2) +
+                ' ms</strong><br>' +
+                esc(window.claimTitle(q, title(q))) +
+                '</button>',
+            )
+            .join(''),
       );
-  });
-  const fusion = mountFusion(rows, topics, names, (q) => {
-    group = misses.includes(q) ? '36 misses' : 'All 300';
-    choose(q);
-    $('explorer').scrollIntoView({ block: 'start' });
-  });
+      $('body')
+        .querySelectorAll('[data-open]')
+        .forEach(
+          (b) =>
+            (b.onclick = () => {
+              $('modal').close();
+              group = 'All 300';
+              $('explorer').hidden = false;
+              choose(b.dataset.open);
+              $('explorer').scrollIntoView({ block: 'start' });
+            }),
+        );
+    });
   function show(q) {
     const list = groups[group];
     id = q;
+    window.linkRankingExample?.(q);
     phrase = title(q);
     lists = rows[q];
     $('page').textContent = list.indexOf(q) + 1 + ' / ' + list.length;
@@ -363,10 +385,11 @@ async function benchmark() {
     render();
     const url = new URL(location.href);
     url.search = new URLSearchParams({ id: q, group, rows: more ? 10 : 5 });
-    if (['#scenario', '#fusion'].includes(url.hash) && $('measured').dataset.ready)
-      url.hash = 'explorer';
-    syncBudget(url.searchParams);
-    fusion(url.searchParams, q);
+    if (budget) {
+      url.searchParams.set('view', 'scenario');
+      syncBudget(url.searchParams);
+      if ($('measured').dataset.ready) url.hash = 'explorer';
+    }
     langParams(url.searchParams);
     history.replaceState(null, '', url);
   }
@@ -429,8 +452,10 @@ async function benchmark() {
       '). The interval includes zero. We cannot conclude that reranking helped.',
       ')입니다. 구간에 0이 포함돼 개선됐다고 단정할 수 없습니다.',
     );
-  if (location.hash === '#fusion') $('fusion').scrollIntoView({ block: 'start' });
-  if (location.hash === '#scenario') $('scenario').scrollIntoView({ block: 'start' });
+  if (budget) {
+    $('explorer').hidden = location.hash !== '#explorer';
+    $('limitations').hidden = true;
+  }
   if (location.hash === '#explorer') $('explorer').scrollIntoView({ block: 'start' });
   $('limitations').innerHTML = ko
     ? '복구 필터는 하이브리드 상위 50개 기준입니다. 시간은 Apple M4 Pro에서 각 방식을 한 번씩 실행한 전체 시간입니다. 전체 품질은 300개 질문으로 비교하세요. <a href="summary.json" download>질문별 지표 ↓</a> · <a href="rankings.json" download>Linux 재검증 기록 ↓</a>'

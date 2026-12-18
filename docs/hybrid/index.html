@@ -13,17 +13,16 @@
     <script src="../locale.js"></script>
     <script src="../claims-ko.js"></script>
     <script type="module" src="lab.mjs"></script>
+    <link rel="stylesheet" href="../guide.css" />
+    <script src="../guide.js"></script>
   </head>
-  <body>
+  <body data-page="011" data-root="../">
     <header>
       <div class="wrap nav">
         <a href="../" class="brand"
           ><img alt="" width="34" height="34" src="../assets/mark.svg" />Engineering Mythbusters</a
         >
-        <nav>
-          <a href="../">001</a><a href="../retrieval/">002</a
-          ><a href="../native/">Elasticsearch lab</a>
-        </nav>
+
         <div class="actions"><button class="primary" id="share">Share</button></div>
       </div>
     </header>
@@ -31,7 +30,6 @@
       <noscript><a href="metrics.csv">Download CSV · 측정 결과</a></noscript>
       <div class="intro">
         <div>
-          <div class="eyebrow">011 &nbsp; / &nbsp; ELASTICSEARCH 9.6.0 &nbsp; / &nbsp; SCIFACT</div>
           <h1 id="title">Hybrid search on Basic</h1>
           <p id="lead" role="status">Loading results…</p>
         </div>
@@ -45,8 +43,8 @@
           <div id="cards"></div>
           <div class="footnote" id="finding"></div>
         </section>
-        <section class="panel">
-          <h2 id="bench"></h2>
+        <details class="panel readMore" id="allMethods">
+          <summary id="bench"></summary>
           <div class="controls">
             <div class="options" id="scope"></div>
             <div class="options" id="workers"></div>
@@ -60,7 +58,7 @@
             <div id="stats" class="scroll" tabindex="0"></div>
             <p id="statsNote"></p>
           </details>
-        </section>
+        </details>
         <section class="panel" id="detail">
           <div class="heading">
             <h2 id="explore"></h2>

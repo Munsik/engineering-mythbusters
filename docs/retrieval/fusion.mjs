@@ -52,12 +52,12 @@ export function mountFusion(rows, topics, names, choose) {
   let c = constants.includes(+opts.get('rrf')) ? +opts.get('rrf') : 5;
   const select = (name, values, v) =>
     `<select id="${name}">${values.map((n) => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  root.innerHTML = `<div class="heading"><h2>${t('004 / Can a different RRF setting beat reranking?', '004 / 순위 결합 방식을 바꾸면 재정렬보다 나을까요?')}</h2><button class="textlink" id="fusionCsv">${t('Download CSV', 'CSV 다운로드')}</button></div>
- <p>${t('Use the same two lists of 50 papers. A smaller constant gives more weight to a high rank in either list.', '두 검색이 찾은 논문 50편씩을 다시 합쳐 보세요. 상수를 낮추면 한쪽에서 높은 순위를 받은 논문에 더 큰 가중치가 붙습니다.')}</p>
+  root.innerHTML = `<div class="heading"><h2>${t('Compare two RRF settings', '순위 상수에 따른 검색 결과 비교')}</h2><button class="textlink" id="fusionCsv">${t('Download CSV', 'CSV 다운로드')}</button></div>
+ <p>${t('Keep the original setting of 60 as a baseline. Change the other setting to see how many questions have a relevant paper near the top.', '기존 상수는 60입니다. 비교할 값을 바꾸며 관련 논문이 상위에 나온 질문 수를 확인하세요.')}</p>
  <div class="tune"><label>${t('Top results to check', '확인할 상위 문서 수')} ${select('fusionDepth', depths, k)}</label>
- <label>RRF rank_constant ${select('constant', constants, c)}</label><button class="textlink" id="resetFusion">${t('Restore 60', '기존 상수 60 적용')}</button></div>
- <div id="comparison" aria-live="polite"></div><div id="caseRanks"></div>
- <p class="hint">${t('Exploratory replay. Only the blue row changes the fusion constant. Reranking always uses the original 60. No new latency was measured. This test set was already used to explore these settings.', '파란색 행만 순위 상수를 바꿔 계산합니다. 재정렬은 기존 상수 60을 적용한 기록입니다. 같은 평가 데이터로 설정을 살펴본 결과이므로 별도 검증이 필요합니다. 시간은 새로 측정하지 않았습니다.')}</p>`;
+ <label>${t('RRF constant', '순위 상수')} ${select('constant', constants, c)}</label><button class="textlink" id="resetFusion">${t('Restore 60', '기존 상수 60 적용')}</button></div>
+ <div id="fusionOutcome" role="status"></div><details class="breakdown"><summary>${t('Full comparison and metrics', '검색 방식별 상세 지표')}</summary><div id="comparison"></div></details><div id="caseRanks"></div>
+ <p class="hint">${t('Exploratory replay. Only the selected RRF setting changes. Reranking always uses the original 60. No new latency was measured. This test set was already used to explore these settings.', '비교할 RRF 설정만 다시 계산합니다. 재정렬은 기존 상수 60을 적용한 기록입니다. 같은 평가 데이터로 설정을 살펴본 결과이므로 별도 검증이 필요합니다. 시간은 새로 측정하지 않았습니다.')}</p>`;
   let data;
   const params = (p) => {
     p.set('rrf', c);
@@ -72,6 +72,31 @@ export function mountFusion(rows, topics, names, choose) {
       rerank: names.rerank + ' (60)',
     };
     const { stats, misses } = data;
+    const before = stats.hybrid.hits,
+      after = stats.tuned.hits;
+    const label = t(
+      'Questions with evidence in the first ' + k + ' results',
+      '상위 ' + k + '개 안에 관련 논문이 나온 질문 수',
+    );
+    root.querySelector('#fusionOutcome').innerHTML =
+      '<p>' +
+      label +
+      '</p>' +
+      [
+        [60, before],
+        [c, after],
+      ]
+        .map(
+          ([constant, hits], i) =>
+            `<div class="fusionBar"><span>${i ? t('Selected', '비교') : t('Original', '기존')} · ${constant}</span><i><b style="width:${hits / 3}%"></b></i><strong>${hits} / 300</strong></div>`,
+        )
+        .join('') +
+      '<p>' +
+      t('Change in hits', '적중 질문 수 변화') +
+      ' <b>' +
+      (after > before ? '+' : '') +
+      (after - before) +
+      '</b></p>';
     root.querySelector('#comparison').innerHTML =
       `<div class="scroll"><table><thead><tr><th>${t('Method', '검색 방식')}</th><th>${t('Hits', '적중')} @${k} / 300</th><th>${t('Recovered', '누락 중 복구')} @${k} / ${misses}</th><th>${t('Lost vs BM25', 'BM25 대비 놓친 질문')} @${k}</th><th>nDCG@10</th></tr></thead><tbody>${Object.entries(
         stats,
@@ -91,13 +116,28 @@ export function mountFusion(rows, topics, names, choose) {
         const v = data.byId[id];
         return !!(v.tuned && v.tuned <= k) !== !!(v.hybrid && v.hybrid <= k);
       });
+    const title = window.claimTitle(q, topics[q].text);
     root.querySelector('#caseRanks').innerHTML =
-      `<b>#${q}</b> BM25 ${r.bm25 || '–'} / Dense ${r.dense || '–'} / RRF (60) ${r.hybrid || '–'} / <strong>RRF (${c}) ${r.tuned || '–'}</strong>
-  <p>${t('Queries that gained or lost a hit', '상수 변경으로 적중 여부가 달라진 질문')} (${candidates.length}) ${candidates.map((id) => `<button class="textlink" data-case="${id}">#${id}</button>`).join(' ')}</p>`;
+      `<h3>${t('Inspect a query', '질문별 순위 확인')}</h3><p class="focusQuery"></p>
+      <div class="rankSummary">${[
+        ['BM25', r.bm25],
+        [t('Vector', '벡터'), r.dense],
+        ['RRF (60)', r.hybrid],
+        ['RRF (' + c + ')', r.tuned],
+      ]
+        .map(
+          ([name, pos]) =>
+            `<span>${name} <b>${pos ? t('#' + pos, pos + '위') : t('Outside top 50', '50위 밖')}</b></span>`,
+        )
+        .join('')}</div>
+      <p>${t('Questions that gained or lost a hit', '상수에 따라 적중 여부가 달라진 질문')} (${candidates.length})</p>
+      <div class="caseLinks">${candidates.map((id) => `<button data-case="${id}" aria-pressed="${q === id}">#${id}</button>`).join(' ')}</div>
+      <a class="textlink" href="${window.labLocale.localized('./?id=' + q + '#explorer')}">${t('View the original rankings in 002', '002에서 원래 검색 순위 보기')} →</a>`;
+    root.querySelector('.focusQuery').textContent = '#' + q + ' · ' + title;
     for (const b of root.querySelectorAll('[data-case]'))
       b.onclick = () => {
         choose(b.dataset.case);
-        root.scrollIntoView({ block: 'start' });
+        root.querySelector('[data-case="' + b.dataset.case + '"]')?.focus({ preventScroll: true });
       };
   }
   function update() {
@@ -107,7 +147,7 @@ export function mountFusion(rows, topics, names, choose) {
     show(active);
     const url = new URL(location.href);
     params(url.searchParams);
-    url.hash = 'fusion';
+    url.searchParams.set('view', 'fusion');
     history.replaceState(null, '', url);
   }
   root.querySelector('#fusionCsv').onclick = () => {

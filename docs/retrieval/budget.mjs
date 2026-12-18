@@ -32,7 +32,7 @@ export function mountBudget(rows, topics, names, inspect) {
   let k = depths.includes(+params.get('k')) ? +params.get('k') : 5;
   let ms = Number(params.get('ms') || 20);
   if (!Number.isInteger(ms) || ms < 1 || ms > 1000) ms = 20;
-  el.innerHTML = `<div class="heading"><h2>${t('How often does search meet the deadline?', '제한 시간 안에 근거를 찾을 수 있을까?')}</h2>
+  el.innerHTML = `<div class="heading"><h2>${t('Choose a deadline and a result count', '목표 시간과 문서 수 설정')}</h2>
  <button id="auditCSV" class="textlink">${t('Export 300 queries ↓', '질문 300개 CSV ↓')}</button></div>
  <p>${t('Set how many papers your RAG system passes to the model and how much time retrieval can take.', 'RAG가 모델에 전달할 논문 수와 검색에 쓸 수 있는 시간을 정하세요.')}</p>
  <div class="controls">
@@ -48,7 +48,7 @@ export function mountBudget(rows, topics, names, inspect) {
   target.value = ms;
   function sync() {
     const url = new URL(location.href);
-    url.hash = 'scenario';
+    url.searchParams.set('view', 'scenario');
     url.searchParams.set('ms', ms);
     url.searchParams.set('k', k);
     history.replaceState(null, '', url);

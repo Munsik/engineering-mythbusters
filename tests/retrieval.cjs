@@ -34,6 +34,7 @@ const assert = require('node:assert/strict');
     assert.equal(await p.inputValue('#query'), '800');
     assert.equal(await p.locator('#grid .col').count(), 4);
     console.log(await p.innerText('#table'));
+    await p.click('#fullMetrics summary');
     const [traceFile] = await Promise.all([
       p.waitForEvent('download'),
       p.click('a[href="run.json"]'),
@@ -43,7 +44,9 @@ const assert = require('node:assert/strict');
     const checkTimes = async (q) => {
       const cards = await p.locator('#grid .rank').allInnerTexts();
       ['bm25', 'dense', 'hybrid', 'rerank'].forEach((method, i) => {
-        assert.ok(cards[i].includes('End to end · ' + trace.results[q].ms[method].toFixed(2) + ' ms'));
+        assert.ok(
+          cards[i].includes('End to end · ' + trace.results[q].ms[method].toFixed(2) + ' ms'),
+        );
       });
     };
     await checkTimes('800');
@@ -78,31 +81,23 @@ const assert = require('node:assert/strict');
     await p.click('#go');
     await p.waitForSelector('#rerankNow');
     await p.click('#rerankNow');
-    await p.waitForSelector('#rerankNow', {state:'hidden'});
+    await p.waitForSelector('#rerankNow', { state: 'hidden' });
     await p.waitForSelector('#export');
     await p.click('#labels');
     assert.doesNotMatch(await p.innerText('#grid'), /End to end/);
     console.log('Live ranks', await p.innerText('#body'));
     await p.keyboard.press('Escape');
     await fits();
-    await p.fill(
-      '#phrase',
-      'Sleep and learning retention in university students',
-    );
+    await p.fill('#phrase', 'Sleep and learning retention in university students');
     await p.click('#go');
     await p.waitForSelector('#rerankNow');
     await p.click('#rerankNow');
-    await p.waitForSelector('#rerankNow', {state:'hidden'});
+    await p.waitForSelector('#rerankNow', { state: 'hidden' });
     await p.waitForSelector('#export');
     assert.match(await p.innerText('#topicStats'), /No judgments/);
     assert.equal(await p.locator('#grid .col').count(), 4);
-    const [file] = await Promise.all([
-      p.waitForEvent('download'),
-      p.click('#export'),
-    ]);
-    const result = JSON.parse(
-      require('node:fs').readFileSync(await file.path(), 'utf8'),
-    );
+    const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export')]);
+    const result = JSON.parse(require('node:fs').readFileSync(await file.path(), 'utf8'));
     assert.equal(result.labels, null);
     assert.equal(result.rankings.dense.length, 50);
     assert.deepEqual(

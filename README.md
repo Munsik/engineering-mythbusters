@@ -2,10 +2,17 @@
 
 [English](https://munsik.github.io/engineering-mythbusters/?lang=en) · [한국어](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [Roadmap / 다음 실험](ROADMAP.md)
 
+**First visit?** [Try the guitar question](https://munsik.github.io/engineering-mythbusters/?lang=en) and follow **Search quality**. To inspect the stack, open **Environment** in any lab. Choose **Elasticsearch setup** to compare Basic and Trial, or **Korean support & RAG** to follow one ticket from lookup to routing.
+
+**처음이라면** [첫 화면](https://munsik.github.io/engineering-mythbusters/?lang=ko)에서 기타 반입 안내가 10위에서 1위로 올라오는 과정을 확인하세요. **검색 품질 개선**에서는 같은 방법이 다른 질문에서도 통하는지 살펴봅니다. **Elasticsearch 구성**에서는 라이선스와 벡터 설정을, **한국어 상담과 RAG**에서는 안내문 검색부터 문의 분류까지 실습합니다. 각 단계의 **실험 환경**에서 데이터와 실행 위치, 재현 방법을 확인할 수 있습니다.
+
+<details>
+<summary>All experiments by ID · 실험 번호로 찾기</summary>
+
 | Demo | English | 한국어 |
 | --- | --- | --- |
 | Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=30) | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=30) |
-| 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/?mode=live&lang=en) | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/?mode=live&lang=ko) |
+| 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=en) | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=ko) |
 | 002 · Retrieval | [Time budget](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=en&ms=10&k=5#scenario) · [Live](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=en) | [시간 내 근거 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&ms=10&k=5#scenario) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=ko) |
 | Elasticsearch lab | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lang=en) | [Elasticsearch 실험실](https://munsik.github.io/engineering-mythbusters/native/?lang=ko) |
 | 003 · Korean search | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=003&lang=en) | [한국어 고객 문의](https://munsik.github.io/engineering-mythbusters/native/?lab=003&lang=ko) |
@@ -17,6 +24,8 @@
 | 009 · Retry on abstention | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=en) | [답변 보류 후 재검색](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=ko) |
 | 010 · Selective reranking | [Explore](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=en) | [조건부 재정렬](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=ko) |
 | 011 · Hybrid on Basic | [Basic vs Trial](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=en) | [Basic과 Trial 비교](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=ko) |
+
+</details>
 
 The language switch preserves benchmark settings. Both live interfaces accept English queries. Switching languages carries the input in the URL fragment and requires running the search again. The airline pilot includes Korean translations of all 15 questions and 80 articles. All 300 SciFact claims include Korean reading aids. The claims can be false. Scientific papers, labels, model inputs and recorded ranks retain the English benchmark.
 
@@ -60,9 +69,9 @@ Try [query 800](https://munsik.github.io/engineering-mythbusters/retrieval/?id=8
 
 **Does reranking more documents help?** Inspect the public benchmark, then type your own question and see how the rankings change.
 
-[Benchmark](https://munsik.github.io/engineering-mythbusters/) · [Live Playground](https://munsik.github.io/engineering-mythbusters/?mode=live) · [Protocol and reproduction](experiments/001-reranking/scifact/) · [Airline pilot](https://munsik.github.io/engineering-mythbusters/pilot.html)
+[Benchmark](https://munsik.github.io/engineering-mythbusters/reranking.html) · [Live Playground](https://munsik.github.io/engineering-mythbusters/?mode=live) · [Protocol and reproduction](experiments/001-reranking/scifact/) · [Airline pilot](https://munsik.github.io/engineering-mythbusters/pilot.html)
 
-[![SciFact comparison with query-level results and 95% paired intervals](docs/assets/scifact.png)](https://munsik.github.io/engineering-mythbusters/)
+[![SciFact comparison with query-level results and 95% paired intervals](docs/assets/scifact.png)](https://munsik.github.io/engineering-mythbusters/reranking.html)
 
 ## Experiment 001B · BEIR SciFact
 
@@ -132,10 +141,10 @@ From the repository root, with Python 3 installed, run
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Visit [reranking](http://127.0.0.1:8000/) or [retrieval](http://127.0.0.1:8000/retrieval/). Opening the HTML directly from disk can block the data request. All fonts, logic and data are bundled. Once cloned, the demo works without internet access.
+Visit [the guide](http://127.0.0.1:8000/), [reranking](http://127.0.0.1:8000/reranking.html) or [retrieval](http://127.0.0.1:8000/retrieval/). Opening the HTML directly from disk can block the data request. All fonts, logic and data are bundled. Once cloned, the demo works without internet access.
 
 ## Verification
 
-Run `node tests/fusion.mjs` to verify the original fusion order and translation coverage. With Chrome, Playwright and the local server, run `node tests/native.cjs` for the new experiments. Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
+With Chrome and Playwright, run `node tests/guide.cjs http://127.0.0.1:8000/` to check the guided flow and old shared links. Run `node tests/fusion.mjs` to verify the original fusion order and translation coverage. With Chrome, Playwright and the local server, run `node tests/native.cjs` for the new experiments. Check the 36 search scenarios with `node tests/budget.mjs`. With the local server running, use `node tests/languages.cjs http://127.0.0.1:8000/` for the language switch, overrun inspection, CSV and both Korean live interfaces. Run the standard-library tests with `python3 -m unittest discover -s tests -v`. They validate the published rankings and the local inference asset checksums. With Playwright and Chrome installed, run `node tests/playground.cjs http://127.0.0.1:8000/` and `node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/` for the live and benchmark flows. Run `python3 scripts/offline.py` and `node tests/browser.cjs` for the original offline pilot.
 
 An independent project by [Munsik Kim](https://github.com/Munsik). See [data attribution, model, runtime and font licenses](NOTICE.md). Related projects include [Engineering Notes](https://munsik.github.io/engineering-notes/) and [Hybrid Search Lab](https://github.com/Munsik/es-hybrid-search-lab).

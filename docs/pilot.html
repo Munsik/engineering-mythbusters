@@ -24,14 +24,21 @@
     <link rel="stylesheet" href="locale.css" />
     <script src="locale.js"></script>
     <script src="airline-ko.js"></script>
+    <link rel="stylesheet" href="guide.css" />
+    <script src="guide.js"></script>
   </head>
-  <body>
+  <body data-page="pilot" data-root="./">
     <header>
       <div class="wrap nav">
         <a href="./" class="brand"
           ><img width="34" height="34" src="assets/mark.svg" alt="" />Engineering Mythbusters</a
         >
-        <span class="divide"></span><span class="muted product"><a href="https://munsik.github.io/engineering-mythbusters/">SciFact benchmark ↗</a></span>
+        <span class="divide"></span
+        ><span class="muted product"
+          ><a href="https://munsik.github.io/engineering-mythbusters/"
+            >SciFact benchmark ↗</a
+          ></span
+        >
         <nav>
           <button class="textbtn" aria-label="Method" id="method">
             <i data-icon="book"></i>Method</button
@@ -48,7 +55,6 @@
     </header>
     <main class="wrap">
       <div class="intro">
-        <div class="kicker"><span>EXPERIMENT 001</span><b>/</b> SEARCH RELEVANCE</div>
         <h1>Does reranking more documents help?</h1>
         <p>
           Change the candidate window to see what moves up, what drops out and how long it takes.
@@ -159,7 +165,7 @@
         <section class="note">
           <h2>What can you conclude?</h2>
           <p id="conclusion"></p>
-          <a class="link" href="https://munsik.github.io/engineering-mythbusters/retrieval/#scenario">Try the RAG budget comparison ↗</a>
+
           <p>
             The sample is small and deliberately tricky. Try your own questions, relevance judgments
             and hardware before setting a production window.

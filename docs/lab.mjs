@@ -213,13 +213,33 @@ async function benchmark() {
   );
   const scores = summary.metrics,
     ids = Object.keys(topics);
-  let a = safeWindow(input.get('base'), 30),
-    b = safeWindow(input.get('window'), 50);
+  let a = safeWindow(input.get('base'), 0),
+    b = safeWindow(input.get('window'), 30);
   let id = Object.hasOwn(topics, input.get('id')) ? input.get('id') : null;
   let group = ['All', 'Improved', 'Tied', 'Worse'].includes(input.get('group'))
     ? input.get('group')
     : 'All';
   let more = input.get('rows') === '10';
+  $('simpleHeading').textContent = pick(
+    'How many papers should the model rerank?',
+    '모델이 다시 평가할 논문 수',
+  );
+  $('rankDetailTitle').textContent = pick(
+    'Compare two settings, view metrics and set a latency target',
+    '두 설정 비교, 상세 지표와 목표 응답시간 보기',
+  );
+  $('rankDetails').open = input.get('details') === 'open';
+  $('rankDetails').ontoggle = () => {
+    if (id) sync();
+  };
+  $('simpleOptions').replaceChildren(
+    ...windows.map((n) => {
+      const button = document.createElement('button');
+      button.textContent = n ? label(n) : pick('Keywords only', '키워드 검색만');
+      button.onclick = () => change(a, n);
+      return button;
+    }),
+  );
   const delta = (q) => summary.topics[q][b].ndcg - summary.topics[q][a].ndcg;
   const options = windows.map((n) => new Option(label(n), n));
   $('base').replaceChildren(...options);
@@ -237,6 +257,7 @@ async function benchmark() {
       rows: more ? 10 : 5,
       budget: slider.value,
     });
+    if ($('rankDetails').open) params.set('details', 'open');
     history.replaceState(null, '', '?' + langParams(params));
   }
   function budget() {
@@ -286,6 +307,42 @@ async function benchmark() {
       Tied: ids.filter((q) => delta(q) === 0),
       Worse: ids.filter((q) => delta(q) < 0),
     };
+    for (const [i, button] of Array.from($('simpleOptions').children).entries())
+      button.setAttribute('aria-pressed', String(windows[i] === b));
+    const countsByChange = [groups.Improved.length, groups.Tied.length, groups.Worse.length];
+    $('simpleSummary').textContent =
+      a === b
+        ? pick(
+            'Both settings are the same. Choose a different number to see the effect.',
+            '현재 기준과 같은 설정입니다. 다른 후보 수를 선택해 차이를 확인하세요.',
+          )
+        : pick(
+            'Compared with ' +
+              label(a) +
+              ', ' +
+              countsByChange[0] +
+              ' of 300 queries improved and ' +
+              countsByChange[2] +
+              ' got worse. The other ' +
+              countsByChange[1] +
+              ' were unchanged.',
+            label(a) +
+              ' 기준으로 보면 질문 300개 중 ' +
+              countsByChange[0] +
+              '개는 순위 점수가 올랐고 ' +
+              countsByChange[2] +
+              '개는 떨어졌습니다. 나머지 ' +
+              countsByChange[1] +
+              '개는 같았습니다.',
+          );
+    $('simpleBars').innerHTML =
+      [...new Set([a, b])]
+        .map(
+          (n) =>
+            `<div><span>${label(n)}</span><strong>${scores[n].p95.toFixed(1)} ms</strong></div>`,
+        )
+        .join('') +
+      `<small>${pick('p95 is the time within which 95% of these searches finished. A higher nDCG@10 means relevant papers ranked closer to the top.', '검색 100건 중 약 95건이 이 시간 안에 끝났습니다(p95). 순위 점수(nDCG@10)는 관련 논문이 상위 10개 안에서 앞에 나올수록 높습니다.')}</small>`;
     if (!groups[group].length) group = 'All';
     const counts = Object.entries(groups).slice(1);
     $('counts').innerHTML =

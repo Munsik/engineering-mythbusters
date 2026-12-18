@@ -118,29 +118,9 @@ const name = {
   post: t('Post-filter', '검색 후 필터'),
   retry: t('Retry on NONE', 'NONE일 때 재검색'),
 };
-$('switcher').innerHTML = Object.entries(experiments)
-  .map(
-    ([id, [title]]) =>
-      `<a ${id === lab ? 'aria-current="page"' : ''} href="${id === '004' ? '../retrieval/?lang=' + lang + '#fusion' : '?lang=' + lang + '&lab=' + id}">${id === 'es' ? '' : id + ' '}${title}</a>`,
-  )
-  .join('');
-$('switcher').insertAdjacentHTML(
-  'beforeend',
-  `<a href="../hybrid/?lang=${lang}">011 · ${t('Basic vs Trial', 'Basic과 Trial 비교')}</a>`,
-);
 $('title').textContent = experiments[lab][1];
 document.title = $('title').textContent + ' | Engineering Mythbusters';
 $('lead').textContent = experiments[lab][2];
-$('source').textContent =
-  t('RECORDED RUN / ', '실측 기록 / ') +
-  (tickets
-    ? t('SYNTHETIC KOREAN SUPPORT PILOT', '가상 고객 문의로 진행한 한국어 예비 실험')
-    : policy
-      ? t(
-          'SCIFACT 002 / PYTHON RRF / POLICY REPLAY',
-          'SCIFACT 002 / Python 순위 결합 / 기록으로 조건 변경',
-        )
-      : t('SCIFACT / ELASTICSEARCH 9.6.0 TRIAL', 'SCIFACT / ELASTICSEARCH 9.6.0 TRIAL'));
 $('share').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
@@ -373,7 +353,12 @@ async function science() {
           ) +
           ' ' +
           fmt(raw.rankEval);
-    return `<h2>${title}</h2>` + graph + tab + note(explanation);
+    return (
+      `<h2>${title}</h2>` +
+      graph +
+      `<details class="breakdown"><summary>${t('Timing and detailed metrics', '응답시간과 상세 지표 보기')}</summary>${tab}</details>` +
+      note(explanation)
+    );
   };
   const describe = (id) => {
     const q = topics[id],

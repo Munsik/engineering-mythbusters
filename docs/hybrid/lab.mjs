@@ -68,7 +68,14 @@ function start([s, trace, topics]) {
     'Same Trial index, two ways to combine results',
     '같은 Trial 색인에서 앱과 내장 기능 비교',
   );
-  say('bench', 'Nine search strategies', '검색 방식 9가지 비교');
+  say('bench', 'Compare all nine strategies and both runs', '검색 방식 9가지와 회차별 측정값 보기');
+  if (
+    ['scope', 'repeat', 'workers'].some(
+      (key) =>
+        params.has(key) && params.get(key) !== { scope: 'both', repeat: '1', workers: '1' }[key],
+    )
+  )
+    $('allMethods').open = true;
   say(
     'statsTitle',
     'Which differences in nDCG@10 are clear?',

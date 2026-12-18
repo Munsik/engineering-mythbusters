@@ -40,6 +40,7 @@ const base = new URL(process.argv[2] || 'http://127.0.0.1:18746/');
         '2',
       ]);
       await button('tie', 'observed');
+      await page.click('#bench');
       await button('scope', 'basic');
       assert.equal(await page.locator('#results tbody tr').count(), 6);
       await button('scope', 'trial');
@@ -69,10 +70,10 @@ const base = new URL(process.argv[2] || 'http://127.0.0.1:18746/');
     assert.equal((await csv.text()).trim().split('\n').length, 61);
     for (const path of ['', 'retrieval/', 'native/']) {
       await page.goto(new URL(path + '?lang=ko', base).href);
-      await page
-        .locator('a[href*="hybrid/"][href*="lang=ko"]')
-        .first()
-        .waitFor({ state: 'visible' });
+      await page.click('#mapToggle');
+      const group = page.locator('#guideModal details').nth(1);
+      if (!(await group.evaluate((el) => el.open))) await group.locator('summary').click();
+      await group.locator('a[href*="hybrid/"][href*="lang=ko"]').waitFor({ state: 'visible' });
       await widthOK();
     }
     assert.deepEqual(errors, []);
