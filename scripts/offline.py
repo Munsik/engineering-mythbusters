@@ -16,7 +16,7 @@ def uri(name, mime):
 
 
 def build():
-    html = read('index.html')
+    html = read('pilot.html')
     css = read('style.css').replace('assets/Inter.ttf', uri('assets/Inter.ttf', 'font/ttf'))
     html = html.replace('<link rel="stylesheet" href="style.css" />',
                         '<!--\n' + read('assets/OFL.txt') + '\n-->\n<style>' + css + '</style>')

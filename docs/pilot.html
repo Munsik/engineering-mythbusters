@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Does reranking more documents help? · Engineering Mythbusters</title>
+    <meta
+      name="description"
+      content="Replay a measured Elasticsearch experiment. Change the candidate window, trace individual rankings and find the best search quality within your latency budget."
+    />
+    <meta property="og:title" content="Does reranking more documents help?" />
+    <meta
+      property="og:description"
+      content="Explore 15 questions, 4 search configurations and 300 measured requests. An interactive search experiment by Munsik Kim."
+    />
+    <meta
+      property="og:image"
+      content="https://munsik.github.io/engineering-mythbusters/assets/preview.png"
+    />
+    <meta name="theme-color" content="#f6f8fb" />
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="./" class="brand"
+          ><img width="34" height="34" src="assets/mark.svg" alt="" />Engineering Mythbusters</a
+        >
+        <span class="divide"></span><span class="muted product"><a href="https://munsik.github.io/engineering-mythbusters/">SciFact benchmark ↗</a></span>
+        <nav>
+          <button class="textbtn" aria-label="Method" id="method">
+            <i data-icon="book"></i>Method</button
+          ><a
+            class="textbtn"
+            href="https://github.com/Munsik/engineering-mythbusters"
+            aria-label="View repository on GitHub"
+            ><i data-icon="git"></i><span>GitHub</span></a
+          ><button class="solid" aria-label="Share view" id="share">
+            <i data-icon="share"></i><span>Share view</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div class="kicker"><span>EXPERIMENT 001</span><b>/</b> SEARCH RELEVANCE</div>
+        <h1>Does reranking more documents help?</h1>
+        <p>
+          Change the candidate window to see what moves up, what drops out and how long it takes.
+        </p>
+      </div>
+      <noscript
+        >This interactive replay needs JavaScript.
+        <a href="results.json">Download the raw results</a>.</noscript
+      >
+      <p id="loading" role="status">Loading the recorded experiment…</p>
+      <div id="app" hidden>
+        <section class="workbench">
+          <aside class="card config">
+            <div class="head">
+              <h2><i data-icon="sliders"></i>Configuration</h2>
+              <button class="smallbtn" id="reset"><i data-icon="reset"></i>Reset</button>
+            </div>
+            <div class="controls">
+              <fieldset>
+                <legend>Rerank top <span id="count"></span></legend>
+                <div id="windows" class="segments"></div>
+              </fieldset>
+              <p class="hint">
+                BM25 retrieves 50 documents. MiniLM rescores only the window you choose.
+              </p>
+              <label for="budget">Latency budget <output id="ms" for="budget"></output></label>
+              <input type="range" min="0" max="300" step="5" id="budget" value="150" />
+              <div class="limits"><span>0 ms</span><span id="max">300 ms</span></div>
+            </div>
+            <div class="metrics">
+              <div class="eyebrow">ACROSS ALL 15 QUERIES</div>
+              <div class="numbers">
+                <div>Mean nDCG@10<strong id="quality"></strong><span id="gain"></span></div>
+                <div>p95 latency<strong id="latency"></strong><span id="slack"></span></div>
+              </div>
+              <div class="advice" id="advice" aria-live="polite"></div>
+            </div>
+          </aside>
+          <article class="card explorer">
+            <div class="head">
+              <h2><i data-icon="flow"></i>Rank movement</h2>
+              <div class="pager">
+                <span id="pos"></span
+                ><button id="prev" title="Previous query" aria-label="Previous query">
+                  <i data-icon="left"></i></button
+                ><button id="next" title="Next query" aria-label="Next query">
+                  <i data-icon="right"></i>
+                </button>
+              </div>
+            </div>
+            <div class="querybox">
+              <i data-icon="search"></i><span id="mobilequery"></span
+              ><select aria-label="Select a test query" id="query"></select
+              ><i data-icon="down"></i>
+            </div>
+            <div class="chartheads">
+              <div>
+                <select aria-label="Compare against" id="base">
+                  <option value="0">BM25</option>
+                  <option value="10">Top 10</option>
+                  <option value="30">Top 30</option>
+                  <option value="50">Top 50</option></select
+                ><small id="score0"></small>
+              </div>
+              <i data-icon="arrow"></i>
+              <div><span id="target"></span><small id="scoreW"></small></div>
+            </div>
+            <div id="flow"></div>
+            <div class="legend">
+              <span class="dot direct">Direct answer</span
+              ><span class="dot partial">Supporting</span><span class="dot">Unrelated</span
+              ><button id="expand" class="smallbtn"></button>
+            </div>
+            <div id="insight" aria-live="polite"></div>
+          </article>
+        </section>
+        <div class="runinfo">
+          <span><i data-icon="database"></i>Measured replay</span><span id="run"></span
+          ><button class="link" id="details">How it works <i data-icon="arrow"></i></button>
+        </div>
+        <section class="card comparison" id="compare">
+          <div class="head">
+            <h2><i data-icon="trend"></i>Quality vs. latency</h2>
+            <a class="smallbtn" href="results.json" download="experiment-001.json"
+              ><i data-icon="download"></i>Raw data</a
+            >
+          </div>
+          <div class="plotgrid">
+            <div>
+              <div class="axistitle">Mean nDCG@10 · higher is better</div>
+              <div id="plot"></div>
+              <div class="axisfoot">p95 latency (ms) →</div>
+            </div>
+            <div>
+              <div id="options"></div>
+              <p id="finding"></p>
+            </div>
+          </div>
+        </section>
+        <section class="card audit">
+          <div class="head">
+            <h2><i data-icon="list"></i>Query breakdown</h2>
+            <span id="pair"></span>
+          </div>
+          <div id="filters"></div>
+          <div id="rows"></div>
+        </section>
+        <section class="note">
+          <h2>What can you conclude?</h2>
+          <p id="conclusion"></p>
+          <p>
+            The sample is small and deliberately tricky. Try your own questions, relevance judgments
+            and hardware before setting a production window.
+          </p>
+          <a
+            class="link"
+            href="https://github.com/Munsik/engineering-mythbusters/tree/main/experiments/001-reranking"
+            >Reproduce the experiment <i data-icon="arrow"></i
+          ></a>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap">
+      <span
+        >Engineering Mythbusters · Built by <a href="https://github.com/Munsik">Munsik Kim</a></span
+      ><span>Independent experiment · Fictional airline data</span>
+    </footer>
+    <dialog id="modal" aria-labelledby="dialogtitle">
+      <form method="dialog">
+        <button aria-label="Close dialog" class="close"><i data-icon="close"></i></button>
+      </form>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>
