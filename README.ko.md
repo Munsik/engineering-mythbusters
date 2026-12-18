@@ -1,0 +1,104 @@
+[English](README.md) · **한국어**
+
+# Engineering Mythbusters
+
+[실험실 열기](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [검색 설계](https://munsik.github.io/engineering-notes/search/06-retrieval-layer/) · [전체 실험](https://munsik.github.io/engineering-notes/experiments/) · [다음 실험](ROADMAP.md)
+
+**기타를 기내에 들고 탈 수 있을까요?** 키워드 검색에서는 기타 행사 안내가 1위이고 기내 반입 규정은 10위입니다. 항공사 예제에서 재정렬을 거친 뒤 승객에게 어떤 문서가 전달될지 살펴보세요. 후보를 늘렸을 때 오히려 순위가 나빠지는 질문도 있습니다.
+
+## 실험을 고르는 법
+
+- **검색 품질 개선**에서는 후보 목록을, **Elasticsearch 구성**에서는 라이선스와 색인 설정을 비교합니다. **한국어 상담과 RAG**에서는 안내문 검색부터 문의 분류까지 따라갑니다. **실험 환경**을 열면 각각 어디서 측정했는지 나옵니다.
+- 따라 해보기와 직접 실험하기는 저장된 실측 결과를 사용합니다. 단계별 문제를 풀고 다음으로 넘어가면 진도가 기록됩니다. 과정별로 이어서 하거나 초기화할 수 있습니다. 한 과정은 약 10분입니다. 발표 모드에서는 옆 메뉴가 숨겨지고 Esc로 돌아옵니다.
+- 001과 002에서는 영어 검색어를 직접 입력할 수 있습니다. 계정 없이 브라우저에서 BM25와 양자화된 ONNX 모델을 실행합니다. 001에서 처음 재정렬할 때 문서 외에 모델과 실행 파일 약 33MB를 받습니다. Off를 선택하면 키워드로만 검색합니다. 새 질문에는 관련성 정답이 없습니다.
+- 언어를 바꿔도 설정은 유지됩니다. 실시간 검색은 다시 실행하세요. 진도에는 검색어가 저장되지 않지만 공유 링크와 JSON에는 들어갈 수 있습니다. 항공사 자료 전체와 SciFact 주장 300개에 한국어 번역을 제공합니다. 사실과 다른 주장도 있습니다. 논문, 모델 입력과 정답은 영어 원문을 사용합니다.
+
+| 실험 | 바로 가기 |
+|---|---|
+| 항공사 예제 | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=10) |
+| 001 · 재정렬 | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=ko) |
+| 002 · 검색 | [시간 내 근거 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&ms=10&k=5#scenario) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=ko) |
+| Elasticsearch 실습 | [Elasticsearch 실험실](https://munsik.github.io/engineering-mythbusters/native/?lang=ko) |
+| 003 · 한국어 검색 | [한국어 고객 문의](https://munsik.github.io/engineering-mythbusters/native/?lab=003&lang=ko) |
+| 004 · RRF 설정 | [순위 결합 상수](https://munsik.github.io/engineering-mythbusters/retrieval/?top=5&rrf=5&lang=ko#fusion) |
+| 005 · 벡터 양자화 | [벡터 양자화](https://munsik.github.io/engineering-mythbusters/native/?lab=005&lang=ko) |
+| 006 · 필터 적용 시점 | [필터 적용 시점](https://munsik.github.io/engineering-mythbusters/native/?lab=006&lang=ko) |
+| 007 · 임베딩 모델 | [임베딩 모델 비교](https://munsik.github.io/engineering-mythbusters/native/?lab=007&lang=ko) |
+| 008 · RAG 문의 분류 | [검색 결과와 답변](https://munsik.github.io/engineering-mythbusters/native/?lab=008&lang=ko) |
+| 009 · 답변 보류 후 재검색 | [답변 보류 후 재검색](https://munsik.github.io/engineering-mythbusters/native/?lab=009&lang=ko) |
+| 010 · 조건부 재정렬 | [조건부 재정렬](https://munsik.github.io/engineering-mythbusters/native/?lab=010&lang=ko) |
+| 011 · Basic 하이브리드 검색 | [Basic과 Trial 비교](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=ko) |
+
+## 001 · 몇 건을 재정렬해야 할까요?
+
+[SciFact 실험](experiments/001-reranking/scifact/)은 질문 300개, 논문 초록 5,183개와 관련성이 확인된 질문·논문 쌍 339개를 사용했습니다. Elasticsearch 9.6.0에서 요청 1,200건의 BM25 후보를 구하고 로컬 FP32 MiniLM L6 모델로 상위 10·30·50건을 재정렬했습니다. 브라우저는 토큰 처리와 정밀도가 다릅니다.
+
+| 재정렬 후보 수 | nDCG@10 | MRR@10 | Recall@10 | 클라이언트 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 단독 | 0.6606 | 0.6283 | 0.7843 | 4.2 ms |
+| 10 | 0.6669 | 0.6390 | 0.7843 | 300.5 ms |
+| 30 | 0.6748 | 0.6480 | 0.7859 | 780.5 ms |
+| 50 | 0.6670 | 0.6413 | 0.7736 | 1,428.7 ms |
+
+30건에서 50건으로 늘리자 질문 3개는 개선되고 279개는 같았으며 18개는 나빠졌습니다. 평균 nDCG@10 차이는 −0.00775였고 대응 표본 부트스트랩 95% 구간은 −0.01621~+0.00025로 0을 포함했습니다. p95는 648.3ms 늘었습니다. 46위에서 2위로 오른 [715번](https://munsik.github.io/engineering-mythbusters/?lang=ko&mode=benchmark&id=715&base=30&window=50)과 1위에서 4위로 내려간 [742번](https://munsik.github.io/engineering-mythbusters/?lang=ko&mode=benchmark&id=742&base=30&window=50)을 비교하세요. 이 환경에서 평균이 가장 좋았던 후보 수를 모든 검색에 적용할 수는 없습니다.
+
+[순위 비교](docs/assets/scifact.png) · [실행 원본](docs/scifact/run.json) · [TREC로 대조한 점수와 구간](docs/scifact/summary.json)
+
+### 항공사 예제
+
+[기타 기내 반입](https://munsik.github.io/engineering-mythbusters/?lang=ko&q=12&base=0&window=30&budget=150&rows=5), 33위에서 2위로 오른 [지연 증명서](https://munsik.github.io/engineering-mythbusters/?lang=ko&q=20&base=30&window=50&budget=150&rows=5), 점수가 0.439에서 0.278로 떨어진 [포인트 승급](https://munsik.github.io/engineering-mythbusters/?lang=ko&q=16&base=30&window=50&budget=150&rows=10)을 비교하세요. p95 허용 시간을 100, 150, 250ms로 바꾸면 조건을 충족하는 설정 중 실측 평균이 가장 높은 것을 고릅니다.
+
+| 후보 수 | 평균 nDCG@10 | 중앙값 | p95 | 150ms 초과 | BM25 대비 개선 / 동일 / 하락 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BM25 단독 | 0.449 | 2.4 ms | 3.5 ms | 0 / 75 | — |
+| 10 | 0.539 | 30.4 ms | 48.2 ms | 0 / 75 | 8 / 6 / 1 |
+| 30 | 0.632 | 81.7 ms | 139.6 ms | 2 / 75 | 12 / 2 / 1 |
+| 50 | 0.666 | 136.8 ms | 238.7 ms | 7 / 75 | 13 / 1 / 1 |
+
+150ms 조건에서 30건이 가장 좋았지만 두 요청은 제한을 넘겼습니다. 20건을 늘리면 평균 nDCG@10은 0.034, p95는 99.1ms 늘었습니다. M4 Pro 한 대에서 가상 문서 80개와 영어 질문 15개로 네 조건을 다섯 번씩 측정했습니다. 시간 기록은 300건이지만 독립적인 질문은 15개입니다. [실험 절차](experiments/001-reranking/PROTOCOL.md)와 [한계](experiments/001-reranking/)를 참고하세요.
+
+## 002 · 후보 목록에 정답이 없다면
+
+[800번 질문](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=ko&window=30&id=800)에서 BM25는 50위 안에 관련 논문을 올리지 못했습니다. [검색 단계](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&id=800#explorer)에서 벡터 검색은 2위, 하이브리드는 20위, 재정렬 후에는 1위였습니다. [834번](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&id=834#explorer)은 BM25가 찾았지만 하이브리드가 놓친 유일한 질문입니다.
+
+- 상위 50건에서 벡터 검색은 누락 36건 중 23건을, 하이브리드는 21건을 되찾았습니다. 하이브리드는 기존 264건 중 263건을 유지했고 nDCG@10은 0.6894였습니다. 30건을 재정렬하자 누락 질문 중 3건이 상위 10위로 추가 진입했지만 전체 적중 질문은 253개에서 246개로 줄었습니다.
+- 상위 5건으로 줄이면 하이브리드는 300개 중 232개에서 근거를 찾았지만 앞서 놓친 36개에서는 하나도 찾지 못했습니다. 벡터 검색은 그중 11개를 찾았습니다. 004에서 RRF 상수를 바꿔 보세요. 이 설정들은 테스트 데이터에서 살펴본 값이므로 실제 조정에는 별도 데이터를 사용하세요.
+
+[실험 방법](experiments/002-retrieval/) · [순위 변화](docs/assets/recovery.png) · [복구 결과 CSV](docs/retrieval/recovery.csv) · [실행 1,200건](docs/retrieval/run.json) · [점수](docs/retrieval/summary.json)
+
+## 003~011 · Elasticsearch와 한국어 상담
+
+로컬 Trial 노드에서 진행한 [Elasticsearch 실험](experiments/native/)의 nDCG@10은 Linear 0.7146, RRF 0.6887이었습니다. 두 방식 모두 233개 질문에서 상위 5건 안에 근거가 있었습니다. 시간에는 질문 임베딩이 빠져 있습니다. 브라우저 BM25와 Elasticsearch의 상위 10개 순서가 모두 같았던 질문은 300개 중 81개입니다. 한국어 상담은 가상 문의 중 답이 있는 30건과 없는 6건을 구분해 채점합니다.
+
+[순위 원본](docs/native/scifact.json) · [대응 표본 구간](docs/native/analysis.json) · [추가 측정 5회](docs/retrieval/recheck.csv)
+
+[011](experiments/011-hybrid/)에서 Elasticsearch 9.6.0 Basic은 `query + knn`과 `_msearch`를 허용했습니다. 클라이언트 결합은 Python에서 실행했습니다. 내장 RRF와 Linear는 Basic에서 라이선스 오류가 났고 Trial에서는 실행됐습니다. 두 Linear 구현의 점수는 0.7146으로 같았습니다. 같은 Trial 노드에서 내장 Linear의 HTTP 본문 전송량은 46% 줄었습니다. 응답 시간은 회차별로 달랐습니다. [507번](https://munsik.github.io/engineering-mythbusters/hybrid/?lang=ko&q=507#detail)에서 동점 처리 차이를 확인하세요.
+
+[측정 구간 60개](docs/hybrid/metrics.csv) · [질문별 비교](docs/hybrid/summary.json) · [Elastic 하이브리드 검색 문서](https://www.elastic.co/docs/solutions/search/hybrid-search)
+
+## 로컬 실행과 검증
+
+브라우저가 데이터를 읽을 수 있도록 파일을 HTTP로 제공하고 <http://127.0.0.1:8000/?lang=ko>를 엽니다. 공개 클러스터나 API 키는 필요하지 않습니다.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+다른 터미널에서 실행합니다. Python은 순위와 파일 체크섬을, Node는 36개 시나리오와 순위 결합을 확인합니다. 브라우저 검사는 Chrome과 Playwright가 필요하며 한·영 14단계, 퀴즈, 공유 링크와 실시간 검색을 다룹니다.
+
+```sh
+python3 -m unittest discover -s tests -v
+node tests/budget.mjs
+node tests/fusion.mjs
+for suite in views learn guide languages playground; do
+  node "tests/$suite.cjs" http://127.0.0.1:8000/ || break
+done
+node tests/native.cjs
+node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/
+python3 scripts/offline.py
+node tests/browser.cjs
+```
+
+마지막 두 명령은 `dist/`에 항공사 실습용 파일을 만들고 검사합니다. [최초 오프라인 버전](https://github.com/Munsik/engineering-mythbusters/releases/download/v0.1.0/Architecture-Playground-001.html)에는 실측 결과와 JSON 내보내기가 포함됩니다. 공유 링크는 공개 사이트로 연결됩니다.
+
+[김문식](https://github.com/Munsik)의 개인 프로젝트 · [데이터·모델·글꼴 라이선스](NOTICE.md) · [Hybrid Search Lab](https://github.com/Munsik/es-hybrid-search-lab)
