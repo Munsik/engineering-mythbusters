@@ -44,3 +44,17 @@ jobs:
                   for key, expected in values.items():
                       np.testing.assert_allclose(actual[section][method][key], expected, rtol=0, atol=1e-10)
           PY
+  notes-navigation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the bilingual links in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nav" --no-save --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
+          python3 -m http.server 4838 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/nav.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4838/ -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/nav/node_modules" node tests/notes-navigation.cjs
