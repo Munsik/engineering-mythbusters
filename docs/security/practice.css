@@ -1,0 +1,265 @@
+/* Security decision practice. Builds on myths.css and guide.css. */
+.spNote {
+  font-size: 13.5px !important;
+  border-left: 3px solid #c4cedf;
+  padding-left: 12px;
+}
+.spPolicy {
+  margin: 16px 0 6px;
+  padding: 12px 16px;
+  background: var(--paper);
+  border-radius: 12px;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+.spPolicy b,
+.spStep > div > b {
+  display: block;
+  font-size: 12.5px;
+  color: #3854d8;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+}
+.spStep > div > b {
+  font-size: 15px;
+  color: var(--ink);
+  letter-spacing: 0;
+  margin-bottom: 10px;
+}
+.spStep {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  margin-top: 22px;
+}
+.spStep > div {
+  min-width: 0;
+}
+.spStepNo {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.spCases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.spCase {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 99px;
+  padding: 7px 13px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--ink);
+}
+.spCase.hit {
+  border-color: var(--sea);
+  color: var(--sea);
+}
+.spCase.miss {
+  border-color: #e7b49c;
+  color: var(--orange);
+}
+.spCase.seen {
+  border-color: #c4cedf;
+  color: var(--quiet);
+}
+.spCase[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.spFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.spFacts span {
+  background: #eef2fa;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #2b3850;
+}
+.spGuess {
+  margin-top: 4px;
+}
+.spTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.spTile {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  font-size: 13px;
+}
+.spTile > span {
+  color: var(--quiet);
+  font-weight: 600;
+  font-size: 12px;
+}
+.spTile b {
+  font-size: 16px;
+}
+.spTile small {
+  font-weight: 650;
+  font-size: 12px;
+}
+.spTile em {
+  font-style: normal;
+  color: var(--quiet);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.tile-same small {
+  color: var(--sea);
+}
+.tile-diff {
+  border-color: #e7b49c;
+  background: #fff8f3;
+}
+.tile-diff small {
+  color: var(--orange);
+}
+.tile-unknown {
+  border-color: #ecd59a;
+  background: #fffbef;
+}
+.tile-unknown small {
+  color: #8a5a00;
+}
+#guideContent .spCard h3 {
+  font-size: 15px;
+  margin-top: 22px;
+}
+.spSummary {
+  margin-top: 22px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.spGridWrap {
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.spGrid {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+.spGrid caption {
+  caption-side: top;
+  text-align: left;
+  padding: 10px 12px 6px;
+  color: var(--quiet);
+  font-size: 12.5px;
+}
+.spGrid th,
+.spGrid td {
+  padding: 7px 10px;
+  border-top: 1px solid #edf1f8;
+  text-align: left;
+  vertical-align: top;
+}
+.spGrid thead th {
+  font-size: 12px;
+  color: var(--quiet);
+  font-weight: 650;
+}
+.spGrid tbody th .textlink {
+  font-size: 12.5px;
+  text-align: left;
+}
+.spGrid .cell-policy {
+  font-weight: 650;
+}
+.spGrid .cell-same span {
+  color: var(--sea);
+}
+.spGrid .cell-diff {
+  background: #fff1ea;
+}
+.spGrid .cell-diff span {
+  color: var(--orange);
+  font-weight: 650;
+}
+.spGrid .cell-unknown {
+  background: #fff6dc;
+}
+.spGrid .cell-unknown span {
+  color: #8a5a00;
+  font-weight: 650;
+}
+.spGrid tfoot th,
+.spGrid tfoot td {
+  background: var(--paper);
+  font-weight: 600;
+}
+.spGrid .spRowNow th,
+.spGrid .spRowNow td:first-of-type {
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+.spMore {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 6px;
+}
+.spMore details {
+  font-size: 13.5px;
+  margin: 6px 0 10px;
+}
+.spMore summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.spMore ol {
+  margin: 8px 0 4px 18px;
+  display: grid;
+  gap: 6px;
+}
+.spMore code {
+  font-size: 12px;
+  background: var(--paper);
+  padding: 2px 6px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.spLinks {
+  margin-top: 8px;
+}
+.spLinks .textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:lang(ko) .spPolicy,
+:lang(ko) .spTile em,
+:lang(ko) .spNote {
+  word-break: keep-all;
+}
+@media (max-width: 560px) {
+  .spStep {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .spTiles {
+    grid-template-columns: 1fr;
+  }
+}

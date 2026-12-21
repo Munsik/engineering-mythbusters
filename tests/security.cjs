@@ -1,0 +1,110 @@
+// Security decision practice in a real browser: call every case of every
+// exercise, compare each tile and the full grid with practice-facts.json.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const facts = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'security', 'practice-facts.json'), 'utf8'));
+const shots = process.env.SECURITY_SHOTS;
+(async () => {
+  const b = await chromium.launch({ headless: true, channel: 'chrome' });
+  try {
+    const base = process.argv[2] || 'http://127.0.0.1:8000/';
+    for (const [lang, width] of [
+      ['ko', 1360],
+      ['en', 390],
+    ]) {
+      const L = lang === 'ko' ? 0 : 1;
+      const p = await b.newPage({ viewport: { width, height: 920 } });
+      const errors = [];
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.goto(base + 'security/?lang=' + lang);
+      await p.waitForSelector('#spList li');
+      assert.equal(await p.locator('#spList li').count(), facts.exercises.length);
+      assert.equal(await p.locator('#spFilters button').count(), facts.areas.length + 1);
+      assert.equal(await p.locator('[data-security-link][aria-current="page"]').count(), 1);
+      let calls = 0,
+        hits = 0;
+      for (const [n, e] of facts.exercises.entries()) {
+        await p.click(`#spList [data-ex="${e.id}"]`);
+        assert.equal(await p.innerText('#spCard h2'), e.title[L], 'title ' + e.id);
+        assert.match(p.url(), new RegExp('ex=' + e.id));
+        for (const [i, c] of e.cases.entries()) {
+          await p.click(`#spCard [data-case="${i}"]`);
+          const facts = await p.$$eval('#spCard .spFacts span', (s) => s.map((x) => x.textContent));
+          assert.deepEqual(facts, c.facts[L], `facts ${e.id} ${c.key}`);
+          // Alternate the call so the score counts both matches and misses.
+          const pick = ['1', '0', '?'][(n + i) % 3];
+          await p.click(`#spCard [data-guess="${pick}"]`);
+          calls++;
+          if (pick === c.policy) hits++;
+          await p.waitForSelector('#spCard .verdict');
+          assert.equal(await p.innerText('#spCard .takeaway'), c.reason[L], `reason ${e.id} ${c.key}`);
+          const tiles = await p.$$eval('#spCard .spTile b', (s) => s.map((x) => x.textContent));
+          const labels = (v) => e.outcomes[L][['1', '0', '?'].indexOf(v)];
+          assert.deepEqual(tiles, c.rules.map(labels), `tiles ${e.id} ${c.key}`);
+          const diff = await p.$$eval('#spCard .spTile', (s) => s.map((x) => x.classList.contains('tile-diff')));
+          assert.deepEqual(
+            diff,
+            c.rules.map((v) => v !== c.policy && !(v === '?' && c.policy !== '?')),
+            `differ ${e.id} ${c.key}`,
+          );
+        }
+        // Every case is called, so the grid shows with one count per rule.
+        await p.waitForSelector('#spCard .spGrid');
+        const counts = await p.$$eval('#spCard .spGrid tfoot td b', (s) => s.map((x) => Number(x.textContent)));
+        assert.deepEqual(
+          counts,
+          e.methods[L].map((_, j) => e.cases.filter((c) => c.rules[j] !== c.policy).length),
+          'grid counts ' + e.id,
+        );
+        assert.equal(await p.locator('#spCard .spGrid tbody tr').count(), e.cases.length);
+        const link = await p.getAttribute('[data-notes-takeaway]', 'href');
+        assert.equal(link, e.url[L] + '#key-takeaway');
+        const text = await p.innerText('#spCard');
+        assert.doesNotMatch(text, /undefined|NaN|\[object/);
+        const wide = await p.evaluate(() =>
+          document.documentElement.scrollWidth <= innerWidth
+            ? []
+            : [...document.querySelectorAll('#spCard *')]
+                .filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.spGridWrap'))
+                .slice(-3)
+                .map((x) => x.tagName + '.' + x.className + ' ' + (x.textContent || '').slice(0, 60)),
+        );
+        assert.deepEqual(wide, [], 'overflow ' + e.id + ' ' + lang);
+        if (shots && ['03', '17', '21', '28'].includes(e.id))
+          await p.screenshot({ path: path.join(shots, `security-${lang}-${e.id}.png`), fullPage: true });
+      }
+      const score = await p.innerText('#spScore');
+      assert.match(score, new RegExp(String(facts.exercises.length)));
+      assert.match(score, new RegExp(`${calls}[^0-9]+${hits}|${hits}[^0-9]+${calls}`), 'score ' + score);
+      // Filters, reload and reset.
+      await p.click('[data-area="agents"]');
+      assert.equal(await p.locator('#spList li').count(), facts.exercises.filter((e) => e.area === 'agents').length);
+      await p.reload();
+      await p.waitForSelector('#spCard .verdict');
+      await p.click('#spReset');
+      await p.waitForSelector('#spCard [data-guess]');
+      await p.click('[data-area="all"]');
+      await p.click('#spList [data-ex="03"]');
+      await p.click('#spCard [data-guess="skip"]');
+      await p.click('#spCard [data-grid]');
+      await p.waitForSelector('#spCard .spGrid');
+      if (width < 800) await p.click('#mapToggle');
+      else await p.click('#mapRail [data-env]');
+      if (width < 800) {
+        await p.click('#guideModal [data-env]');
+      }
+      await p.waitForSelector('#guideModal[open] dl');
+      assert.doesNotMatch(await p.innerText('#guideModal'), /undefined|NaN/);
+      assert.deepEqual(errors, []);
+      await p.close();
+    }
+    console.log('Security practice checks passed');
+  } finally {
+    await b.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

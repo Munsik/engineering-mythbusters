@@ -2,13 +2,14 @@
 
 # Engineering Mythbusters
 
-[실험실 열기](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [오해와 진실](https://munsik.github.io/engineering-mythbusters/myths/?lang=ko) · [검색 설계](https://munsik.github.io/engineering-notes/search/06-retrieval-layer/) · [전체 실험](https://munsik.github.io/engineering-notes/experiments/) · [다음 실험](ROADMAP.md)
+[실험실 열기](https://munsik.github.io/engineering-mythbusters/?lang=ko) · [오해와 진실](https://munsik.github.io/engineering-mythbusters/myths/?lang=ko) · [보안 판단 실습](https://munsik.github.io/engineering-mythbusters/security/?lang=ko) · [검색 설계](https://munsik.github.io/engineering-notes/search/06-retrieval-layer/) · [전체 실험](https://munsik.github.io/engineering-notes/experiments/) · [다음 실험](ROADMAP.md)
 
 **기타를 기내에 들고 탈 수 있을까요?** 키워드 검색에서는 기타 행사 안내가 1위이고 기내 반입 규정은 10위입니다. 항공사 예제에서 reranking을 거친 뒤 승객에게 어떤 문서가 전달될지 살펴보세요. 후보를 늘렸을 때 오히려 순위가 나빠지는 질문도 있습니다.
 
 ## 실험을 고르는 법
 
 - 시간이 짧다면 [**오해와 진실**](https://munsik.github.io/engineering-mythbusters/myths/?lang=ko)부터 여세요. Elasticsearch 검색과 운영에서 흔한 오해 29가지 중 하나를 고르고 맞다, 아니다, 조건에 따라 다르다 중에서 먼저 판단합니다. 그다음 측정 결과와 비교합니다. 먼저 내 환경(하는 일, 데이터 언어, 라이선스, 응답시간 예산, 수집량)을 고르면 맞는 항목이 앞으로 오고, 항목마다 내 조건으로 측정한 결과인지 알려 줍니다. 여러 값으로 측정한 항목은 내 값을 넣으면 그 안에 들어가는 측정값을 보여 주고, 측정값 사이는 추정하지 않습니다. 항목마다 내 클러스터에서 실행할 요청도 있습니다. 응답을 붙여 넣으면 브라우저 안에서 공개 실측과 나란히 비교하며, 붙여 넣은 내용은 저장하거나 보내지 않습니다. 판정마다 조건을 바꿔 볼 수 있는 차트가 있고, 근거는 실측·Elastic 문서·추정·해석으로 구분해 표시합니다. 결과를 만든 실험으로 바로 이동할 수 있습니다. 15가지는 이 저장소의 실험 파일에서 [`scripts/myth_facts.py`](scripts/myth_facts.py)가 수치를 가져옵니다. 14가지는 [Engineering Notes](https://munsik.github.io/engineering-notes/)가 공개한 원본 결과를 [`scripts/notes_facts.py`](scripts/notes_facts.py)가 고정된 커밋에서 읽고 파일마다 대조합니다. 2026년 12월 21일에는 Notes 글을 다시 실측하고 검수하는 engineering-notes #100의 최신 커밋(dd9c851)에서도 같은 파일이 바이트 단위로 같았고, 판정과 실무 권장도 그 검수 내용에 맞췄습니다. 접근 제어, ML job 수, Query DSL, RAG 평가처럼 #100에서 결과가 아직 바뀌고 있는 주제는 넣지 않았습니다. 측정 결과가 Elastic 공식 문서와 다른 항목은 문서 내용을 함께 보여 주고 측정 조건을 밝히며, 측정 결과를 문서의 정정으로 제시하지 않습니다.
+- 보안 판단을 연습하고 싶다면 [**보안 판단 실습**](https://munsik.github.io/engineering-mythbusters/security/?lang=ko)을 여세요. Engineering Notes의 보안 판단 실습 34개를 옮겼습니다. 탐지 설계, 계정과 권한, 내부 정보 유출, AI 에이전트, 보안 아키텍처, 통제 효과 검증 분야의 가상 사례입니다. 정책을 읽고 사례를 먼저 판정한 뒤, 같은 기록에 판정 기준별로 적용한 결과와 기준마다 정책과 다른 판정이 몇 건인지 확인합니다. 제품을 측정한 결과가 아닙니다. 사례, 정책, 판정 기준, 기준 판정을 모두 Notes 작성자가 정했으므로 일치 여부는 내부 일관성만 보여 줍니다. [`scripts/security_facts.py`](scripts/security_facts.py)가 같은 고정 커밋에서 실행 계획, 두 번의 실행 기록, 기준 설명, 글의 사례표를 읽고, 두 실행과 두 언어가 같은지 확인한 뒤 파일마다 SHA-256을 기록합니다. 실습 데이터는 engineering-notes #100의 최신 커밋(3784253)에서도 같습니다. 핵심 판단 문구는 #100에서 아직 다듬고 있어 복사하지 않고 Notes 글로 연결합니다.
 - **검색 품질 개선**에서는 후보 목록을, **Elasticsearch 구성**에서는 라이선스와 색인 설정을 비교합니다. **한국어 상담과 RAG**에서는 안내문 검색부터 문의 분류까지 따라갑니다. **실험 환경**을 열면 각각 어디서 측정했는지 나옵니다.
 - 따라 해보기와 직접 실험하기는 저장된 실측 결과를 사용합니다. 단계별 문제를 풀고 다음으로 넘어가면 진도가 기록됩니다. 과정별로 이어서 하거나 초기화할 수 있습니다. 한 과정은 약 10분입니다. 발표 모드에서는 옆 메뉴가 숨겨지고 Esc로 돌아옵니다.
 - 001과 002에서는 영어 검색어를 직접 입력할 수 있습니다. 계정 없이 브라우저에서 BM25와 양자화된 ONNX 모델을 실행합니다. 001에서 처음 rerank할 때 문서 외에 모델과 실행 파일 약 33MB를 받습니다. Off를 선택하면 키워드로만 검색합니다. 새 질문에는 관련성 정답이 없습니다.
@@ -17,6 +18,7 @@
 | 실험 | 바로 가기 |
 |---|---|
 | 오해와 진실 | [흔한 오해 29가지, 먼저 판단하고 측정 결과로 확인](https://munsik.github.io/engineering-mythbusters/myths/?lang=ko) |
+| 보안 판단 실습 | [가상 사례로 만든 실습 34개](https://munsik.github.io/engineering-mythbusters/security/?lang=ko) |
 | 항공사 예제 | [기타 기내 반입](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=ko&q=12&window=10) |
 | 001 · reranking | [후보 수 비교](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=ko) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=ko) |
 | 002 · 검색 | [시간 내 근거 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=ko&ms=10&k=5#scenario) · [실시간 검색](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=ko) |
@@ -92,10 +94,11 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 python3 -m unittest discover -s tests -v
 python3 scripts/myth_facts.py --check
 python3 scripts/notes_facts.py --check   # --notes PATH를 주면 engineering-notes 체크아웃과 대조합니다
+python3 scripts/security_facts.py --check   # 보안 판단 실습도 같은 방식으로 대조합니다
 node tests/myths.mjs
 node tests/budget.mjs
 node tests/fusion.mjs
-for suite in views learn guide languages playground myths; do
+for suite in views learn guide languages playground myths security; do
   node "tests/$suite.cjs" http://127.0.0.1:8000/ || break
 done
 node tests/native.cjs
