@@ -14,6 +14,7 @@ Without --notes, --check only confirms that the published file is well formed.
 """
 import hashlib
 import json
+import re
 import sys
 from collections import Counter
 from datetime import UTC, datetime
@@ -31,6 +32,21 @@ PATHS = [
     for r in (1, 2)
     for name in ('direct-256', 'pair-64', 'pair-256', 'stop-256')
 ]
+UPGRADE = [
+    f'labs/change/upgrade-95-96/results/{name}.txt'
+    for name in (
+        'precheck-957',
+        '957-fixtures',
+        '957-state-before',
+        '957-lookup-move',
+        '957-preferfalse',
+        '960-state-after-start',
+        '960-lookup',
+        '960-pipeline-size',
+        '960-preferfalse',
+        'rerun/960-after',
+    )
+]
 SOURCES = [
     'labs/search/synonyms/results/exp_a.json',
     'labs/search/synonyms/results/exp_c.json',
@@ -47,6 +63,12 @@ SOURCES = [
     'labs/ops-checks/results/explicit.json',
     *UDP,
     *PATHS,
+    'labs/data/storage-footprint/results/9.6.0/raw_run1.jsonl',
+    'labs/data/storage-footprint/results/9.6.0/raw_run2.jsonl',
+    'labs/data/mappings-and-fields/results/exp_b_field_limit.json',
+    *UPGRADE,
+    'labs/search/esql/results/exp_a.json',
+    'labs/anomaly-detection/alert-ingested/results/ech-9.6.0.json',
 ]
 
 
@@ -59,6 +81,31 @@ class Notes:
         raw = (self.base / path).read_bytes()
         self.digests[path] = hashlib.sha256(raw).hexdigest()
         return json.loads(raw)
+
+    def text(self, path):
+        raw = (self.base / path).read_bytes()
+        self.digests[path] = hashlib.sha256(raw).hexdigest()
+        return raw.decode('utf8')
+
+    def lines(self, path):
+        return [json.loads(line) for line in self.text(path).splitlines() if line.strip()]
+
+
+def exchanges(text):
+    """Split a recorded console session into (request, response lines)."""
+    out = []
+    for line in text.splitlines():
+        if line.startswith('### '):
+            out.append((line[4:], []))
+        elif out:
+            out[-1][1].append(line)
+    return out
+
+
+def answer(ex, prefix, index=0):
+    found = [body for req, body in ex if req.startswith(prefix)]
+    assert len(found) > index, 'missing request ' + prefix
+    return found[index]
 
 
 def synonyms(n):
@@ -229,6 +276,125 @@ def windows(n):
     return out
 
 
+def storage(n):
+    """Primary bytes after force merge, run 2 on 9.6.0, as data/03-storage-footprint reports."""
+    out = {}
+    for row in n.lines('labs/data/storage-footprint/results/9.6.0/raw_run2.jsonl'):
+        assert row['run'] == 2
+        d = out.setdefault(row['dataset'], {'docs': row['docs'], 'bytes': {}})
+        assert d['docs'] == row['docs']
+        d['bytes'][row['config']] = row['store_after_fm']
+    # Largest gap between the two runs in bytes per document, over every dataset and setting.
+    gap = 0
+    for row in n.lines('labs/data/storage-footprint/results/9.6.0/raw_run1.jsonl'):
+        d = out[row['dataset']]
+        first, second = row['store_after_fm'] / row['docs'], d['bytes'][row['config']] / d['docs']
+        gap = max(gap, abs(second / first - 1))
+    return {'datasets': out, 'runGap': round(gap, 4)}
+
+
+def field_limit(n):
+    d = n.load('labs/data/mappings-and-fields/results/exp_b_field_limit.json')
+    lg = d['logsdb']
+    fs = d['standard_data_stream_with_failure_store']
+    limits = lg['total_fields_settings']['lab-limit-logsdb']['defaults']['index']['mapping']['total_fields']
+    return {
+        'standard': {'status': d['standard']['status'], 'error': d['standard']['error'].split('] ', 1)[-1].split(' while')[0]},
+        'logsdb': {
+            'status': lg['status'],
+            'sent': lg['attr_keys_sent'],
+            'mapped': lg['attr_keys_mapped'],
+            'ignored': lg['_ignored_count'],
+            'existsOnUnmapped': lg['exists_query_on_unmapped_key'],
+            'limit': int(limits['limit']),
+            'ignoreBeyondLimit': limits['ignore_dynamic_beyond_limit'] == 'true',
+        },
+        'failureStore': {'status': fs['status'], 'store': fs['failure_store'], 'error': fs['failure_row'][0][0]},
+    }
+
+
+def upgrade(n):
+    """9.5.7 to 9.6.0 on one local node, as change/11-upgrade-95-96 reports."""
+    base = 'labs/change/upgrade-95-96/results/'
+    ex = {Path(p).stem if 'rerun' not in p else 'rerun-960-after': exchanges(n.text(p)) for p in UPGRADE}
+    warnings = {}
+    for v, name in (('9.5.7', '957-state-before'), ('9.6.0', '960-state-after-start')):
+        dep = json.loads(answer(ex[name], 'GET /_migration/deprecations')[0])
+        warnings[v] = sum(len(x) for x in dep.values())
+
+    def vector(lines):
+        hits = json.loads(lines[0])['hits']['hits']
+        return {h['_id']: 'string' if isinstance(h['fields']['v'][0], str) else 'array' for h in hits}
+
+    def managed(name, stream, request='GET /_data_stream/'):
+        streams = json.loads(answer(ex[name], request)[0])['data_streams']
+        return next(s for s in streams if s['name'] == stream)['indices'][0]['managed_by']
+
+    lookup = ex['960-lookup']
+    retry = json.loads(answer(lookup, 'POST /notes-lookup2/_ilm/retry')[0])
+    move = json.loads(answer(lookup, 'POST /_ilm/move/notes-lookup2')[0])
+    final = answer(lookup, 'GET /_cat/indices/notes-lookup2?h=index')
+    size = [json.loads(b[0]) for req, b in ex['960-pipeline-size'] if req == 'PUT /_ingest/pipeline/notes-big']
+    sim = json.loads(answer(ex['960-pipeline-size'], 'POST /_ingest/pipeline/notes-big/_simulate')[0])
+    precheck = n.text(base + 'precheck-957.txt')
+    big = re.search(r'notes-big: ~(\d+)kb', precheck)
+    return {
+        'deprecationWarnings': warnings,
+        'tsds': {
+            'unmanaged': {'9.5.7': managed('957-state-before', 'notes-tsds-unmanaged'), '9.6.0': managed('960-state-after-start', 'notes-tsds-unmanaged')},
+            'preferFalse': {'9.5.7': managed('957-preferfalse', 'notes-tsds-preferfalse'), '9.6.0': managed('960-preferfalse', 'notes-tsds-preferfalse')},
+        },
+        'lookup': {
+            'deletedByIlmOn957': 'index_not_found_exception' in ''.join(answer(ex['957-lookup-move'], 'GET /_cat/indices/notes-lookup')),
+            'retryStatus': retry['status'],
+            'moveStatus': move['status'],
+            'lookupKept': 'notes-lookup2' in final,
+            'plainDeleted': 'no such index [notes-plain-ttl]' in ''.join(final),
+        },
+        'pipeline': {
+            'kb': int(big.group(1)),
+            'put957': int(answer(ex['957-fixtures'], 'PUT /_ingest/pipeline/notes-big')[0]),
+            'put960': [d['status'] for d in size],
+            'simulate960': sim['docs'][0]['doc']['_source']['msg'],
+        },
+        'vector': {
+            '9.5.7': vector(answer(ex['957-state-before'], 'POST /notes-vec/_search')),
+            '9.6.0': vector(answer(ex['960-state-after-start'], 'POST /notes-vec/_search')),
+            'binary': vector(answer(ex['rerun-960-after'], 'POST /notes-vec/_search')),
+        },
+    }
+
+
+def esql(n):
+    d = n.load('labs/search/esql/results/exp_a.json')
+    out = {}
+    for field in ('match_only_text', 'text'):
+        row = out.setdefault(field, {})
+        for op in ('like', 'match', 'match_phrase'):
+            runs = [d[f'{field}_{op}_round{r}'] for r in (1, 2)]
+            assert runs[0]['count'] == runs[1]['count']
+            row[op] = {'ms': [x['took']['median_ms'] for x in runs], 'runs': runs[0]['took']['runs'], 'count': runs[0]['count']}
+    return out
+
+
+def alert_delay(n):
+    """Two Alert delay 2 rules on the same 5-minute job, 1-minute and 5-minute check intervals."""
+    d = n.load('labs/anomaly-detection/alert-ingested/results/ech-9.6.0.json')
+    rules = d['_env']['rules']
+    assert 'rule3 1m sev 25 alert_delay 2' in rules and 'rule4 5m sev 25 alert_delay 2' in rules
+    assert 'bucket span 5m' in d['_env']['job']
+
+    def events(rule):
+        return [{'at': t, 'state': s} for line in d['alerts'][rule] for t, s in re.findall(r'(\d\d:\d\d:\d\d) (new|recovered)', line)]
+
+    return {
+        'buckets': [{'at': b['ts'], 'score': b.get('score', b.get('score_first')), 'ingested': b['event_ingested']} for b in d['buckets']],
+        'renormalized': [{'at': b['ts'], 'first': b['score_first'], 'later': b['score_later']} for b in d['buckets'] if 'score_later' in b],
+        'oneMinute': events('rule3'),
+        'fiveMinute': events('rule4'),
+    }
+
+
 def build(base):
     n = Notes(base)
     facts = {
@@ -240,6 +406,11 @@ def build(base):
         'buffers': buffers(n),
         'failureStore': failure_store(n),
         'windows': windows(n),
+        'storage': storage(n),
+        'fieldLimit': field_limit(n),
+        'upgrade': upgrade(n),
+        'esql': esql(n),
+        'alertDelay': alert_delay(n),
     }
     assert sorted(n.digests) == sorted(SOURCES), 'every listed source must be read'
     facts['source'] = {'repo': REPO, 'commit': COMMIT, 'files': n.digests}

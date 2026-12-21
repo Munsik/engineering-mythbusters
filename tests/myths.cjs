@@ -18,7 +18,7 @@ const assert = require('node:assert/strict');
       await p.click('#mythTeaser li:first-child a');
       await p.waitForSelector('.mythGuess button');
       assert.match(p.url(), /myth=rerank-depth/);
-      assert.equal(await p.locator('#mythList li').count(), 24);
+      assert.equal(await p.locator('#mythList li').count(), 29);
       const ids = await p.$$eval('#mythList button', (bs) => bs.map((x) => x.dataset.myth));
       for (const id of ids) {
         await p.click(`#mythList [data-myth="${id}"]`);
@@ -43,7 +43,7 @@ const assert = require('node:assert/strict');
         );
         assert.deepEqual(wide, [], 'overflow ' + id + ' ' + lang);
       }
-      assert.match(await p.innerText('#mythScore'), /24/);
+      assert.match(await p.innerText('#mythScore'), /29/);
       await p.click('#mythJump');
       await p.waitForSelector('#mythSummary:not([hidden]) h2');
       assert.doesNotMatch(await p.innerText('#mythSummary'), /undefined|NaN/);
