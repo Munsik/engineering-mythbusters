@@ -49,14 +49,14 @@ $('share').onclick = async () => {
 $('method').onclick = () =>
   modal(
     ko
-      ? `<div class="eyebrow">실험 001 · 실험 방법</div>
+      ? `<div class="eyebrow">실험 001 · 측정 방법</div>
 <h2 id="dialogTitle">검색 결과를 비교하는 두 가지 방법</h2>
-<h3>실측 벤치마크</h3><p>BEIR SciFact의 평가 질문 300개와 논문 초록 5,183개를 사용했습니다. Elasticsearch 9.6.0이 BM25로 찾은 최대 50개 중 상위 10개, 30개 또는 50개를 별도의 CPU 클라이언트에서 MiniLM L6 교차 인코더로 재평가했습니다. 질문과 문서를 합쳐 256토큰으로 제한하고 네 방식 모두 같은 후보를 사용했습니다.</p>
-<p>nDCG@10은 관련 논문이 상위에 있을수록 높아집니다. MRR@10은 상위 10개 중 첫 관련 문서 순위의 역수를 평균한 값입니다. Recall@10은 관련 문서 중 상위 10개에서 찾은 비율입니다. 주장을 반박하는 논문도 관련 문서이며 미평가 문서는 0점입니다.</p>
-<p>준비 실행 후 설정별로 검색과 재평가를 포함한 300건을 순차 측정했습니다. p95는 285번째로 빠른 시간입니다. 질문을 짝지어 1만 번 복원 추출해 95% 신뢰구간을 구했습니다. 주 비교는 후보 30개와 50개이며 나머지는 탐색적 비교입니다. 여러 질문이 같은 논문을 공유할 수 있습니다.</p>
-<h3>실시간 검색</h3><p>브라우저 Web Worker에서 BM25로 단어와 숫자를 검색합니다. 양자화된 MiniLM이 ONNX Runtime Web에서 최대 4개씩 재평가합니다. 토큰화, 양자화, 일괄 처리와 하드웨어에 따라 순위와 시간이 달라집니다. 직접 입력한 질문에는 평가 점수가 없습니다.</p>
-<p>작은 후보 수와 비교할 때 이미 계산한 점수를 재사용하므로 시간을 따로 측정하지 않습니다. 검색어는 기기에서 처리합니다. 공유 링크와 내보낸 파일에 검색어가 포함되므로 민감한 내용은 공유하지 마세요.</p>
-<a href="${link}">실험 설계와 실측 결과, 한계 ↗</a>`
+<h3>측정 벤치마크</h3><p>BEIR SciFact의 평가용 쿼리 300개와 논문 초록 5,183건을 사용했습니다. Elasticsearch 9.6.0이 BM25로 찾은 최대 50개 중 상위 10개, 30개 또는 50개를 별도의 CPU 클라이언트에서 MiniLM L6 cross-encoder로 rerank했습니다. 쿼리와 문서를 합쳐 256토큰으로 제한했고, 네 가지 설정 모두 같은 후보를 썼습니다.</p>
+<p>nDCG@10은 관련 논문이 위에 있을수록 높아집니다. MRR@10은 상위 10개 중 첫 관련 문서 순위의 역수를 평균한 값입니다. Recall@10은 관련 문서 중 상위 10개 안에서 찾은 비율입니다. 주장을 반박하는 논문도 관련 문서로 보며, 정답 표시가 없는 문서는 0점입니다.</p>
+<p>warm-up 후 설정마다 검색과 reranking을 포함한 300건을 순차 측정했습니다. p95는 285번째로 빠른 값입니다. 쿼리별 차이로 paired bootstrap을 1만 번 수행해 95% 신뢰구간을 구했습니다. 주된 비교는 후보 30개와 50개이며 나머지는 탐색적 비교입니다. 여러 쿼리가 같은 논문을 정답으로 공유할 수 있습니다.</p>
+<h3>브라우저 검색</h3><p>브라우저 Web Worker에서 BM25로 단어와 숫자를 검색합니다. 양자화한 MiniLM이 ONNX Runtime Web에서 한 번에 최대 4개씩 rerank합니다. 토큰화, 양자화, 배치 처리, 하드웨어에 따라 순위와 시간이 달라질 수 있습니다. 직접 입력한 검색어에는 평가 점수가 없습니다.</p>
+<p>더 작은 후보 수와 비교할 때는 이미 계산한 점수를 재사용하므로 시간을 따로 측정하지 않습니다. 검색어는 이 기기 안에서만 처리합니다. 공유 링크와 내보낸 파일에는 검색어가 포함되므로 민감한 내용은 공유하지 마세요.</p>
+<a href="${link}">실험 설계, 측정 결과, 한계 ↗</a>`
       : `<div class="eyebrow">EXPERIMENT 001 · METHODS</div>
 <h2 id="dialogTitle">Two ways to explore retrieval</h2>
 <h3>Recorded benchmark</h3><p>The test covers all 300 labeled BEIR SciFact queries and 5,183 abstracts. Elasticsearch 9.6.0 retrieves up to 50 BM25 matches. The original MiniLM L6 cross-encoder runs in a separate CPU client and rescores the first 10, 30 or 50 documents. Each query and document share 256 tokens. All four conditions use identical candidate IDs for each query.</p>
@@ -70,7 +70,7 @@ $('method').onclick = () =>
 function showArticle(hit, graded, query, extra) {
   const [title, text] = hit.doc;
   modal(`<div class="eyebrow">SCIFACT · ${esc(hit.id)}</div><h2 id="dialogTitle">${esc(title)}</h2>
- <p><strong>${pick('Query', '질문')}</strong> · ${esc(query)}</p><p>${graded ? (hit.gold ? pick('Labeled relevant · May support or refute the claim.', '관련 논문 · 주장을 지지하거나 반박할 수 있습니다.') : pick('Unjudged · No published relevance label for this pair.', '미평가 · 이 질문과 논문에 대한 관련성 평가가 없습니다.')) : pick('Custom query · No relevance judgments.', '직접 입력 · 관련성 평가가 없습니다.')}</p>
+ <p><strong>${pick('Query', '쿼리')}</strong> · ${esc(query)}</p><p>${graded ? (hit.gold ? pick('Labeled relevant · May support or refute the claim.', '정답 표시된 관련 논문 · 주장을 뒷받침하거나 반박할 수 있습니다.') : pick('Unjudged · No published relevance label for this pair.', '정답 표시 없음 · 이 쿼리와 논문 쌍에는 공개된 관련성 평가가 없습니다.')) : pick('Custom query · No relevance judgments.', '직접 입력 · 정답 데이터가 없습니다.')}</p>
  <p>${esc(extra)}</p><h3>${pick('Abstract', '논문 초록 · 영어 원문')}</h3><p>${esc(text)}</p><a target="_blank" rel="noopener noreferrer" href="https://www.semanticscholar.org/search?q=${encodeURIComponent(title)}">${pick('Find by title on Semantic Scholar', 'Semantic Scholar에서 제목 검색')} ↗</a>`);
 }
 const graphObserver = new ResizeObserver((entries) =>
@@ -152,7 +152,7 @@ function lists(
     const meta = graded
       ? x.gold
         ? pick('<span class="badge">Relevant</span>', '<span class="badge">관련</span>')
-        : pick(' · Unjudged', ' · 미평가')
+        : pick(' · Unjudged', ' · 정답 표시 없음')
       : x.logit != null
         ? ' · logit ' + fmt(x.logit)
         : ' · BM25 ' + fmt(x.bm);
@@ -222,11 +222,11 @@ async function benchmark() {
   let more = input.get('rows') === '10';
   $('simpleHeading').textContent = pick(
     'How many papers should the model rerank?',
-    '모델이 다시 평가할 논문 수',
+    'Rerank할 논문 수',
   );
   $('rankDetailTitle').textContent = pick(
     'Compare two settings, view metrics and set a latency target',
-    '두 설정 비교, 상세 지표와 목표 응답시간 보기',
+    '두 설정 비교, 상세 지표, 목표 응답 시간 보기',
   );
   $('rankDetails').open =
     input.get('details') === 'open' ||
@@ -270,8 +270,8 @@ async function benchmark() {
     $('limit').textContent = ms + ' ms';
     $('recommend').textContent =
       best == null
-        ? pick('No setting fits', '목표 충족 설정 없음')
-        : pick('Best in budget · ', '목표 내 최고 품질 · ') + label(best);
+        ? pick('No setting fits', '목표를 지킨 설정 없음')
+        : pick('Best in budget · ', '목표 안에서 최고 품질 · ') + label(best);
     $('recommend').style.color = best == null ? 'var(--orange)' : '';
     sync();
   }
@@ -302,7 +302,7 @@ async function benchmark() {
     const lag = scores[b].p95 - scores[a].p95;
     $('difference').innerHTML =
       `<strong class="${color(diff)}">${signed(diff)}</strong><span>${pick('95% CI', '95% 신뢰구간')} [${signed(ci[0])}, ${signed(ci[1])}]</span>
-    <p>${a === b ? pick('Choose two different windows to compare.', '서로 다른 후보 수를 선택하세요.') : `${lag > 0 ? '+' : ''}${lag.toFixed(1)} ms p95 · ${ci[0] <= 0 && ci[1] >= 0 ? pick('The interval includes zero.', '신뢰구간에 0이 포함됩니다.') : diff > 0 ? pick('Higher mean quality on this set.', '평균 검색 품질이 높아졌습니다.') : pick('Lower mean quality on this set.', '평균 검색 품질이 낮아졌습니다.')}`}</p>`;
+    <p>${a === b ? pick('Choose two different windows to compare.', '비교하려면 서로 다른 후보 수를 고르세요.') : `${lag > 0 ? '+' : ''}${lag.toFixed(1)} ms p95 · ${ci[0] <= 0 && ci[1] >= 0 ? pick('The interval includes zero.', '신뢰구간에 0이 포함됩니다.') : diff > 0 ? pick('Higher mean quality on this set.', '평균 검색 품질이 높아졌습니다.') : pick('Lower mean quality on this set.', '평균 검색 품질이 낮아졌습니다.')}`}</p>`;
     const groups = {
       All: ids,
       Improved: ids.filter((q) => delta(q) > 0),
@@ -316,7 +316,7 @@ async function benchmark() {
       a === b
         ? pick(
             'Both settings are the same. Choose a different number to see the effect.',
-            '현재 기준과 같은 설정입니다. 다른 후보 수를 선택해 차이를 확인하세요.',
+            '비교 기준과 같은 설정입니다. 다른 후보 수를 골라 차이를 확인하세요.',
           )
         : pick(
             'Compared with ' +
@@ -329,9 +329,9 @@ async function benchmark() {
               countsByChange[1] +
               ' were unchanged.',
             label(a) +
-              ' 기준으로 보면 질문 300개 중 ' +
+              ' 대비 쿼리 300개 중 ' +
               countsByChange[0] +
-              '개는 순위 점수가 올랐고 ' +
+              '개는 nDCG@10이 올랐고 ' +
               countsByChange[2] +
               '개는 떨어졌습니다. 나머지 ' +
               countsByChange[1] +
@@ -344,7 +344,7 @@ async function benchmark() {
             `<div><span>${label(n)}</span><strong>${scores[n].p95.toFixed(1)} ms</strong></div>`,
         )
         .join('') +
-      `<small>${pick('p95 is the time within which 95% of these searches finished. A higher nDCG@10 means relevant papers ranked closer to the top.', '검색 100건 중 약 95건이 이 시간 안에 끝났습니다(p95). 순위 점수(nDCG@10)는 관련 논문이 상위 10개 안에서 앞에 나올수록 높습니다.')}</small>`;
+      `<small>${pick('p95 is the time within which 95% of these searches finished. A higher nDCG@10 means relevant papers ranked closer to the top.', 'p95는 검색의 95%가 끝나는 시간입니다. nDCG@10은 관련 논문이 상위 10개 안에서 위에 나올수록 높습니다.')}</small>`;
     if (!groups[group].length) group = 'All';
     const counts = Object.entries(groups).slice(1);
     $('counts').innerHTML =
@@ -423,11 +423,11 @@ async function benchmark() {
     const score = (n) => 'nDCG@10 · ' + fmt(summary.topics[id][n].ndcg);
     $('query').value = id;
     window.showClaim($('current'), id, topic.text);
-    $('page').textContent = pick('Query #' + id, '질문 ' + id + '번');
+    $('page').textContent = pick('Query #' + id, '쿼리 ' + id + '번');
     $('page').title = list.indexOf(id) + 1 + ' / ' + list.length;
     const found = pool.filter((x) => x.gold).length;
     $('topicStats').innerHTML =
-      `<span>${pick('Query', '질문')} #${id}</span><span>${pick(found + ' of ' + topic.relevant.length + ' labeled papers retrieved', '관련 논문 ' + topic.relevant.length + '개 중 ' + found + '개 검색')}</span><strong class="${color(delta(id))}">Δ ${signed(delta(id))} nDCG@10</strong><button class="textlink" id="gold">${pick('View labels', '관련 문서 보기')}</button><a href="?mode=live&lang=${window.labLocale.lang}#${new URLSearchParams({ text: topic.text, window: b || 10 })}">${pick('Try live', '직접 실행')} ↗</a>`;
+      `<span>${pick('Query', '쿼리')} #${id}</span><span>${pick(found + ' of ' + topic.relevant.length + ' labeled papers retrieved', '관련 논문 ' + topic.relevant.length + '개 중 ' + found + '개 찾음')}</span><strong class="${color(delta(id))}">Δ ${signed(delta(id))} nDCG@10</strong><button class="textlink" id="gold">${pick('View labels', '관련 문서 보기')}</button><a href="?mode=live&lang=${window.labLocale.lang}#${new URLSearchParams({ text: topic.text, window: b || 10 })}">${pick('Try live', '직접 실행')} ↗</a>`;
     window.linkRankingExample?.(id);
     window.describeExample?.(id, (q) => {
       id = q;
@@ -438,15 +438,15 @@ async function benchmark() {
     $('queryReading').textContent = found
       ? pick(
           `First labeled paper in each list, #${rank(left)} → #${rank(right)}. Only the first ten places contribute to the score.`,
-          `각 목록의 첫 관련 논문은 ${rank(left)}위 → ${rank(right)}위입니다. 점수에는 상위 10편만 반영됩니다.`,
+          `첫 관련 논문은 ${rank(left)}위 → ${rank(right)}위입니다. 점수에는 상위 10개만 반영됩니다.`,
         )
       : pick(
           'The first 50 papers contain no labeled evidence. Both scores are zero. Reranking all 50 still leaves the right paper out.',
-          '처음 찾은 50편에 관련 논문이 없어 두 점수가 모두 0입니다. 50편 전부를 다시 정렬해도 빠진 논문은 찾을 수 없습니다.',
+          'BM25가 찾은 50개 안에 관련 논문이 없어 두 점수 모두 0입니다. 50개 전부를 rerank해도 후보에 없는 논문은 찾을 수 없습니다.',
         );
     $('gold').onclick = () =>
       modal(
-        `<div class="eyebrow">${pick('PUBLISHED RELEVANCE LABELS', '공개 관련성 평가 자료')}</div><h2 id="dialogTitle">${esc(topic.text)}</h2>` +
+        `<div class="eyebrow">${pick('PUBLISHED RELEVANCE LABELS', '공개된 정답 데이터')}</div><h2 id="dialogTitle">${esc(topic.text)}</h2>` +
           topic.relevant
             .map(
               (d) =>
@@ -470,7 +470,7 @@ async function benchmark() {
       },
       foot: pick(
         'Green marks labeled evidence. A match may support or refute the claim.',
-        '초록색은 관련 논문입니다. 질문의 주장을 지지하거나 반박할 수 있습니다.',
+        '초록색은 정답 표시된 관련 논문입니다. 쿼리의 주장을 뒷받침하거나 반박할 수 있습니다.',
       ),
       open: (x) => {
         const info = (n, arr) =>
@@ -495,8 +495,8 @@ async function benchmark() {
   }
   const c = summary.contrasts['30-50'];
   $('findings').innerHTML = ko
-    ? `<p><b>후보 30개 → 50개</b>질문 ${c.wins}개는 개선되고 ${c.losses}개는 하락했습니다. 평균 변화는 ${signed(c.mean)}입니다. ${c.ci[0] <= 0 && c.ci[1] >= 0 ? '신뢰구간에 0이 포함돼 평균 효과가 있다고 단정할 수 없습니다.' : '신뢰구간에 0이 포함되지 않습니다.'}</p>
-<p><b>첫 검색이 정하는 한계</b>평균 Recall@50은 ${fmt(summary.recall50)}입니다. 질문 ${summary.misses}개는 후보에 관련 문서가 없었습니다. 이 질문들도 모든 평균에 포함했습니다.</p>
+    ? `<p><b>후보 30개 → 50개</b>쿼리 ${c.wins}개는 좋아지고 ${c.losses}개는 나빠졌습니다. 평균 변화는 ${signed(c.mean)}입니다. ${c.ci[0] <= 0 && c.ci[1] >= 0 ? '신뢰구간이 0을 포함하므로 평균적으로 효과가 있다고 단정할 수 없습니다.' : '신뢰구간에 0이 포함되지 않습니다.'}</p>
+<p><b>1차 검색이 정하는 한계</b>평균 Recall@50은 ${fmt(summary.recall50)}입니다. 쿼리 ${summary.misses}개는 후보에 관련 문서가 없었습니다. 이 쿼리들도 모든 평균에 포함했습니다.</p>
 <p><b>기기 한 대에서 요청 1,200건</b>${esc(meta.cpu)}에서 Elasticsearch ${esc(meta.es)}와 MiniLM L6를 실행했습니다. ${esc(meta.date)} 측정 기준이며 p95는 설정별 300건으로 계산했습니다.</p>`
     : `<p><b>The 30 → 50 test</b>${c.wins} queries improved and ${c.losses} fell. The mean change was ${signed(c.mean)}. ${c.ci[0] <= 0 && c.ci[1] >= 0 ? 'These data are consistent with no average gain.' : 'This interval excludes zero for this sample.'}</p>
  <p><b>Retrieval sets the ceiling</b>Mean recall@50 was ${fmt(summary.recall50)}. For ${summary.misses} questions no labeled document reached the candidate pool. We kept those queries in every average.</p>
@@ -620,7 +620,7 @@ function playground() {
           : '') +
         pick(
           'This view has no relevance labels. Open the abstract to check whether it answers your question.',
-          '직접 검색 화면에는 정답 표시가 없습니다. 초록을 열어 질문에 답하는 논문인지 확인하세요.',
+          '직접 검색한 결과에는 정답 표시가 없습니다. 초록을 열어 검색 의도에 맞는 논문인지 확인하세요.',
         );
     lists($('rankings'), {
       left,
@@ -636,7 +636,7 @@ function playground() {
         render();
       },
       foot: right
-        ? `${pick(overlap + ' of ' + k + ' documents in common', k + '개 중 공통 문서 ' + overlap + '개')} · ${active ? pick('Both columns reuse the same model scores.', '두 목록은 같은 모델 점수를 재사용합니다.') : pick('Compare ranks across the different scoring scales.', '점수 기준이 다르므로 순위를 비교하세요.')}`
+        ? `${pick(overlap + ' of ' + k + ' documents in common', k + '개 중 공통 문서 ' + overlap + '개')} · ${active ? pick('Both columns reuse the same model scores.', '두 결과 모두 같은 모델 점수를 재사용합니다.') : pick('Compare ranks across the different scoring scales.', '점수 척도가 서로 다르므로 순위로 비교하세요.')}`
         : pick(
             'Keyword matches in the SciFact corpus.',
             'SciFact에서 키워드가 일치하는 결과입니다.',
@@ -646,7 +646,7 @@ function playground() {
         const detail = right
           ? pos >= 0
             ? ' → MiniLM #' + (pos + 1) + ' (logit ' + fmt(right[pos].logit) + ')'
-            : pick(' · Outside the reranking window', ' · reranking 범위 밖')
+            : pick(' · Outside the reranking window', ' · rerank 범위 밖')
           : '';
         showArticle(
           x,
@@ -681,7 +681,7 @@ function playground() {
           d.pool.length
             ? pick(
                 'Reranking is off. Select a window to compare.',
-                'Reranking을 껐습니다. 비교할 후보 수를 선택하세요.',
+                'Reranking이 꺼져 있습니다. 비교할 후보 수를 고르세요.',
               )
             : pick('No keyword matches.', '일치하는 키워드가 없습니다.'),
         );
@@ -694,7 +694,7 @@ function playground() {
       state(
         pick(
           'Reranking ' + d.done + ' of ' + d.limit + ' documents…',
-          '문서 ' + d.limit + '개 중 ' + d.done + '개 reranking 중…',
+          '문서 ' + d.limit + '개 중 ' + d.done + '개 rerank 완료…',
         ),
       );
     } else if (d.type === 'ranked') {
@@ -705,7 +705,7 @@ function playground() {
       state(
         pick(
           'Search complete. Change the window to rerun. Custom queries have no relevance labels.',
-          '검색이 끝났습니다. 후보 수를 바꾸면 다시 실행합니다. 직접 입력한 질문에는 평가 자료가 없습니다.',
+          '검색이 끝났습니다. 후보 수를 바꾸면 다시 실행합니다. 직접 입력한 검색어에는 정답 데이터가 없습니다.',
         ),
       );
     } else if (d.type === 'error') {
@@ -729,7 +729,7 @@ function playground() {
       stop(
         pick(
           'Stopped. Change the query or press Search to try again.',
-          '중지했습니다. 질문을 바꾸거나 검색을 눌러 다시 실행하세요.',
+          '중지했습니다. 검색어를 바꾸거나 검색을 눌러 다시 실행하세요.',
         ),
       );
       return;
@@ -739,7 +739,7 @@ function playground() {
       state(
         pick(
           'Enter an English question or choose an example.',
-          '영어 질문을 입력하거나 예시를 선택하세요.',
+          '영어 검색어를 입력하거나 예시를 고르세요.',
         ),
         true,
       );
@@ -820,6 +820,6 @@ else
     console.error(err);
     $('loading').textContent = pick(
       'Could not load the recorded run. Check your connection and reload.',
-      '실측 기록을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.',
+      '측정 기록을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.',
     );
   });

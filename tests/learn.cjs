@@ -50,7 +50,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
         if (tag === '002.800') assert.match(readings, /20.*1.*21.*20/);
         if (tag === 'budget10') assert.match(readings, /232.*22.*210/);
         if (tag === 'budget20') assert.match(readings, /232.*232.*20/);
-        if (tag === '005') assert.match(readings, /8 of their|8편/);
+        if (tag === '005') assert.match(readings, /8 of their|8개가/);
         if (tag === '006') assert.match(readings, /10.*50.*5/);
         if (tag === '008.4') assert.match(text, /T07/);
         if (tag === '009.16') assert.match(readings, /T20.*T16/);

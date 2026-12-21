@@ -55,7 +55,7 @@ const { pathToFileURL } = require('node:url');
     await p.waitForSelector('#graded .hit');
     assert.match(await p.innerText('#current'), /후성유전체/);
     await p.click('#method');
-    assert.match(await p.innerText('#body'), /실시간 검색/);
+    assert.match(await p.innerText('#body'), /브라우저 검색/);
     await p.keyboard.press('Escape');
     await fits();
     await language('en', '#graded .hit');

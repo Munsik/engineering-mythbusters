@@ -32,16 +32,16 @@ export function mountBudget(rows, topics, names, inspect) {
   let k = depths.includes(+params.get('k')) ? +params.get('k') : 5;
   let ms = Number(params.get('ms') || 10);
   if (!Number.isInteger(ms) || ms < 1 || ms > 1000) ms = 10;
-  el.innerHTML = `<div class="heading"><h2>${t('Choose a deadline and a result count', '목표 시간과 문서 수 설정')}</h2>
- <button id="auditCSV" class="textlink">${t('Export 300 queries ↓', '질문 300개 CSV ↓')}</button></div>
- <p>${t('Set how many papers your RAG system passes to the model and how much time retrieval can take.', 'RAG가 모델에 전달할 논문 수와 검색에 쓸 수 있는 시간을 정하세요.')}</p>
+  el.innerHTML = `<div class="heading"><h2>${t('Choose a deadline and a result count', '목표 응답 시간과 문서 수 설정')}</h2>
+ <button id="auditCSV" class="textlink">${t('Export 300 queries ↓', '쿼리 300개 CSV ↓')}</button></div>
+ <p>${t('Set how many papers your RAG system passes to the model and how much time retrieval can take.', 'RAG에서 모델에 넘길 논문 수와, 검색에 허용할 응답 시간을 정하세요.')}</p>
  <div class="controls">
  <label>${t('Top results to check', '확인할 상위 문서 수')} <select id="depthK">${depths.map((n) => '<option value="' + n + '">Top ' + n + '</option>').join('')}</select></label>
- <label>${t('Retrieval budget', '검색 목표 시간')} <input type="number" min="1" max="1000" required step="1" id="targetMs"> ms</label>
+ <label>${t('Retrieval budget', '목표 검색 응답 시간')} <input type="number" min="1" max="1000" required step="1" id="targetMs"> ms</label>
  <div class="presets">${[5, 10, 20, 550].map((n) => '<button data-ms="' + n + '">' + n + ' ms</button>').join('')}</div></div>
  <div id="decision" role="status"></div><p class="reading" id="deadlineReading"></p>
  <div id="impact"></div>
- <p class="hint">${t('Each bar counts queries with at least one labeled paper in the top K within the deadline. Select the count to see which queries exceeded the time limit. Changing K only changes the cutoff. All times include the full recorded search and exclude answer generation.', '막대는 상위 K개에 관련 논문이 하나 이상 있고 검색 시간도 지킨 질문 수입니다. 초과 건수를 누르면 해당 질문을 볼 수 있습니다. K는 결과를 읽는 범위만 바꿉니다. 응답시간은 검색 전 과정을 실측한 값이며 답변 생성은 제외합니다.')}</p>`;
+ <p class="hint">${t('Each bar counts queries with at least one labeled paper in the top K within the deadline. Select the count to see which queries exceeded the time limit. Changing K only changes the cutoff. All times include the full recorded search and exclude answer generation.', '막대는 상위 K개 안에 관련 논문이 하나 이상 있고 목표 시간도 지킨 쿼리 수입니다. 목표 초과 건수를 누르면 해당 쿼리를 볼 수 있습니다. K를 바꾸면 결과를 보는 범위만 바뀝니다. 응답 시간은 검색 전 과정을 측정한 값이며, 답변 생성 시간은 뺐습니다.')}</p>`;
   const depth = el.querySelector('#depthK'),
     target = el.querySelector('#targetMs');
   depth.value = k;
@@ -70,11 +70,11 @@ export function mountBudget(rows, topics, names, inspect) {
           )
         : t(
             `${found - timely} took longer than ${ms} ms, leaving ${timely} on time.`,
-            `그중 ${found - timely}건이 ${ms}ms를 넘겨 ${timely}건만 제시간에 도착했습니다.`,
+            `그중 ${found - timely}건은 ${ms}ms를 넘겨, ${timely}건만 목표 시간 안에 도착했습니다.`,
           );
     el.querySelector('#deadlineReading').textContent = t(
       `Hybrid (RRF 60) found evidence in the first ${k} results for ${found} queries. ${timing} The p95 is the time by which 95% of all searches finished.`,
-      `하이브리드(RRF, rank_constant 60)는 ${found}건에서 상위 ${k}편 안에 관련 논문을 찾았습니다. ${timing} p95는 전체 검색의 95%가 끝난 시점입니다.`,
+      `하이브리드(RRF, rank_constant 60)는 쿼리 ${found}개에서 상위 ${k}개 안에 관련 논문을 찾았습니다. ${timing} p95는 전체 검색의 95%가 끝나는 시간입니다.`,
     );
     el.querySelector('#decision').textContent = best
       ? t(
@@ -87,18 +87,18 @@ export function mountBudget(rows, topics, names, inspect) {
             ' queries. We count methods that met the p95 target and break ties by lower p95.',
           '이번 측정에서 ' +
             names[best.method] +
-            ' 방식은 p95 목표를 충족했고, 질문 ' +
+            ' 방식이 p95 목표를 지켰고, 쿼리 ' +
             count +
             '개 중 ' +
             best.onTime.length +
-            '개에서 시간 안에 관련 논문을 찾았습니다. 동률이면 p95가 더 낮은 방식을 선택합니다.',
+            '개에서 목표 시간 안에 관련 논문을 찾았습니다. 건수가 같으면 p95가 더 낮은 방식을 고릅니다.',
         )
-      : t('No recorded method met this p95 budget.', '이 p95 목표를 충족한 검색 방식이 없습니다.');
+      : t('No recorded method met this p95 budget.', '이 p95 목표를 지킨 검색 방식이 없습니다.');
     const impact = el.querySelector('#impact');
     impact.innerHTML = results
       .map(
         (x) =>
-          `<div class="impactRow ${best === x ? 'best' : ''}"><strong>${names[x.method]}</strong><div class="impactBar" title="${x.onTime.length} / ${count}"><i style="width:${(100 * x.onTime.length) / count}%"></i></div><b>${x.onTime.length} / ${count}</b><span>${t('All hits ', '전체 적중 ')}${x.hits.length}</span><span class="${x.fits ? 'good' : 'bad'}">p95 ${x.p95.toFixed(1)} ms ${x.fits ? '✓' : '×'}</span><button class="textlink" data-over="${x.method}" ${x.late.length ? '' : 'disabled'}>${t('Late ', '시간 초과 ')}${x.late.length}${x.late.length ? ' ↗' : ''}</button></div>`,
+          `<div class="impactRow ${best === x ? 'best' : ''}"><strong>${names[x.method]}</strong><div class="impactBar" title="${x.onTime.length} / ${count}"><i style="width:${(100 * x.onTime.length) / count}%"></i></div><b>${x.onTime.length} / ${count}</b><span>${t('All hits ', '전체 Hits ')}${x.hits.length}</span><span class="${x.fits ? 'good' : 'bad'}">p95 ${x.p95.toFixed(1)} ms ${x.fits ? '✓' : '×'}</span><button class="textlink" data-over="${x.method}" ${x.late.length ? '' : 'disabled'}>${t('Late ', '목표 초과 ')}${x.late.length}${x.late.length ? ' ↗' : ''}</button></div>`,
       )
       .join('');
     for (const x of results) {
