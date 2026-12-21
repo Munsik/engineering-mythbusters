@@ -87,6 +87,10 @@
   gap: 18px;
   align-items: start;
 }
+.mythLayout > *,
+.mythHead > * {
+  min-width: 0;
+}
 .mythList ol {
   list-style: none;
   margin: 0;
