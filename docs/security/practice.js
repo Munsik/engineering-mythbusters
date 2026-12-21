@@ -1,0 +1,288 @@
+// Security decision practice: read a policy, call each synthetic case, then see
+// how every rule judged the same record. All values come from practice-facts.json,
+// which scripts/security_facts.py copies from Engineering Notes. Nothing is run here.
+window.mountSecurityPractice = async () => {
+  const { pick: t, lang } = window.labLocale;
+  const ko = lang === 'ko';
+  const L = ko ? 0 : 1;
+  const main = document.querySelector('main');
+  const key = 'mythbusters:security';
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const arrow =
+    '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+  let data;
+  try {
+    const root = new URL(document.body.dataset.root, location.href);
+    const res = await fetch(new URL('security/practice-facts.json', root));
+    data = await res.json();
+  } catch (e) {
+    main.innerHTML = `<p>${t('The exercise data could not be loaded.', '실습 데이터를 불러오지 못했습니다.')} <a href="practice-facts.json">practice-facts.json</a></p>`;
+    return;
+  }
+  const { areas, exercises } = data;
+  const states = ['1', '0', '?'];
+  const areaName = (k) => areas.find((a) => a.id === k).title[L];
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(key)) || {};
+  } catch {
+    saved = {};
+  }
+  const store = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(saved));
+    } catch {}
+  };
+  const params = new URLSearchParams(location.search);
+  let area = areas.some((a) => a.id === params.get('area')) ? params.get('area') : 'all';
+  const visible = () => exercises.filter((e) => area === 'all' || e.area === area);
+  let current = exercises.find((e) => e.id === params.get('ex')) || visible()[0];
+  let caseIndex = current.start;
+  let showGrid = false;
+
+  // Framing that Notes uses for a few exercises. 10 and 28 compare alerts with a
+  // separately confirmed outcome; 21 compares each control with the combined setup.
+  const truth = (e) => e.id === '10' || e.id === '28';
+  const prediction = (e) => e.id === '21';
+  const label = (e, v) => e.outcomes[L][states.indexOf(v)];
+  const policyLabel = (e, c) => {
+    const v = c.policy;
+    if (e.id === '17' && v === '0')
+      return c.key === 'E' ? t('Normal controls · excluded', '정상 대조군 · 분모 제외') : t('One missed violation', '미탐 1건');
+    if (e.id === '36' && v === '1') return t('Records agree for this interval', '해당 구간의 기록 일치');
+    if (e.id === '06' && v === '0') return t('Control operation not established', '통제 작동을 입증할 수 없음');
+    if (e.id === '20' && c.key === 'B') return t('Settled · assess recovery', '이미 송금됨 · 회수 가능성 검토');
+    if (truth(e)) return v === '1' ? t('Confirmed violation', '조사로 확인한 위반') : t('Confirmed legitimate activity', '조사로 확인한 정상 업무');
+    return label(e, v);
+  };
+  // How a rule's output reads against the policy decision for one case.
+  const compare = (e, c, out) => {
+    if (out === '?' && c.policy !== '?')
+      return ['unknown', truth(e) ? t('Alert status unknown', '경보 여부 미확인') : t('Unresolved for missing evidence', '기록이 없어 판단 보류')];
+    if (truth(e)) {
+      if (c.policy === '1') return out === '1' ? ['same', t('True positive', '정탐')] : ['diff', t('False negative', '미탐')];
+      return out === '1' ? ['diff', t('False positive', '오탐')] : ['same', t('True negative', '정상 무경보')];
+    }
+    if (out !== c.policy) return ['diff', prediction(e) ? t('Differs from the combined setup', '병행 예상과 다름') : t('Differs from policy', '업무 판단과 다름')];
+    return ['same', prediction(e) ? t('Same as the combined setup', '병행 예상과 같음') : t('Same as policy', '업무 판단과 같음')];
+  };
+  const mismatches = (e, j) => e.cases.filter((c) => c.rules[j] !== c.policy);
+  const progress = (e) => Object.keys(saved[e.id] || {}).length;
+
+  document.title = t('Security decision practice', '보안 판단 실습') + ' | Engineering Mythbusters';
+  main.innerHTML = `<div class="mythHead"><div><div class="guideTag">${t('SECURITY DECISIONS', '보안 판단 실습')}</div>
+<h1>${t('Call each case first, then see how each rule judged it', '사례를 먼저 판단하고, 판정 기준별 결과와 비교하기')}</h1>
+<p>${t(`${exercises.length} security decision exercises with simulated cases. Read the policy, make your call on a case, then see how each rule decides the same record and which rule stays closest to the policy.`, `가상 사례로 만든 보안 판단 실습 ${exercises.length}개입니다. 정책을 읽고 사례마다 판정을 먼저 골라 보세요. 같은 기록에 여러 판정 기준을 적용했을 때 결과가 어떻게 갈리고, 어떤 기준이 정책에 가장 가까운지 확인할 수 있습니다.`)}</p>
+<p class="spNote">${t('These are not product measurements. The Engineering Notes author wrote the cases, the policy and the rules, and every result below is the recorded output of two identical runs published with the article.', '제품이나 서비스를 측정한 결과가 아닙니다. 사례와 정책, 판정 기준은 Engineering Notes 작성자가 정했고, 아래 결과는 글과 함께 공개한 실행 기록 두 번이 일치한 값입니다.')}</p></div>
+<div class="mythScore" id="spScore" role="status"></div></div>
+<div class="mythFilters" role="group" aria-label="${t('Area', '분야')}" id="spFilters"></div>
+<div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Exercises', '실습 목록')}"><ol id="spList"></ol></div>
+<section class="mythCard spCard" id="spCard" tabindex="-1" aria-live="polite"></section></div>`;
+  const $ = (id) => document.getElementById(id);
+
+  function score() {
+    const tried = exercises.filter((e) => progress(e));
+    let calls = 0,
+      hits = 0;
+    for (const e of exercises)
+      for (const [k, g] of Object.entries(saved[e.id] || {})) {
+        if (g === 'skip') continue;
+        calls++;
+        if (e.cases.find((c) => c.key === k)?.policy === g) hits++;
+      }
+    $('spScore').innerHTML = `<div class="meter"><i style="width:${(tried.length / exercises.length) * 100}%"></i></div>
+<b>${t(`${tried.length} of ${exercises.length} exercises started`, `${exercises.length}개 중 ${tried.length}개 실습`)}</b>
+<span>${calls ? t(`Your calls matched the policy in ${hits} of ${calls} cases`, `판정 ${calls}건 중 ${hits}건이 업무 판단과 일치`) : t('Call a case to start scoring', '사례를 판정하면 일치한 수를 셉니다')}</span>
+${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start over', '처음부터 다시')}</button>` : ''}`;
+    const reset = $('spReset');
+    if (reset)
+      reset.onclick = () => {
+        saved = {};
+        store();
+        caseIndex = current.start;
+        showGrid = false;
+        render(true);
+      };
+  }
+
+  function filters() {
+    const all = [['all', t('All', '전체')], ...areas.map((a) => [a.id, a.title[L]])];
+    $('spFilters').innerHTML = all
+      .map(([k, name]) => {
+        const count = k === 'all' ? exercises.length : exercises.filter((e) => e.area === k).length;
+        return `<button type="button" data-area="${k}" aria-pressed="${area === k}">${esc(name)} <small>${count}</small></button>`;
+      })
+      .join('');
+    for (const b of $('spFilters').querySelectorAll('button'))
+      b.onclick = () => {
+        area = b.dataset.area;
+        if (area !== 'all' && current.area !== area) open(visible().find((e) => !progress(e)) || visible()[0]);
+        render();
+      };
+  }
+
+  function list() {
+    $('spList').innerHTML = visible()
+      .map((e) => {
+        const n = progress(e);
+        const state = !n ? 'open' : n === e.cases.length ? 'hit' : 'seen';
+        const mark = { open: '', seen: '•', hit: '✓' }[state];
+        return `<li><button type="button" data-ex="${e.id}" class="state-${state}" ${e === current ? 'aria-current="true"' : ''}>
+<span class="mark" aria-hidden="true">${mark}</span><span><small>${esc(areaName(e.area))}${n ? ` · ${t(`${n}/${e.cases.length} cases`, `사례 ${n}/${e.cases.length}`)}` : ''}</small>${esc(e.title[L])}</span></button></li>`;
+      })
+      .join('');
+    for (const b of $('spList').querySelectorAll('button'))
+      b.onclick = () => {
+        open(exercises.find((e) => e.id === b.dataset.ex));
+        render(true);
+      };
+    const ol = $('spList'),
+      item = ol.querySelector('[aria-current]')?.parentElement;
+    if (item) {
+      if (ol.scrollHeight > ol.clientHeight) ol.scrollTop = Math.max(0, item.offsetTop - ol.clientHeight / 3);
+      if (ol.scrollWidth > ol.clientWidth) ol.scrollLeft = Math.max(0, item.offsetLeft - 8);
+    }
+  }
+
+  function open(e) {
+    current = e;
+    const done = saved[e.id] || {};
+    const firstOpen = e.cases.findIndex((c) => !done[c.key]);
+    caseIndex = firstOpen < 0 ? e.start : firstOpen;
+    showGrid = false;
+  }
+
+  function sync() {
+    const u = new URL(location.href);
+    u.searchParams.set('ex', current.id);
+    if (area === 'all') u.searchParams.delete('area');
+    else u.searchParams.set('area', area);
+    history.replaceState(null, '', u);
+  }
+
+  function grid(e) {
+    const head = `<tr><th scope="col">${t('Case', '사례')}</th><th scope="col">${prediction(e) ? t('Expected, combined', '병행 예상') : t('Policy', '업무 판단')}</th>${e.methods[L].map((m, j) => `<th scope="col" title="${esc(e.hints[j][L])}">${esc(m)}</th>`).join('')}</tr>`;
+    const rows = e.cases
+      .map((c, i) => {
+        const cells = c.rules
+          .map((v) => {
+            const [tone, text] = compare(e, c, v);
+            return `<td class="cell-${tone}" title="${esc(text)}"><span>${esc(label(e, v))}</span></td>`;
+          })
+          .join('');
+        return `<tr${i === caseIndex ? ' class="spRowNow"' : ''}><th scope="row"><button type="button" class="textlink" data-goto="${i}">${esc(c.name[L])}</button></th><td class="cell-policy">${esc(policyLabel(e, c))}</td>${cells}</tr>`;
+      })
+      .join('');
+    const foot = `<tr><th scope="row" colspan="2">${truth(e) ? t('False positives and misses', '오탐과 미탐') : prediction(e) ? t('Differs from combined', '병행 예상과 다름') : e.id === '17' ? t('Groups differing from policy', '업무 기준과 다른 묶음') : t('Differs from policy', '업무 판단과 다름')}</th>${e.methods[L].map((_, j) => `<td class="cell-count"><b>${mismatches(e, j).length}</b> / ${e.cases.length}</td>`).join('')}</tr>`;
+    return `<div class="spGridWrap"><table class="spGrid"><caption>${t('Every case under every rule. Orange cells differ from the policy decision. Yellow cells stay unresolved because evidence is missing. The totals count both.', '모든 사례에 모든 기준을 적용한 결과입니다. 주황색 칸은 업무 판단과 다른 판정이고, 노란색 칸은 기록이 없어 판단을 보류한 결과입니다. 합계에는 둘 다 들어갑니다.')}</caption><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+  }
+
+  function card(focus) {
+    const e = current;
+    const box = $('spCard');
+    const c = e.cases[caseIndex];
+    const done = saved[e.id] || {};
+    const guess = done[c.key];
+    const i = visible().indexOf(e);
+    const article = e.url[L];
+    const head = `<div class="mythMeta"><span>${esc(areaName(e.area))}</span><span>${i >= 0 ? t(`Exercise ${i + 1} of ${visible().length}`, `${visible().length}개 중 ${i + 1}번째`) : ''}</span><span>${t(`${e.cases.length} simulated cases`, `가상 사례 ${e.cases.length}건`)}</span></div>
+<h2>${esc(e.title[L])}</h2><p class="mythContext">${esc(e.opening[L])}</p>
+<div class="spPolicy"><b>${t('Policy for this exercise', '이번 실습의 정책')}</b><p>${esc(e.policy[L])}</p></div>`;
+    const picker = `<div class="spStep"><span class="spStepNo">1</span><div><b>${t('Pick a case', '사례 고르기')}</b>
+<div class="spCases" role="group" aria-label="${t('Cases', '사례')}">${e.cases
+      .map((x, k) => {
+        const g = done[x.key];
+        const st = !g ? '' : g === 'skip' ? ' seen' : g === x.policy ? ' hit' : ' miss';
+        return `<button type="button" data-case="${k}" class="spCase${st}" aria-pressed="${k === caseIndex}">${esc(x.name[L])}</button>`;
+      })
+      .join('')}</div>
+<div class="spFacts" aria-label="${t('Evidence for this case', '이 사례의 기록')}">${c.facts[L].map((f) => `<span>${esc(f)}</span>`).join('')}</div></div></div>`;
+    let body;
+    if (!guess) {
+      body = `<div class="spStep"><span class="spStepNo">2</span><div><b>${prediction(e) ? t('With both controls in place, what happens to this transfer?', '두 장치를 함께 쓰면 이 전송은 어떻게 될까요?') : t('Under this policy, what is the right call?', '정책대로라면 어떻게 판정해야 할까요?')}</b>
+<div class="mythGuess spGuess">${states.map((v) => `<button type="button" data-guess="${v}">${esc(label(e, v))}</button>`).join('')}</div>
+<button type="button" class="textlink mythSkip" data-guess="skip">${t('Show the answer without calling it', '판정하지 않고 결과 보기')}</button></div></div>`;
+    } else {
+      const policy = policyLabel(e, c);
+      const verdict =
+        guess === 'skip'
+          ? ''
+          : guess === c.policy
+            ? t(`You said “${label(e, guess)}”. That matches.`, `내 판정 “${label(e, guess)}”, 업무 판단과 일치합니다.`)
+            : t(`You said “${label(e, guess)}”. The policy decision differs.`, `내 판정 “${label(e, guess)}”, 업무 판단과 다릅니다.`);
+      const tone = guess === 'skip' ? 'unproven' : guess === c.policy ? 'true' : 'false';
+      const tiles = e.methods[L]
+        .map((m, j) => {
+          const [cls, text] = compare(e, c, c.rules[j]);
+          return `<div class="spTile tile-${cls}"><span>${esc(m)}</span><b>${esc(label(e, c.rules[j]))}</b><small>${esc(text)}</small><em>${esc(e.hints[j][L])}</em></div>`;
+        })
+        .join('');
+      const nextCase = e.cases.findIndex((x, k) => k > caseIndex && !done[x.key]);
+      const anyOpen = e.cases.findIndex((x) => !done[x.key]);
+      const target = nextCase >= 0 ? nextCase : anyOpen;
+      body = `<div class="verdict v-${tone}" role="status"><b>${esc((prediction(e) ? t('Expected with both controls', '병행 구성의 예상') : truth(e) ? t('Investigation', '조사 결과') : t('Policy decision', '업무 판단')) + ' · ' + policy)}</b>${verdict ? `<span>${esc(verdict)}</span>` : ''}</div>
+<p class="takeaway">${esc(c.reason[L])}</p>
+<h3>${t('Each rule on the same record', '같은 기록에 기준별로 적용하면')}</h3>
+<div class="spTiles">${tiles}</div>
+<div class="mythActions spActions">${target >= 0 ? `<button type="button" class="guideAction" data-goto="${target}">${t('Next case', '다음 사례')} ${arrow}</button>` : `<button type="button" class="guideAction" data-next-ex>${t('Next exercise', '다음 실습')} ${arrow}</button>`}
+<button type="button" class="textlink" data-grid>${showGrid ? t('Hide the full results', '전체 결과표 닫기') : t('See every case under every rule', '전체 결과표 보기')}</button></div>`;
+    }
+    const finished = e.cases.every((x) => done[x.key]);
+    const summary =
+      finished || showGrid
+        ? `${finished ? `<p class="spSummary">${t(`Decisions that differ from policy, out of ${e.cases.length} cases: ${e.methods[L].map((m, j) => `${m} ${mismatches(e, j).length}`).join(', ')}.`, `업무 판단과 다른 판정 수 · ${e.methods[L].map((m, j) => `${m} ${mismatches(e, j).length}건`).join(', ')} (전체 ${e.cases.length}건)`)}</p>` : ''}${grid(e)}`
+        : '';
+    const tail = `<div class="spMore"><p class="action"><b>${t('In practice', '실무에서는')}</b>${esc(e.next[L])}</p>
+<details><summary>${t('Rules as written', '판정식 보기')}</summary><ol>${e.methods[L].map((m, j) => `<li><b>${esc(m)}</b> <code>${esc(e.predicates[j])}</code></li>`).join('')}</ol><p><a class="textlink" href="${esc(e.plan)}" rel="noopener">plan.json</a></p></details>
+<p class="spLinks"><a class="textlink" href="${esc(article)}#key-takeaway" data-notes-takeaway>${t('Read the key takeaway in Engineering Notes', 'Notes 글에서 핵심 판단 읽기')} ${arrow}</a></p></div>`;
+    box.innerHTML = head + picker + body + summary + tail;
+    for (const b of box.querySelectorAll('[data-case]'))
+      b.onclick = () => {
+        caseIndex = Number(b.dataset.case);
+        render();
+        box.querySelector(`[data-case="${caseIndex}"]`)?.focus({ preventScroll: true });
+      };
+    for (const b of box.querySelectorAll('[data-guess]'))
+      b.onclick = () => {
+        saved[e.id] = { ...(saved[e.id] || {}), [c.key]: b.dataset.guess };
+        store();
+        render();
+        box.querySelector('.verdict')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      };
+    for (const b of box.querySelectorAll('[data-goto]'))
+      b.onclick = () => {
+        caseIndex = Number(b.dataset.goto);
+        render();
+        box.querySelector('.spCases')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      };
+    const gridBtn = box.querySelector('[data-grid]');
+    if (gridBtn)
+      gridBtn.onclick = () => {
+        showGrid = !showGrid;
+        render();
+      };
+    const nextEx = box.querySelector('[data-next-ex]');
+    if (nextEx)
+      nextEx.onclick = () => {
+        const v = visible();
+        const k = v.indexOf(e);
+        const after = [...v.slice(k + 1), ...v.slice(0, k)];
+        open(after.find((x) => !progress(x)) || after[0] || e);
+        render(true);
+      };
+    if (focus) {
+      box.focus({ preventScroll: true });
+      if (innerWidth <= 960) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+
+  function render(focus) {
+    score();
+    filters();
+    list();
+    card(focus);
+    sync();
+  }
+  render();
+};

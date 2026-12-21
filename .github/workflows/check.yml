@@ -15,13 +15,16 @@ jobs:
       - run: node --check docs/app.js
       - run: node --check docs/myths/content.js && node --check docs/myths/checks.js && node --check docs/myths/board.js && node --check tests/myths.cjs
       - run: python3 scripts/myth_facts.py --check && node tests/myths.mjs
-      - name: Check the Engineering Notes numbers behind the myth board
+      - run: node --check docs/security/practice.js && node --check tests/security.cjs && python3 scripts/security_facts.py --check
+      - name: Check the Engineering Notes numbers and exercises copied here
         run: |
           commit=$(python3 -c "import json; print(json.load(open('docs/myths/notes-facts.json'))['source']['commit'])")
           git init -q "$RUNNER_TEMP/notes"
           git -C "$RUNNER_TEMP/notes" fetch -q --depth 1 https://github.com/Munsik/engineering-notes "$commit"
           git -C "$RUNNER_TEMP/notes" checkout -q FETCH_HEAD
           python3 scripts/notes_facts.py --notes "$RUNNER_TEMP/notes" --check
+          test "$commit" = "$(python3 -c "import json; print(json.load(open('docs/security/practice-facts.json'))['source']['commit'])")"
+          python3 scripts/security_facts.py --notes "$RUNNER_TEMP/notes" --check
       - run: node --check docs/locale.js && node --check docs/airline-ko.js && node --check docs/claims-ko.js
       - run: node tests/budget.mjs
       - run: node tests/fusion.mjs && node --check docs/native/lab.mjs
@@ -68,6 +71,19 @@ jobs:
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 20); do curl -sf http://127.0.0.1:8000/ > /dev/null && break; sleep 0.5; done
           node tests/myths.cjs http://127.0.0.1:8000/
+      - name: Call every security exercise case in Chrome
+        run: |
+          python3 -m http.server 8001 --directory docs > "$RUNNER_TEMP/server-security.log" 2>&1 &
+          for i in $(seq 20); do curl -sf http://127.0.0.1:8001/ > /dev/null && break; sleep 0.5; done
+          mkdir -p "$RUNNER_TEMP/shots"
+          SECURITY_SHOTS="$RUNNER_TEMP/shots" node tests/security.cjs http://127.0.0.1:8001/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-practice-screens
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
   notes-navigation:
     runs-on: ubuntu-latest
     steps:

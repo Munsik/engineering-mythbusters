@@ -2,13 +2,14 @@
 
 # Engineering Mythbusters
 
-[Open the lab](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Myth check](https://munsik.github.io/engineering-mythbusters/myths/?lang=en) · [Search design](https://munsik.github.io/engineering-notes/en/search/06-retrieval-layer/) · [All experiments](https://munsik.github.io/engineering-notes/en/experiments/) · [Roadmap](ROADMAP.md)
+[Open the lab](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Myth check](https://munsik.github.io/engineering-mythbusters/myths/?lang=en) · [Security decisions](https://munsik.github.io/engineering-mythbusters/security/?lang=en) · [Search design](https://munsik.github.io/engineering-notes/en/search/06-retrieval-layer/) · [All experiments](https://munsik.github.io/engineering-notes/en/experiments/) · [Roadmap](ROADMAP.md)
 
 **Can I bring a guitar on board?** A keyword search puts a page about guitar events first. The cabin rules sit in tenth place. Open the airline example and see which document reaches the passenger after reranking. Then try a question where a larger window makes the result worse.
 
 ## Where to start
 
 - Short on time? Open the **[myth check](https://munsik.github.io/engineering-mythbusters/myths/?lang=en)**. Pick one of 29 claims people repeat about Elasticsearch search and operations, call it true, false or “it depends”, then compare your call with the recorded runs. Start by picking your own environment (what you run, data language, license, response-time budget, ingest rate): claims that fit move to the front and each one says whether it was measured under your conditions. Where a claim was measured at several values, enter yours to see the closest measured result, never an estimate between them. Each claim also lists the requests to run on your own cluster; paste the responses and the page compares them with the published run in the browser, without storing or sending them. Each verdict has a chart you can switch, tags that separate measured results from Elastic documentation and estimates, and a link to the experiment that produced the numbers. Fifteen claims use this repository's runs, copied by [`scripts/myth_facts.py`](scripts/myth_facts.py). Fourteen use raw results published with [Engineering Notes](https://munsik.github.io/engineering-notes/), read by [`scripts/notes_facts.py`](scripts/notes_facts.py) from a pinned commit and checked file by file. On 2026-12-21 the same files were byte-identical on the head of engineering-notes #100 (dd9c851), the review that re-measures the Notes articles, and the board's verdicts and recommendations follow that review. Topics whose results #100 is still changing, such as access control, ML job counts, Query DSL and RAG evaluation, are left out for now. Where a measured result differs from Elastic's documentation, the claim quotes the documentation next to it, states the test conditions and does not present the measurement as a correction.
+- Want to test a security call instead? Open **[security decisions](https://munsik.github.io/engineering-mythbusters/security/?lang=en)**. These are the 34 decision exercises from Engineering Notes: simulated cases in detection, identity, data loss, AI agents, architecture and control assessment. Read the policy, call a case, then see how each rule judged the same record and how many decisions each rule gets wrong against the policy. They are not product measurements. The Notes author wrote the cases, the policy, the rules and the reference decision, so agreement shows internal consistency only. [`scripts/security_facts.py`](scripts/security_facts.py) reads the plans, both recorded runs, the rule notes and the article tables from the same pinned commit, checks that both runs and both languages agree and records a SHA-256 for every file. The exercise data is identical on the latest head of engineering-notes #100 (3784253). The key takeaway is linked, not copied, because #100 is still revising that wording.
 - Follow **Search quality** to compare candidate lists, **Elasticsearch in practice** for license and index choices, or **Korean support & RAG** to follow a ticket from search to routing. Open **Environment** to see where each measurement ran.
 - Guided lab and Playground replay recorded results. Check each quiz, follow Next to mark a step complete and use Resume or Clear progress for the current path. Allow roughly ten minutes per path. Present hides the sidebar until you press Esc.
 - Only 001 and 002 accept new English queries in the browser. Live BM25 and quantized ONNX models run locally without an account. The first rerank in 001 downloads about 33 MB of model and runtime files plus the corpus. Choose Off for keyword search alone. New questions have no relevance labels.
@@ -17,6 +18,7 @@
 | Experiment | Open |
 |---|---|
 | Myth check | [29 claims, called then checked](https://munsik.github.io/engineering-mythbusters/myths/?lang=en) |
+| Security decisions | [34 exercises with simulated cases](https://munsik.github.io/engineering-mythbusters/security/?lang=en) |
 | Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=10) |
 | 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=en) |
 | 002 · Retrieval | [Time budget](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=en&ms=10&k=5#scenario) · [Live](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=en) |
@@ -92,10 +94,11 @@ Run from another terminal. Python checks ranks and asset checksums. Node checks 
 python3 -m unittest discover -s tests -v
 python3 scripts/myth_facts.py --check
 python3 scripts/notes_facts.py --check   # add --notes PATH to compare with an engineering-notes checkout
+python3 scripts/security_facts.py --check   # same, for the security exercises
 node tests/myths.mjs
 node tests/budget.mjs
 node tests/fusion.mjs
-for suite in views learn guide languages playground myths; do
+for suite in views learn guide languages playground myths security; do
   node "tests/$suite.cjs" http://127.0.0.1:8000/ || break
 done
 node tests/native.cjs

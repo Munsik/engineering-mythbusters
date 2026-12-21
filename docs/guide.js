@@ -34,6 +34,7 @@ window.mountGuide = () => {
   const pages = {
     home: ['', t('Start here', '시작하기')],
     myths: ['myths/', t('Myth check', '오해와 진실')],
+    security: ['security/', t('Security decisions', '보안 판단 실습')],
     pilot: ['pilot.html?q=12&base=0&window=10', t('Airline example', '항공사 예제로 시작')],
     '001': ['reranking.html?base=0&window=30', t('Rerank the shortlist', '후보 문서 reranking')],
     '002': ['retrieval/', t('Find what BM25 missed', 'BM25가 놓친 문서 찾기')],
@@ -81,6 +82,7 @@ window.mountGuide = () => {
   }
   const home = current === 'home';
   const mythPage = current === 'myths';
+  const practicePage = current === 'security';
   const track = tracks.find((c) => c.steps.includes(current));
   const index = track?.steps.indexOf(current);
   document.body.dataset.lesson = current;
@@ -97,7 +99,7 @@ window.mountGuide = () => {
   rail.setAttribute('aria-label', t('Lab guide', '실험 목록'));
   const notesRoot = 'https://munsik.github.io/engineering-notes/' + (ko ? '' : 'en/');
   const contents =
-    `<a class="guideHome" href="${href('home')}" ${home ? 'aria-current="page"' : ''}>${icon('M3 10l9-7 9 7v10h-6v-7H9v7H3z', 17)}${pages.home[1]}</a><a class="guideHome" data-myths-link href="${href('myths')}" ${mythPage ? 'aria-current="page"' : ''}>${icon('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z', 17)}${pages.myths[1]}</a>` +
+    `<a class="guideHome" href="${href('home')}" ${home ? 'aria-current="page"' : ''}>${icon('M3 10l9-7 9 7v10h-6v-7H9v7H3z', 17)}${pages.home[1]}</a><a class="guideHome" data-myths-link href="${href('myths')}" ${mythPage ? 'aria-current="page"' : ''}>${icon('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z', 17)}${pages.myths[1]}</a><a class="guideHome" data-security-link href="${href('security')}" ${practicePage ? 'aria-current="page"' : ''}>${icon('M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z', 17)}${pages.security[1]}</a>` +
     tracks
       .map(
         (
@@ -201,6 +203,22 @@ window.mountGuide = () => {
           'BEIR SciFact · 영어 쿼리 300개와 논문 초록 5,183건',
         );
   const environment = () => {
+    if (practicePage) {
+      pop(
+        t('Lab environment', '실험 환경'),
+        `<dl><dt>${t('What these results are', '결과의 성격')}</dt><dd>${t(
+          'Simulated cases. The Engineering Notes author fixed the policy, the inputs, the rules and the reference decision before running them. Agreement shows internal consistency only, not how often these situations occur or how a product performs.',
+          '가상 사례입니다. Engineering Notes 작성자가 정책, 입력값, 판정 기준, 기준 판정을 실행 전에 정했습니다. 판정이 일치한다는 것은 내부 일관성을 뜻하며, 실제 발생 빈도나 제품 성능을 뜻하지 않습니다.',
+        )}</dd><dt>${t('How they were produced', '실행 방식')}</dt><dd>${t(
+          'Each rule is a SQL expression evaluated in an in-memory SQLite database by Python 3.12 on Linux. Each exercise ran twice and both runs match. Missing evidence stays unresolved instead of turning into a yes or no.',
+          '판정 기준마다 SQL 조건식을 Linux의 Python 3.12와 메모리 SQLite로 계산했습니다. 실습마다 두 번 실행했고 두 결과가 같습니다. 기록이 없는 값은 예나 아니요로 바꾸지 않고 판단 보류로 남깁니다.',
+        )}</dd><dt>${t('In this browser', '이 화면에서 하는 일')}</dt><dd>${t(
+          'The page reads the saved results only. Your calls stay in this browser.',
+          '저장된 결과만 읽습니다. 내가 고른 판정은 이 브라우저에만 저장됩니다.',
+        )}</dd></dl><a class="guideAction" href="https://github.com/Munsik/engineering-notes/tree/8261b4abce6278db30227b168e53723195e7247f/labs/security/decisions">${t('Plans and recorded runs', '실행 계획과 기록 보기')} ${arrow}</a>`,
+      );
+      return;
+    }
     if (home || mythPage) {
       const sections = [
         [
@@ -442,7 +460,7 @@ window.mountGuide = () => {
       });
     return;
   }
-  if (mythPage) return;
+  if (mythPage || practicePage) return;
   const lesson = window.labLessons(t)[current + (live ? 'live' : '')];
   const mode = ['001', '002'].includes(current);
   const info = document.createElement('div');

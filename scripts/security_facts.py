@@ -1,0 +1,256 @@
+"""Collect the security decision exercises published in Engineering Notes.
+
+Engineering Notes runs 34 synthetic decision exercises (03 to 36). Each one
+fixes a policy, a set of labeled cases and alternative rules in plan.json,
+runs the rules twice on the same inputs (run1/run2) and shows the result in an
+article. This script reads those files from a checkout of
+Munsik/engineering-notes at the commit below, checks that both runs and both
+article languages agree, records the SHA-256 of every file it read and writes
+docs/security/practice-facts.json. Nothing is run again.
+
+    git clone https://github.com/Munsik/engineering-notes /tmp/notes
+    git -C /tmp/notes checkout <COMMIT>
+    python3 scripts/security_facts.py --notes /tmp/notes          # write
+    python3 scripts/security_facts.py --notes /tmp/notes --check  # verify
+
+Without --notes, --check only confirms that the published file is well formed.
+The article's key takeaway is linked, not copied, so its wording stays with
+the article.
+"""
+import csv
+import hashlib
+import html
+import io
+import json
+import re
+import sys
+from pathlib import Path
+
+COMMIT = '8261b4abce6278db30227b168e53723195e7247f'
+REPO = 'https://github.com/Munsik/engineering-notes'
+SITE = 'https://munsik.github.io/engineering-notes/'
+root = Path(__file__).resolve().parents[1]
+target = root / 'docs' / 'security' / 'practice-facts.json'
+
+# Notes groups the exercises by these hubs, in this reading order.
+AREAS = [
+    ('detection', 'security-detection'),
+    ('identity', 'security/identity'),
+    ('data-loss', 'security/data-loss'),
+    ('agents', 'security/agents'),
+    ('architecture', 'security/architecture'),
+    ('assurance', 'security/assurance'),
+]
+IDS = [f'{n:02d}' for n in range(3, 37)]
+STATES = ('1', '0', '?')
+CRITERIA = 'public/labs/security-decisions/criteria.mjs'
+DECISIONS = 'labs/security/decisions'
+
+
+class Notes:
+    def __init__(self, base):
+        self.base = Path(base)
+        self.digests = {}
+
+    def text(self, path):
+        raw = (self.base / path).read_bytes()
+        self.digests[path] = hashlib.sha256(raw).hexdigest()
+        return raw.decode('utf8')
+
+    def json(self, path):
+        return json.loads(self.text(path))
+
+    def glob(self, pattern):
+        return sorted(p.relative_to(self.base).as_posix() for p in self.base.glob(pattern))
+
+
+def title(text):
+    m = re.search(r'^title:\s*(.+)$', text, re.M)
+    assert m, 'missing title'
+    return m.group(1).strip().strip('"\'')
+
+
+def criteria(n):
+    body = n.text(CRITERIA)
+    body = body[body.index('{'):body.rindex('}') + 1]
+    body = re.sub(r"'(\d\d)':", r'"\1":', body)
+    body = re.sub(r',(\s*[\]}])', r'\1', body)
+    return json.loads(body)
+
+
+def observations(n, path):
+    rows = list(csv.DictReader(io.StringIO(n.text(path))))
+    assert rows and list(rows[0]) == ['case', 'rule', 'decision'], path
+    out = {}
+    for row in rows:
+        assert row['decision'] in STATES, path
+        out.setdefault(row['case'], {})[int(row['rule'])] = row['decision']
+    return out
+
+
+def section(text, ident):
+    m = re.search(r'<section id="decision-' + ident + r'"(.*?)>\n(.*?)</section>', text, re.S)
+    assert m, 'missing decision-' + ident
+    attrs = {k: html.unescape(v) for k, v in re.findall(r'data-([a-z]+)="([^"]*)"', m.group(1))}
+    blocks = [b.strip() for b in m.group(2).split('\n\n') if b.strip()]
+    assert blocks[0].startswith('**') and blocks[0].endswith('**'), ident
+    intro = []
+    for block in blocks[1:]:
+        if block.startswith('<div'):
+            break
+        assert not re.search(r'[\[\]<>`*]', block), 'markup in intro ' + ident
+        intro.append(block)
+    rows = []
+    for line in m.group(2).splitlines():
+        r = re.match(r'^\| (.+) \(([A-Z])\) \| (.+) \|$', line)
+        if r:
+            rows.append((r.group(2), r.group(1), r.group(3).split(' · ')))
+    nxt = re.search(r'<aside id="key-takeaway" data-next="([^"]*)"', text)
+    assert nxt, 'missing takeaway ' + ident
+    return {
+        'question': blocks[0].strip('*'),
+        'intro': ' '.join(intro),
+        'reasons': json.loads(attrs['reasons']),
+        'decisions': json.loads(attrs['decisions']),
+        'methods': json.loads(attrs['methods']),
+        'outcomes': json.loads(attrs['outcomes']),
+        'start': int(attrs['start']),
+        'rows': rows,
+        'next': html.unescape(nxt.group(1)),
+    }
+
+
+def pair(ko, en):
+    return [ko, en]
+
+
+def build(base):
+    n = Notes(base)
+    hints = criteria(n)
+    assert sorted(hints) == IDS, 'criteria.mjs must cover 03 to 36'
+    areas, exercises = [], []
+    seen_ids = set()
+    for key, hub in AREAS:
+        ko_hub = n.text(f'src/content/docs/{hub}/index.md')
+        en_hub = n.text(f'src/content/docs/en/{hub}/index.md')
+        areas.append({'id': key, 'title': pair(title(ko_hub), title(en_hub))})
+        for path in n.glob(f'src/content/docs/{hub}/[0-9][0-9]-*.md'):
+            ko_text = (n.base / path).read_text(encoding='utf8')
+            found = re.search(r'<section id="decision-(\d\d)"', ko_text)
+            if not found:
+                continue
+            ident = found.group(1)
+            ko_text = n.text(path)
+            en_path = path.replace('src/content/docs/', 'src/content/docs/en/', 1)
+            en_text = n.text(en_path)
+            ko, en = section(ko_text, ident), section(en_text, ident)
+            plan_dir = n.glob(f'{DECISIONS}/{ident}-*')
+            assert len(plan_dir) == 1, ident
+            plan_dir = plan_dir[0]
+            plan = n.json(plan_dir + '/plan.json')
+            run1 = observations(n, plan_dir + '/run1/observations.csv')
+            run2 = observations(n, plan_dir + '/run2/observations.csv')
+            assert run1 == run2, ident + ': run1 and run2 differ'
+            for name in ('input.sha256',):
+                n.text(plan_dir + '/run1/' + name)
+                n.text(plan_dir + '/run2/' + name)
+            rules = sorted(int(k) for k in plan['rules'])
+            assert rules == list(range(1, len(rules) + 1)), ident
+            keys = list(plan['cases'])
+            assert ko['decisions'] == en['decisions'], ident + ': languages differ'
+            assert list(ko['decisions']) == keys, ident + ': case order'
+            assert [r[0] for r in ko['rows']] == keys == [r[0] for r in en['rows']], ident + ': case table'
+            assert sorted(run1) == sorted(keys), ident
+            assert len(ko['methods']) == len(en['methods']) == len(rules) == len(hints[ident]), ident
+            assert ko['methods'] == [plan['methods'][str(r)][0] for r in rules], ident + ': ko methods'
+            assert en['methods'] == [plan['methods'][str(r)][1] for r in rules], ident + ': en methods'
+            assert len(ko['outcomes']) == len(en['outcomes']) == 3, ident
+            assert ko['outcomes'][:2] == plan['labels'][0] and en['outcomes'][:2] == plan['labels'][1], ident
+            assert 0 <= ko['start'] == en['start'] < len(keys), ident
+            cases = []
+            for i, k in enumerate(keys):
+                d = ko['decisions'][k]
+                assert d[0] == plan['answers'][k], f'{ident} {k}: policy decision'
+                assert d[1:] == [run1[k][r] for r in rules], f'{ident} {k}: recorded rule output'
+                assert ko['rows'][i][1] == plan['cases'][k][0] and en['rows'][i][1] == plan['cases'][k][1], f'{ident} {k}: name'
+                assert len(ko['rows'][i][2]) == len(en['rows'][i][2]), f'{ident} {k}: facts'
+                cases.append({
+                    'key': k,
+                    'name': pair(*plan['cases'][k]),
+                    'facts': pair(ko['rows'][i][2], en['rows'][i][2]),
+                    'reason': pair(ko['reasons'][k], en['reasons'][k]),
+                    'policy': d[0],
+                    'rules': d[1:],
+                })
+            slug = path[len('src/content/docs/'):-3]
+            exercises.append({
+                'id': ident,
+                'area': key,
+                'article': pair(title(ko_text), title(en_text)),
+                'url': pair(SITE + slug + '/', SITE + 'en/' + slug + '/'),
+                'title': pair(*plan['title']),
+                'focus': pair(*plan['focus']),
+                'opening': pair(*plan['opening']),
+                'policy': pair(*plan['policy']),
+                'question': pair(ko['question'], en['question']),
+                'intro': pair(ko['intro'], en['intro']),
+                'outcomes': pair(ko['outcomes'], en['outcomes']),
+                'methods': pair(ko['methods'], en['methods']),
+                'hints': [pair(*h) for h in hints[ident]],
+                'predicates': [plan['rules'][str(r)] for r in rules],
+                'start': ko['start'],
+                'next': pair(ko['next'], en['next']),
+                'plan': f'{REPO}/blob/{COMMIT}/{plan_dir}/plan.json',
+                'cases': cases,
+            })
+            seen_ids.add(ident)
+    assert sorted(seen_ids) == IDS, 'expected exercises 03 to 36, found ' + ' '.join(sorted(seen_ids))
+    return {
+        'areas': areas,
+        'exercises': exercises,
+        'source': {'repo': REPO, 'commit': COMMIT, 'files': n.digests},
+    }
+
+
+def dump(facts):
+    return json.dumps(facts, ensure_ascii=False, separators=(',', ':'), sort_keys=True) + '\n'
+
+
+def well_formed(facts):
+    assert facts['source']['commit'] == COMMIT
+    assert sorted(e['id'] for e in facts['exercises']) == IDS
+    for e in facts['exercises']:
+        width = len(e['methods'][0])
+        assert width == len(e['methods'][1]) == len(e['hints']) == len(e['predicates'])
+        for c in e['cases']:
+            assert c['policy'] in STATES and len(c['rules']) == width
+            assert all(v in STATES for v in c['rules'])
+
+
+def main():
+    args = sys.argv[1:]
+    base = args[args.index('--notes') + 1] if '--notes' in args else None
+    if base is None:
+        if '--check' not in args:
+            sys.exit('Pass --notes PATH to a checkout of engineering-notes at ' + COMMIT)
+        well_formed(json.loads(target.read_text(encoding='utf8')))
+        print('security practice facts are well formed; pass --notes to compare with the sources')
+        return
+    facts = build(base)
+    well_formed(facts)
+    text = dump(facts)
+    if '--check' in args:
+        published = json.loads(target.read_text(encoding='utf8'))
+        for path, digest in published['source']['files'].items():
+            assert facts['source']['files'].get(path) == digest, path + ' changed in engineering-notes'
+        if target.read_text(encoding='utf8') != text:
+            sys.exit('docs/security/practice-facts.json is out of date. Run python3 scripts/security_facts.py --notes PATH')
+        print('security practice facts match engineering-notes at', COMMIT[:7])
+        return
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(text, encoding='utf8')
+    print('wrote', target.relative_to(root))
+
+
+if __name__ == '__main__':
+    main()
