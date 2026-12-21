@@ -263,3 +263,13 @@
     grid-template-columns: 1fr;
   }
 }
+.spSets {
+  margin: 18px 0 0;
+}
+.spPolicy small {
+  display: block;
+  margin-top: 6px;
+  color: var(--quiet);
+  font-size: 12.5px;
+  line-height: 1.6;
+}

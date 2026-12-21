@@ -59,6 +59,28 @@ const shots = process.env.SECURITY_SHOTS;
           'grid counts ' + e.id,
         );
         assert.equal(await p.locator('#spCard .spGrid tbody tr').count(), e.cases.length);
+        if (e.more) {
+          // The follow-up test is a separate population with two rules.
+          await p.click('#spCard .spActions [data-set="more"]');
+          await p.waitForSelector('#spCard [data-set="more"][aria-pressed="true"]');
+          assert.match(p.url(), /set=more/);
+          for (const [i, c] of e.more.cases.entries()) {
+            await p.click(`#spCard [data-case="${i}"]`);
+            assert.deepEqual(await p.$$eval('#spCard .spFacts span', (s) => s.map((x) => x.textContent)), c.facts[L], `more facts ${e.id} ${c.key}`);
+            await p.click(`#spCard [data-guess="${c.policy}"]`);
+            calls++;
+            hits++;
+            await p.waitForSelector('#spCard .verdict');
+            assert.ok((await p.innerText('#spCard .verdict b')).includes(c.label[L]), `more label ${e.id} ${c.key}`);
+            const tiles = await p.$$eval('#spCard .spTile b', (s) => s.map((x) => x.textContent));
+            assert.deepEqual(tiles, c.rules.map((v) => e.more.outcomes[L][['1', '0', '?'].indexOf(v)]), `more tiles ${e.id} ${c.key}`);
+          }
+          await p.waitForSelector('#spCard .spGrid');
+          const more = await p.$$eval('#spCard .spGrid tfoot td b', (s) => s.map((x) => Number(x.textContent)));
+          assert.deepEqual(more, [0, 1].map((j) => e.more.cases.filter((c) => c.rules[j] !== c.policy).length), 'more counts ' + e.id);
+          await p.click('#spCard .spSets [data-set="main"]');
+          assert.doesNotMatch(p.url(), /set=more/);
+        }
         const link = await p.getAttribute('[data-notes-takeaway]', 'href');
         assert.equal(link, e.url[L] + '#key-takeaway');
         const text = await p.innerText('#spCard');

@@ -45,6 +45,7 @@ IDS = [f'{n:02d}' for n in range(3, 37)]
 STATES = ('1', '0', '?')
 CRITERIA = 'public/labs/security-decisions/criteria.mjs'
 DECISIONS = 'labs/security/decisions'
+RECHECKS = 'labs/security/rechecks'
 
 
 class Notes:
@@ -59,6 +60,9 @@ class Notes:
 
     def json(self, path):
         return json.loads(self.text(path))
+
+    def glob_names(self, folder):
+        return sorted(p.name for p in (self.base / folder).iterdir() if p.is_dir())
 
     def glob(self, pattern):
         return sorted(p.relative_to(self.base).as_posix() for p in self.base.glob(pattern))
@@ -117,6 +121,71 @@ def section(text, ident):
         'start': int(attrs['start']),
         'rows': rows,
         'next': html.unescape(nxt.group(1)),
+    }
+
+
+def recheck_section(text, ident):
+    m = re.search(r'<section id="recheck-' + ident + r'" data-recheck="([^"]*)">\n(.*?)</section>', text, re.S)
+    if not m:
+        return None
+    data = json.loads(html.unescape(m.group(1)))
+    blocks = [b.strip() for b in m.group(2).split('\n\n') if b.strip()]
+    intro = []
+    for block in blocks:
+        if block.startswith('**') or block.startswith('<div'):
+            break
+        assert not re.search(r'[\[\]<>`*]', block), 'markup in recheck intro ' + ident
+        intro.append(block)
+    return data, ' '.join(intro)
+
+
+def recheck(n, ident, ko_text, en_text):
+    ko, en = recheck_section(ko_text, ident) or (None, None), recheck_section(en_text, ident) or (None, None)
+    if ko[0] is None:
+        assert en[0] is None, ident + ': recheck in one language only'
+        return None
+    (kd, ki), (ed, ei) = ko, en
+    base = f'{RECHECKS}/{ident}'
+    plan_raw = n.text(base + '/plan.json')
+    expected_raw = n.text(base + '/expected.json')
+    plan, expected = json.loads(plan_raw), json.loads(expected_raw)
+    run1, run2 = json.loads(n.text(base + '/run1.json')), json.loads(n.text(base + '/run2.json'))
+    assert run1 == run2, ident + ': recheck runs differ'
+    for name, raw in (('plan.json', plan_raw), ('expected.json', expected_raw)):
+        assert run1['inputs'][name] == hashlib.sha256(raw.encode('utf8')).hexdigest(), ident + ': ' + name + ' changed after the run'
+    keys = list(kd['rows'])
+    assert keys == list(ed['rows']) == list(run1['rows']) == list(expected), ident + ': recheck cases'
+    assert kd['start'] == ed['start'] and kd['start'] in keys, ident
+    assert len(kd['methods']) == len(ed['methods']) == 2 and len(kd['outcomes']) == len(ed['outcomes']) == 3, ident
+    state = lambda v: '?' if v is None else str(v)
+    cases = []
+    for k in keys:
+        a, b = kd['rows'][k], ed['rows'][k]
+        for field in ('before', 'after', 'target'):
+            assert a[field] == b[field] in STATES, f'{ident} {k}: {field}'
+        assert a['before'] == state(run1['rows'][k]['before']), f'{ident} {k}: before'
+        assert a['after'] == state(run1['rows'][k]['after']), f'{ident} {k}: after'
+        assert a['target'] == expected[k], f'{ident} {k}: policy label'
+        facts = (a['display'].split(' · '), b['display'].split(' · '))
+        assert len(facts[0]) == len(facts[1]), f'{ident} {k}: facts'
+        cases.append({
+            'key': k,
+            'name': pair(a['name'], b['name']),
+            'facts': pair(*facts),
+            'reason': pair(a['trace'], b['trace']),
+            'label': pair(a['reference'], b['reference']),
+            'policy': a['target'],
+            'rules': [a['before'], a['after']],
+        })
+    return {
+        'intro': pair(ki, ei),
+        'reference': pair(kd['reference'], ed['reference']),
+        'methods': pair(kd['methods'], ed['methods']),
+        'outcomes': pair(kd['outcomes'], ed['outcomes']),
+        'predicates': [plan['baseline'], plan['challenge']],
+        'start': keys.index(kd['start']),
+        'plan': f'{REPO}/blob/{COMMIT}/{base}/plan.json',
+        'cases': cases,
     }
 
 
@@ -183,6 +252,7 @@ def build(base):
                     'rules': d[1:],
                 })
             slug = path[len('src/content/docs/'):-3]
+            more = recheck(n, ident, ko_text, en_text)
             exercises.append({
                 'id': ident,
                 'area': key,
@@ -202,9 +272,12 @@ def build(base):
                 'next': pair(ko['next'], en['next']),
                 'plan': f'{REPO}/blob/{COMMIT}/{plan_dir}/plan.json',
                 'cases': cases,
+                **({'more': more} if more else {}),
             })
             seen_ids.add(ident)
     assert sorted(seen_ids) == IDS, 'expected exercises 03 to 36, found ' + ' '.join(sorted(seen_ids))
+    found = sorted(e['id'] for e in exercises if 'more' in e)
+    assert found == n.glob_names(RECHECKS), 'every recheck folder must appear in an article: ' + ' '.join(found)
     return {
         'areas': areas,
         'exercises': exercises,
@@ -224,6 +297,9 @@ def well_formed(facts):
         assert width == len(e['methods'][1]) == len(e['hints']) == len(e['predicates'])
         for c in e['cases']:
             assert c['policy'] in STATES and len(c['rules']) == width
+            assert all(v in STATES for v in c['rules'])
+        for c in e.get('more', {}).get('cases', []):
+            assert c['policy'] in STATES and len(c['rules']) == 2
             assert all(v in STATES for v in c['rules'])
 
 
