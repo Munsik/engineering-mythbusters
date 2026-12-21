@@ -91,6 +91,9 @@
 .mythHead > * {
   min-width: 0;
 }
+.mythList {
+  display: block;
+}
 .mythList ol {
   list-style: none;
   margin: 0;
