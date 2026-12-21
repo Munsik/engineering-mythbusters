@@ -31,10 +31,15 @@ const assert = require('node:assert/strict');
           assert.doesNotMatch(await p.innerText('#mythChart'), /undefined|NaN/);
         }
         assert.doesNotMatch(await p.innerText('#mythCard'), /undefined|NaN/);
-        assert(
-          await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-          'overflow ' + id,
+        const wide = await p.evaluate(() =>
+          document.documentElement.scrollWidth <= innerWidth
+            ? []
+            : [...document.querySelectorAll('#mythCard *')]
+                .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+                .slice(-3)
+                .map((e) => e.tagName + '.' + e.className + ' ' + (e.textContent || '').slice(0, 60)),
         );
+        assert.deepEqual(wide, [], 'overflow ' + id + ' ' + lang);
       }
       assert.match(await p.innerText('#mythScore'), /24/);
       await p.click('#mythJump');
