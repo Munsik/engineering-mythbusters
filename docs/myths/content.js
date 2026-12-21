@@ -56,6 +56,7 @@ window.mythBoard = (t) => {
       notes: 'search/12-context-metrics',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Before raising the candidate count, check which queries improve, which get worse, and what it does to p95.",
@@ -156,6 +157,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Before adding a reranker, check whether the answer is in the first-stage candidates at all. If not, change the first search.",
@@ -249,6 +251,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'partly',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Compare hybrid per query, not only on average, and look for documents that rank high in one list and sink after the merge.",
@@ -335,6 +338,11 @@ window.mythBoard = (t) => {
       notes: 'search/07-context-assembly',
       verdict: 'depends',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
+      mine: [
+        { key: 'ms', mode: 'floor', unit: 'ms', label: t('My response-time budget', '내 응답시간 예산'), from: 'budget' },
+        { key: 'k', mode: 'exact', unit: '', label: t('Results my app shows or passes on', '앱이 보여 주거나 넘기는 결과 수') },
+      ],
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Fix the latency target and how many documents the model reads first, then compare quality under those limits.",
@@ -431,6 +439,7 @@ window.mythBoard = (t) => {
       notes: 'search/12-context-metrics',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("300 queries, replayed", "질문 300개 재생"), small: false },
       action: t(
         "Test a simple rule, such as reranking only when the keyword and vector top results differ, on your own queries before reranking everything.",
@@ -531,6 +540,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'partly',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en', basic: true },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "On Basic, fetch both lists with query plus knn or _msearch and normalize before merging in the application. Do not add raw scores.",
@@ -630,6 +640,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en', paid: true },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Agree on a tie-break rule before comparing your RRF with the built-in one.",
@@ -725,6 +736,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'unproven',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en', paid: true },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Tune weights on training queries and compare the two methods on held-out queries.",
@@ -804,6 +816,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'true',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("300 queries, 5,183 vectors", "질문 300개, 벡터 5,183개"), small: false },
       action: t(
         "Measure overlap with exact kNN and a relevance metric on your own vectors before switching.",
@@ -905,6 +918,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("5,183 vectors", "벡터 5,183개"), small: false },
       action: t(
         "Size disk and memory separately. int8 reduces the memory needed for fast search and adds to disk.",
@@ -985,6 +999,7 @@ window.mythBoard = (t) => {
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'en' },
       sample: { text: t("300 queries", "질문 300개"), small: false },
       action: t(
         "Put filters that must always hold, such as access rules, inside the kNN filter.",
@@ -1069,6 +1084,7 @@ window.mythBoard = (t) => {
       notes: 'search/08-model-dependency',
       verdict: 'false',
       version: "Elastic Cloud Hosted 9.5.5",
+      fit: { work: ['search', 'rag'], lang: 'ko', paid: true },
       sample: { text: t("65 sections", "매뉴얼 65개 절"), small: false },
       action: t(
         "To change models, build a new index with the new model and switch an alias.",
@@ -1152,6 +1168,7 @@ window.mythBoard = (t) => {
       notes: 'search/05-synonyms',
       verdict: 'partly',
       version: "Elastic Cloud Hosted 9.5.5",
+      fit: { work: ['search', 'rag'], lang: 'ko' },
       sample: { text: t("1 test index", "시험용 index 1개"), small: true },
       action: t(
         "After a synonym change, send the same size: 0 request again with request_cache=false. If the counts differ, clear the request cache of that index: POST <index>/_cache/clear?request=true",
@@ -1218,6 +1235,7 @@ window.mythBoard = (t) => {
       notes: 'search/05-synonyms',
       verdict: 'false',
       version: "Elasticsearch 9.5.7",
+      fit: { work: ['search', 'rag'], lang: 'ko' },
       sample: { text: t("1 test index", "시험용 index 1개"), small: true },
       action: t(
         "Validate a new set with lenient: false on an isolated index, then keep production at lenient: true and check the must-match queries after reload.",
@@ -1291,6 +1309,7 @@ window.mythBoard = (t) => {
       notes: 'search/04-korean-analysis',
       verdict: 'partly',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['search', 'rag'], lang: 'ko' },
       sample: { text: t("100,000 products, 2 runs", "상품 10만 건, 2회"), small: false },
       action: t(
         "Use mixed only where you need both the compound and its parts, and check synonym rules and index size with it.",
@@ -1391,6 +1410,8 @@ window.mythBoard = (t) => {
       notes: 'search/04-korean-analysis',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['rag'], lang: 'ko' },
+      mine: [{ key: 'k', mode: 'exact', unit: '', label: t('Articles I pass to the model', '모델에 넘기는 안내문 수') }],
       sample: { text: t("30 tickets", "문의 30건"), small: true },
       action: t(
         "Use keyword search for product codes and exact terms and vector search for paraphrased questions, together.",
@@ -1453,6 +1474,8 @@ window.mythBoard = (t) => {
       notes: 'search/04-korean-analysis',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['rag'], lang: 'ko' },
+      mine: [{ key: 'k', mode: 'exact', unit: '', label: t('Articles I pass to the model', '모델에 넘기는 안내문 수') }],
       sample: { text: t("30 tickets", "문의 30건"), small: true },
       action: t(
         "Check paraphrased questions before spacing. In this set, wording caused the misses.",
@@ -1515,6 +1538,8 @@ window.mythBoard = (t) => {
       notes: 'search/08-model-dependency',
       verdict: 'depends',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['rag'], lang: 'ko' },
+      mine: [{ key: 'k', mode: 'exact', unit: '', label: t('Articles I pass to the model', '모델에 넘기는 안내문 수') }],
       sample: { text: t("30 tickets", "문의 30건"), small: true },
       action: t(
         "Decide how many documents your application reads, then compare models at that depth.",
@@ -1573,6 +1598,7 @@ window.mythBoard = (t) => {
       notes: 'search/07-context-assembly',
       verdict: 'true',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['rag'], lang: 'ko' },
       sample: { text: t("36 tickets, 1 run", "문의 36건, 1회"), small: true },
       action: t(
         "Before adding a retry loop, compare it with a better first search such as hybrid.",
@@ -1662,6 +1688,7 @@ window.mythBoard = (t) => {
       notes: 'search/07-context-assembly',
       verdict: 'unproven',
       version: "Elasticsearch 9.6.0, Gemma 4",
+      fit: { work: ['rag'], lang: 'ko' },
       sample: { text: t("8 questions, 2 runs", "질문 8개, 2회"), small: true },
       action: t(
         "Start with fewer passages and add more only when answers actually improve.",
@@ -1749,6 +1776,8 @@ window.mythBoard = (t) => {
       notes: 'ingest/06-flow-dashboard',
       verdict: 'false',
       version: "Filebeat 9.5.5, Elasticsearch 9.6.0",
+      fit: { work: ['ingest'], lang: null, eps: ['500', '8000'] },
+      mine: [{ key: 'rate', mode: 'exact', unit: 'EPS', label: t('My peak ingest rate', '내 최대 수집량'), from: 'eps' }],
       sample: { text: t("12 settings, 64,000 events each at 8,000 EPS", "조건 12개, 8,000 EPS에서 64,000건씩"), small: false },
       action: t(
         "Reconcile what the sender produced with what was stored, by count or by ID, instead of trusting acknowledgements.",
@@ -1832,6 +1861,7 @@ window.mythBoard = (t) => {
       notes: 'ingest/04-syslog-udp',
       verdict: 'unproven',
       version: "Filebeat 9.5.5",
+      fit: { work: ['ingest'], lang: null, eps: ['8000'] },
       sample: { text: t("8 runs", "측정 8회"), small: true },
       action: t(
         "Watch kernel receive buffer errors and the processing queue together, under a longer load, before settling on a buffer size.",
@@ -1911,6 +1941,7 @@ window.mythBoard = (t) => {
       notes: 'ingest/02-where-to-parse',
       verdict: 'false',
       version: "Elasticsearch 9.6.0",
+      fit: { work: ['ingest'], lang: null },
       sample: { text: t("300 documents, 2 runs", "문서 300건, 2회"), small: false },
       action: t(
         "Judge recovery by the reprocessing result (created ÷ total) and by new failures over time.",
@@ -1971,6 +2002,7 @@ window.mythBoard = (t) => {
       notes: 'detection/03-silencing',
       verdict: 'false',
       version: "Kibana 9.6.0",
+      fit: { work: ['alerting'], lang: null, paid: true },
       sample: { text: t("4 windows", "window 4개"), small: true },
       action: t(
         "Set alerting_v2 in the window scope, and before the work send a test event to check the suppression reason and where it went.",

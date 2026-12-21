@@ -127,4 +127,73 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
   assert.ok(n.windows.filter((w) => w.kind === 'unscoped').every((w) => w.suppress === 0 && w.scope === null));
   assert.equal(n.windows.length, 4);
 }
+// My environment: every claim says which work, data language and license it was measured with.
+// "Enter my value" may only point at a control whose options are numbers that were measured.
+// "Check on my cluster" runs entirely on pasted text: feed each check a realistic sample.
+{
+  const sandboxChecks = { window: {} };
+  vm.runInNewContext(readFileSync(file('myths/checks.js'), 'utf8'), sandboxChecks);
+  const samples = {
+    ranking: (c) => Object.fromEntries([['rel', 'q1: a, b\nq2: c'], ...c.inputs.slice(1).map((i, n) => [i.id, n ? 'q1: b, a\nq2: x, c' : 'q1: a, x, b\nq2: c'])]),
+    candidates: () => ({ rel: 'q1: a\nq2: z', c0: 'q1: b, a\nq2: b, c' }),
+    latency: () => ({ took: '10 12 9 70 15', budget: '50' }),
+    license: () => ({ lic: '{"license":{"type":"basic","status":"active"}}' }),
+    order: () => ({ a: 'd1, d2, d3', b: 'd1, d3, d2' }),
+    disk: () => ({ du: '{"_shards":{},"lab":{"fields":{"vec":{"knn_vectors_in_bytes":9952000},"title":{"total_in_bytes":5}}}}', n: '5183', d: '384' }),
+    model: () => ({
+      map: '{"lab":{"mappings":{"properties":{"body":{"type":"semantic_text","inference_id":"e1","search_inference_id":"e2"}}}}}',
+      inf: '{"endpoints":[{"inference_id":"e1","service":"elastic","service_settings":{"model_id":"m-a"}},{"inference_id":"e2","service":"elastic","service_settings":{"model_id":"m-b"}}]}',
+    }),
+    cache: () => ({ a: '0', b: '1' }),
+    settings: () => ({ s: '{"lab":{"settings":{"index":{"analysis":{"filter":{"syn":{"type":"synonym_graph","synonyms_set":"s1","updateable":"true"}}}}}}}' }),
+    analyze: () => ({
+      discard: '{"tokens":[{"token":"휴대","position":0},{"token":"폰","position":1}]}',
+      mixed: '{"tokens":[{"token":"휴대폰","position":0},{"token":"휴대","position":0},{"token":"폰","position":1}]}',
+      none: '{"tokens":[{"token":"휴대폰","position":0}]}',
+    }),
+    counts: (c) => Object.fromEntries(c.inputs.map((i) => [i.id, i.placeholder])),
+    window: () => ({ mw: '{"title":"db patch","enabled":true,"schedule":{},"scope":{"alerting":{"enabled":false,"query":{"kql":""}},"alerting_v2":{"enabled":true}}}' }),
+  };
+  for (const lang of ['en', 'ko']) {
+    const t = (en, ko) => (lang === 'ko' ? ko : en);
+    const { myths } = sandbox.window.mythBoard(t);
+    const checks = sandboxChecks.window.mythChecks(t);
+    assert.equal(JSON.stringify(Object.keys(checks).sort()), JSON.stringify(myths.map((m) => m.id).sort()), 'one check per claim');
+    for (const m of myths) {
+      assert.ok(Array.isArray(m.fit?.work) && m.fit.work.length, m.id + ' fit.work');
+      for (const w of m.fit.work) assert.ok(['search', 'rag', 'ingest', 'alerting'].includes(w), m.id + ' work ' + w);
+      assert.ok([null, 'en', 'ko'].includes(m.fit.lang), m.id + ' fit.lang');
+      for (const e of m.fit.eps || []) assert.ok(m.controls.find((c) => c.key === 'rate')?.options.some(([v]) => v === e) || m.id === 'udp-buffer', m.id + ' eps ' + e);
+      for (const cfg of m.mine || []) {
+        const c = m.controls.find((x) => x.key === cfg.key);
+        assert.ok(c, m.id + ' mine control ' + cfg.key);
+        assert.ok(c.options.every(([v]) => Number.isFinite(Number(v))), m.id + ' mine options are numbers');
+        assert.ok(['floor', 'exact'].includes(cfg.mode));
+      }
+      const c = checks[m.id];
+      assert.ok(c.inputs.length && typeof c.run === 'function', m.id + ' check shape');
+      for (const [label, code] of c.steps || []) {
+        assert.ok(label && code, m.id + ' step');
+        // Request bodies must parse once placeholders are filled in.
+        const body = code.split('\n').slice(1).join('\n').trim();
+        if (body.startsWith('{')) JSON.parse(body.replace(/\[\/\* … \*\/\]/g, '[0.1]'));
+      }
+      const r = c.run(samples[c.kind](c));
+      const text = JSON.stringify(r);
+      assert.ok((r.lines || []).length || r.table, m.id + ' result');
+      assert.doesNotMatch(text, /undefined|NaN|\[object/, m.id + ' ' + text);
+      assert.throws(() => c.run({}), (e) => typeof e.message === 'string' && e.message.length > 5 && !/undefined|null/.test(e.message), m.id + ' empty input explains itself');
+    }
+    // Spot-check the judgments against hand-computed answers.
+    const rk = checks['rerank-depth'].run({ rel: 'q1: a\nq2: b', c0: 'q1: a, x\nq2: x, b', c1: 'q1: x, a\nq2: b, x' });
+    assert.equal(JSON.stringify(rk.table.rows.map((row) => row[1])), JSON.stringify(['0.500', '0.500']));
+    assert.match(checks['rerank-rescue'].run(samples.candidates()).lines[0], /1/);
+    assert.equal(checks['synonym-live'].run({ a: '3', b: '3' }).tone, 'good');
+    assert.equal(checks['model-swap'].run(samples.model()).tone, 'warn');
+    assert.equal(checks['mw-scope'].run({ mw: '{"title":"x","enabled":true,"schedule":{}}' }).tone, 'warn');
+    assert.equal(checks['udp-buffer'].run({ sent: '64000', stored: '51706', before: '0', after: '12294' }).tone, 'info');
+    assert.equal(checks['udp-buffer'].run({ sent: '64000', stored: '38520', before: '0', after: '0' }).tone, 'warn');
+    assert.equal(checks['failure-store'].run({ old: '60', new: '0', created: '60', total: '60' }).tone, 'good');
+  }
+}
 console.log('myths: 24 claims, every control state and the deadline grid check out');

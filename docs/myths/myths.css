@@ -759,3 +759,257 @@
     width: 100%;
   }
 }
+
+/* My environment: a short profile that reorders and labels claims. */
+.mythEnv {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  margin-bottom: 16px;
+}
+.mythEnv.closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 12px 16px;
+}
+.mythEnv.closed p {
+  margin: 0;
+}
+.mythEnv.closed p b {
+  margin-right: 10px;
+}
+.mythEnv.closed .envNote {
+  flex-basis: 100%;
+  order: 3;
+}
+.mythEnv.open {
+  padding: 18px 20px;
+  border-color: #b9c6e4;
+  box-shadow: 0 6px 24px rgba(30, 50, 100, 0.06);
+}
+#guideContent .mythEnv h2,
+.mythEnv h2 {
+  font-size: 19px;
+  margin: 0 0 6px;
+}
+.envNote {
+  color: var(--quiet);
+  font-size: 13.5px;
+  line-height: 1.65;
+  margin: 4px 0 10px;
+}
+.envRow {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) 1fr;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.envRow .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.envRow .options button,
+.mythEnv input,
+.mine input,
+.mythCheck input,
+.mythCheck textarea {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 99px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.envRow .options [aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.envRow input {
+  max-width: 180px;
+  border-radius: 10px;
+}
+.envActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-top: 6px;
+}
+.envActions .guideAction {
+  border: 0;
+  cursor: pointer;
+}
+.mythList button em {
+  font-style: normal;
+  font-weight: 620;
+}
+.mythList .fit-match em {
+  color: var(--sea);
+}
+.mythList .fit-partial em {
+  color: #8a5a00;
+}
+.mythList .fit-other {
+  opacity: 0.72;
+}
+.fitBox {
+  margin: 10px 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  background: #f4f6fb;
+}
+.fitBox.fit-match {
+  background: #eef8f4;
+}
+.fitBox.fit-partial {
+  background: #fdf6e8;
+}
+.fitBox ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.fitBox li.diff {
+  color: #7a4f00;
+}
+.mine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 4px 0 12px;
+  font-size: 13.5px;
+}
+.mine input {
+  width: 120px;
+  border-radius: 10px;
+}
+.mine small {
+  flex-basis: 100%;
+  color: var(--quiet);
+}
+.mythCheck {
+  margin: 18px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 16px;
+}
+.mythCheck summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 650;
+  color: #2f49c9;
+}
+.mythCheck[open] {
+  padding-bottom: 16px;
+}
+.mythCheck .steps {
+  padding-left: 20px;
+  margin: 6px 0;
+  display: grid;
+  gap: 10px;
+}
+.mythCheck .steps span {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mythCheck pre {
+  margin: 6px 0 2px;
+  padding: 10px 12px;
+  background: #f4f6fb;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-width: 100%;
+}
+.mythCheck label {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mythCheck label.word {
+  margin: 8px 0;
+  max-width: 320px;
+}
+.mythCheck textarea,
+.mythCheck input {
+  border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 400;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.checkInputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+.mythCheck .nextMyth {
+  border: 0;
+  cursor: pointer;
+}
+.checkOut:empty {
+  display: none;
+}
+.checkOut {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f4f6fb;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.checkOut.tone-good {
+  background: #eef8f4;
+}
+.checkOut.tone-warn {
+  background: #fdf6e8;
+}
+.checkOut.tone-error {
+  background: #fdeeee;
+  color: #8f1d1d;
+}
+.checkOut ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.checkOut table {
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.checkOut th,
+.checkOut td {
+  text-align: left;
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.checkOut .ours b {
+  margin-right: 8px;
+}
+.mythMine .act {
+  flex-basis: 100%;
+  color: var(--ink);
+}
+@media (max-width: 560px) {
+  .envRow {
+    grid-template-columns: 1fr;
+  }
+}
