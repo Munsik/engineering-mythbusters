@@ -33,6 +33,7 @@ window.mountGuide = () => {
   ];
   const pages = {
     home: ['', t('Start here', '시작하기')],
+    myths: ['myths/', t('Myth check', '통념 검증')],
     pilot: ['pilot.html?q=12&base=0&window=10', t('Airline example', '항공사 예제로 시작')],
     '001': ['reranking.html?base=0&window=30', t('Rerank the shortlist', '후보 문서 재정렬')],
     '002': ['retrieval/', t('Find what BM25 missed', '놓친 문서 찾기')],
@@ -79,6 +80,7 @@ window.mountGuide = () => {
     }
   }
   const home = current === 'home';
+  const mythPage = current === 'myths';
   const track = tracks.find((c) => c.steps.includes(current));
   const index = track?.steps.indexOf(current);
   document.body.dataset.lesson = current;
@@ -95,7 +97,7 @@ window.mountGuide = () => {
   rail.setAttribute('aria-label', t('Lab guide', '실험 길잡이'));
   const notesRoot = 'https://munsik.github.io/engineering-notes/' + (ko ? '' : 'en/');
   const contents =
-    `<a class="guideHome" href="${href('home')}" ${home ? 'aria-current="page"' : ''}>${icon('M3 10l9-7 9 7v10h-6v-7H9v7H3z', 17)}${pages.home[1]}</a>` +
+    `<a class="guideHome" href="${href('home')}" ${home ? 'aria-current="page"' : ''}>${icon('M3 10l9-7 9 7v10h-6v-7H9v7H3z', 17)}${pages.home[1]}</a><a class="guideHome" data-myths-link href="${href('myths')}" ${mythPage ? 'aria-current="page"' : ''}>${icon('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z', 17)}${pages.myths[1]}</a>` +
     tracks
       .map(
         (
@@ -197,7 +199,7 @@ window.mountGuide = () => {
           'BEIR SciFact · 영어 질문 300개와 논문 5,183편',
         );
   const environment = () => {
-    if (home) {
+    if (home || mythPage) {
       const sections = [
         [
           t('Recorded results', '실측 결과'),
@@ -313,9 +315,25 @@ window.mountGuide = () => {
  <div class="sampleQuery">${icon(glyphs[0], 20)}${t('Can I bring a guitar on board?', '기타를 기내에 가지고 탈 수 있나요?')}</div>
  <div id="startRanks"></div><div class="sampleCaption">${t('Fictional airline · Recorded results', '가상 항공사 · 실측 결과')}</div>
  </div></div>
+ <section class="mythTeaser" id="mythTeaser" hidden><div class="courseHeading"><h2>${t('Heard any of these?', '이런 말, 들어 보셨나요?')}</h2><a class="textlink" href="${href('myths')}">${t('All claims', '통념 전체 보기')} ${icon('M9 6l6 6-6 6', 14)}</a></div><ul></ul></section>
  <div class="courseHeading"><h2>${t('Choose a learning path', '무엇부터 알아볼까요?')}</h2><button data-env>${t('Lab environment', '실험 환경')} ${icon('M9 6l6 6-6 6', 14)}</button></div>
  <div class="courseList">${tracks.map((c, i) => `<section><div class="courseIcon">${icon(glyphs[i], 21)}</div><div><h3>${c.title}</h3><p>${c.blurb}</p></div><a href="${href(c.steps[0])}" aria-label="${c.title} · ${t('Start', '시작하기')}">${t('Start', '시작하기')} ${arrow}</a></section>`).join('')}</div>
  <div class="quickStart"><b>${t('Have a query in mind?', '내 검색어로 실험하려면')}</b><a href="${url('retrieval/?mode=live')}">${t('Search in your browser', '브라우저에서 직접 검색')} ${arrow}</a></div>`;
+    if (window.mythBoard) {
+      // One claim per topic, plus the deadline question that cuts across all of them.
+      const { myths, topics } = window.mythBoard(t);
+      const picks = ['rerank-depth', 'deadline', 'int8-disk', 'nori-enough'];
+      const box = $('mythTeaser');
+      box.querySelector('ul').innerHTML = picks
+        .map((id) => {
+          const m = myths.find((x) => x.id === id);
+          const u = new URL(href('myths'));
+          u.searchParams.set('myth', id);
+          return `<li><a href="${u.href}"><small>${topics.find(([k]) => k === m.topic)[1]}</small>${m.claim}</a></li>`;
+        })
+        .join('');
+      box.hidden = false;
+    }
     const courses = main.querySelectorAll('.courseList section');
     tracks.forEach((course, i) => {
       const history = lessonHistory(course, pages, href);
@@ -422,6 +440,7 @@ window.mountGuide = () => {
       });
     return;
   }
+  if (mythPage) return;
   const lesson = window.labLessons(t)[current + (live ? 'live' : '')];
   const mode = ['001', '002'].includes(current);
   const info = document.createElement('div');
@@ -747,6 +766,28 @@ window.mountGuide = () => {
   related.innerHTML = `<a data-notes-article href="${notesRoot}search/${slug}/">Engineering Notes · ${text}</a>
     <a href="${notesRoot}workshops/#search-lab">${t('Build a search demo', '검색 데모 직접 구현하기')} →</a>`;
   end.after(related);
+  // Link each lab to the claims it tests. The claim text lives in one file.
+  if (!live) {
+    const add = () => {
+      const tested = window.mythBoard(t).myths.filter((m) => m.lab === current);
+      for (const m of tested.reverse()) {
+        const a = document.createElement('a');
+        const u = new URL(href('myths'));
+        u.searchParams.set('myth', m.id);
+        a.href = u.href;
+        a.dataset.mythLink = m.id;
+        a.textContent = t('Myth check · ', '통념 검증 · ') + m.claim;
+        related.prepend(a);
+      }
+    };
+    if (window.mythBoard) add();
+    else {
+      const script = document.createElement('script');
+      script.src = new URL('myths/content.js', root).href;
+      script.onload = add;
+      document.head.append(script);
+    }
+  }
   // Only share an ID where it refers to the same question in both datasets.
   if (!live && (korean || (track === tracks[0] && current !== 'pilot'))) {
     let selected;

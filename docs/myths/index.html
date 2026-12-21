@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Search myths, tested | Engineering Mythbusters</title>
+    <meta
+      name="description"
+      content="Call a common search claim true or false, then check it against recorded Elasticsearch runs: reranking depth, hybrid search, int8 vectors, kNN filters and Korean RAG."
+    />
+    <link rel="icon" href="../assets/mark.svg" />
+    <link rel="stylesheet" href="../lab.css" />
+    <link rel="stylesheet" href="../locale.css" />
+    <link rel="stylesheet" href="../guide.css" />
+    <link rel="stylesheet" href="myths.css" />
+    <script src="../locale.js"></script>
+    <script src="../guide.js"></script>
+    <script src="content.js"></script>
+    <script src="board.js"></script>
+  </head>
+  <body data-page="myths" data-root="../">
+    <header>
+      <a class="brand" href="../"
+        ><img src="../assets/mark.svg" width="34" height="34" alt="" />Engineering Mythbusters</a
+      >
+      <div class="actions"></div>
+    </header>
+    <main class="wrap">
+      <noscript
+        >Enable JavaScript to check the claims.
+        <a href="facts.json">Read the numbers</a>.</noscript
+      >
+    </main>
+    <script>
+      window.labLocale.init();
+      window.mountMythBoard();
+    </script>
+  </body>
+</html>

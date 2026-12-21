@@ -1,0 +1,640 @@
+/* Myth board. Shares the colors and type scale of guide.css. */
+.mythHead {
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, 300px);
+  gap: 28px;
+  align-items: end;
+  padding: 8px 0 22px;
+}
+#guideContent .mythHead h1 {
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  max-width: 22ch;
+}
+.mythHead p {
+  color: var(--quiet);
+  font-size: 15px;
+  line-height: 1.75;
+  margin-top: 12px;
+  max-width: 62ch;
+}
+.mythScore {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 15px 17px;
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.mythScore span {
+  color: var(--quiet);
+}
+.mythScore .textlink {
+  justify-self: start;
+  padding: 2px 0;
+}
+.meter {
+  height: 7px;
+  border-radius: 9px;
+  background: #e6ebf5;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+.mythFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mythFilters button,
+.mythControls .options button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 99px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--ink);
+}
+.mythFilters small {
+  color: var(--quiet);
+  font-weight: 500;
+  margin-left: 3px;
+}
+.mythFilters [aria-pressed='true'],
+.mythControls [aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.mythFilters [aria-pressed='true'] small {
+  color: #c9d3e6;
+}
+.mythLayout {
+  display: grid;
+  grid-template-columns: minmax(250px, 330px) 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.mythList ol {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow: auto;
+}
+.mythList button {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: none;
+  border: 0;
+}
+.mythList button:hover {
+  background: var(--paper);
+}
+.mythList button[aria-current='true'] {
+  background: var(--pale);
+  font-weight: 620;
+}
+.mythList small {
+  display: block;
+  font-size: 11px;
+  color: var(--quiet);
+  font-weight: 560;
+  margin-bottom: 2px;
+}
+.mythList .mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #c4cedf;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.state-hit .mark {
+  background: var(--sea);
+  border-color: var(--sea);
+  color: #fff;
+}
+.state-miss .mark {
+  background: #fff1ea;
+  border-color: #e7b49c;
+  color: var(--orange);
+}
+.state-seen .mark {
+  background: #e9edf6;
+  color: var(--quiet);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.mythCard {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(20px, 2.6vw, 34px);
+  min-height: 420px;
+  scroll-margin-top: 12px;
+}
+.mythCard:focus {
+  outline: none;
+}
+.mythMeta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 620;
+  color: #3854d8;
+  letter-spacing: 0.02em;
+}
+.mythMeta span + span {
+  color: var(--quiet);
+  font-weight: 520;
+}
+#guideContent .mythCard h2 {
+  font-size: clamp(22px, 2vw, 29px);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  margin: 10px 0 8px;
+  text-wrap: balance;
+}
+.mythCard h2:focus {
+  outline: none;
+}
+.mythContext {
+  color: var(--quiet);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+.mythAsk {
+  margin: 30px 0 12px;
+  font-weight: 650;
+  font-size: 15px;
+}
+.mythGuess {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 560px;
+}
+.mythGuess button {
+  min-height: 58px;
+  border-radius: 12px;
+  border: 1.5px solid #cfd8ea;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.mythGuess button:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+.mythSkip {
+  margin-top: 14px;
+  display: inline-block;
+}
+.verdict {
+  margin-top: 20px;
+  border-radius: 12px;
+  padding: 13px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  font-size: 14px;
+  background: #eef1f7;
+  animation: verdictIn 0.35s ease;
+}
+.verdict b {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.verdict span {
+  color: #3c4a63;
+}
+.v-false {
+  background: #fff1ea;
+}
+.v-false b {
+  color: var(--orange);
+}
+.v-true {
+  background: #e1f6ee;
+}
+.v-true b {
+  color: #006b57;
+}
+.v-depends,
+.v-partly {
+  background: #fff6dc;
+}
+.v-depends b,
+.v-partly b {
+  color: #8a5a00;
+}
+.v-unproven b {
+  color: #44506a;
+}
+@keyframes verdictIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.takeaway {
+  font-size: 16px;
+  line-height: 1.75;
+  margin: 16px 0 18px;
+  font-weight: 520;
+}
+.mythControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin-bottom: 6px;
+}
+.ctl {
+  display: grid;
+  gap: 7px;
+}
+.ctl > span {
+  font-size: 12px;
+  color: var(--quiet);
+  font-weight: 600;
+}
+.mythControls .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mythControls .options button {
+  padding: 7px 12px;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+.mythChart {
+  display: grid;
+  gap: 18px;
+  margin: 16px 0 6px;
+}
+.mChart {
+  margin: 0;
+  background: var(--paper);
+  border-radius: 13px;
+  padding: 16px 18px 14px;
+}
+.mChart figcaption {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #3c4a63;
+  margin-bottom: 12px;
+}
+.mChart .rows {
+  display: grid;
+  gap: 10px;
+}
+.mChart .row {
+  display: grid;
+  grid-template-columns: minmax(120px, 34%) 1fr minmax(64px, auto);
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.mChart .lab {
+  color: var(--ink);
+}
+.mChart .val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: right;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.mChart .note {
+  grid-column: 2 / -1;
+  font-size: 11.5px;
+  color: var(--quiet);
+  margin-top: -4px;
+}
+.mChart .track {
+  position: relative;
+  height: 14px;
+  background: #e3e9f4;
+  border-radius: 7px;
+}
+.bars .track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: #8ea0c2;
+  transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  min-width: 2px;
+}
+.dots .track {
+  height: 2px;
+  background: #cfd7e6;
+  margin: 6px 0;
+}
+.dots .dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #8ea0c2;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #8ea0c2;
+  transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dots .ci {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  background: #b9c6e4;
+  transition:
+    left 0.45s,
+    width 0.45s;
+}
+.dots .zero {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 0;
+  border-left: 1.5px dashed #8392ad;
+}
+.row.tone-hl .track i,
+.row.tone-hl .dot {
+  background: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.row.tone-good .track i {
+  background: var(--sea);
+}
+.row.tone-warn .track i,
+.row.tone-warn .dot {
+  background: var(--orange);
+  box-shadow: 0 0 0 1px var(--orange);
+}
+.row.tone-warn .val {
+  color: var(--orange);
+}
+.row.tone-mute {
+  opacity: 0.55;
+}
+.row.tone-hl .lab,
+.row.tone-hl .val {
+  color: #2440c4;
+  font-weight: 680;
+}
+.split .stack {
+  display: flex;
+  height: 22px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e3e9f4;
+}
+.split .stack i {
+  transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.split .tone-good,
+.split .legend .tone-good span::before {
+  background: var(--sea);
+}
+.split .tone-base,
+.split .legend .tone-base span::before {
+  background: #b7c3da;
+}
+.split .tone-warn,
+.split .legend .tone-warn span::before {
+  background: var(--orange);
+}
+.split .legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+.split .legend li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.split .legend span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.mythCard h3 {
+  font-size: 15px;
+  margin: 24px 0 8px;
+}
+.why {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.why li {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #2c3a52;
+}
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 680;
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.tag-measured {
+  background: #e1f6ee;
+  color: #00614d;
+}
+.tag-docs {
+  background: #eef1ff;
+  color: #2f4bd1;
+}
+.tag-estimate {
+  background: #fff6dc;
+  color: #7a5000;
+}
+.tag-note {
+  background: #eef1f7;
+  color: #44506a;
+}
+.scope {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--quiet);
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 14px;
+}
+.scope b {
+  margin-right: 8px;
+  color: #3c4a63;
+}
+.mythActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  margin-top: 18px;
+}
+.mythActions .textlink {
+  font-size: 13px;
+}
+.mythActions .spacer {
+  flex: 1;
+}
+.nextMyth {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--ink);
+}
+.nextMyth:hover {
+  background: var(--ink);
+  color: #fff;
+}
+:lang(ko) .why li,
+:lang(ko) .takeaway,
+:lang(ko) .mythContext {
+  word-break: keep-all;
+}
+@media (max-width: 960px) {
+  .mythHead,
+  .mythLayout {
+    grid-template-columns: 1fr;
+  }
+  .mythList ol {
+    position: static;
+    max-height: none;
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    scroll-snap-type: x mandatory;
+  }
+  .mythList li {
+    flex: 0 0 min(78%, 280px);
+    scroll-snap-align: start;
+  }
+  .mythList button {
+    height: 100%;
+    border: 1px solid #edf1f8;
+  }
+}
+@media (max-width: 560px) {
+  .mythGuess {
+    grid-template-columns: 1fr;
+  }
+  .mChart .row {
+    grid-template-columns: 1fr auto;
+  }
+  .mChart .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .mChart .note {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .mythActions .spacer {
+    display: none;
+  }
+}
+/* Home teaser */
+.mythTeaser {
+  margin-top: 28px;
+}
+.mythTeaser ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.mythTeaser li a {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.5;
+  color: var(--ink);
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.mythTeaser li a:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+.mythTeaser li small {
+  font-size: 12px;
+  color: var(--quiet);
+  font-weight: 560;
+}
+:lang(ko) .mythTeaser li a {
+  word-break: keep-all;
+}

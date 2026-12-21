@@ -2,12 +2,13 @@
 
 # Engineering Mythbusters
 
-[Open the lab](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Search design](https://munsik.github.io/engineering-notes/en/search/06-retrieval-layer/) · [All experiments](https://munsik.github.io/engineering-notes/en/experiments/) · [Roadmap](ROADMAP.md)
+[Open the lab](https://munsik.github.io/engineering-mythbusters/?lang=en) · [Myth check](https://munsik.github.io/engineering-mythbusters/myths/?lang=en) · [Search design](https://munsik.github.io/engineering-notes/en/search/06-retrieval-layer/) · [All experiments](https://munsik.github.io/engineering-notes/en/experiments/) · [Roadmap](ROADMAP.md)
 
 **Can I bring a guitar on board?** A keyword search puts a page about guitar events first. The cabin rules sit in tenth place. Open the airline example and see which document reaches the passenger after reranking. Then try a question where a larger window makes the result worse.
 
 ## Where to start
 
+- Short on time? Open the **[myth check](https://munsik.github.io/engineering-mythbusters/myths/?lang=en)**. Pick one of 15 claims people repeat about search, call it true, false or “it depends”, then compare your call with the recorded runs. Each verdict has a chart you can switch, tags that separate measured results from Elastic documentation and estimates, and a link to the lab that produced the numbers. [`scripts/myth_facts.py`](scripts/myth_facts.py) copies every figure from the published experiment files.
 - Follow **Search quality** to compare candidate lists, **Elasticsearch in practice** for license and index choices, or **Korean support & RAG** to follow a ticket from search to routing. Open **Environment** to see where each measurement ran.
 - Guided lab and Playground replay recorded results. Check each quiz, follow Next to mark a step complete and use Resume or Clear progress for the current path. Allow roughly ten minutes per path. Present hides the sidebar until you press Esc.
 - Only 001 and 002 accept new English queries in the browser. Live BM25 and quantized ONNX models run locally without an account. The first rerank in 001 downloads about 33 MB of model and runtime files plus the corpus. Choose Off for keyword search alone. New questions have no relevance labels.
@@ -15,6 +16,7 @@
 
 | Experiment | Open |
 |---|---|
+| Myth check | [15 claims, called then checked](https://munsik.github.io/engineering-mythbusters/myths/?lang=en) |
 | Airline workshop | [Guitar example](https://munsik.github.io/engineering-mythbusters/pilot.html?lang=en&q=12&window=10) |
 | 001 · Reranking | [Benchmark](https://munsik.github.io/engineering-mythbusters/reranking.html?lang=en) · [Live](https://munsik.github.io/engineering-mythbusters/reranking.html?mode=live&lang=en) |
 | 002 · Retrieval | [Time budget](https://munsik.github.io/engineering-mythbusters/retrieval/?lang=en&ms=10&k=5#scenario) · [Live](https://munsik.github.io/engineering-mythbusters/retrieval/?mode=live&lang=en) |
@@ -84,13 +86,15 @@ Serve the bundled files over HTTP so the browser can read the datasets. Open <ht
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Run from another terminal. Python checks ranks and asset checksums. Node checks 36 scenarios and fusion. Browser checks require Chrome and Playwright and cover both languages, all 14 steps, quizzes, shared links and live search.
+Run from another terminal. Python checks ranks and asset checksums. Node checks 36 scenarios, fusion and the numbers and charts behind the 15 myths. Browser checks require Chrome and Playwright and cover both languages, all 14 steps, quizzes, shared links and live search.
 
 ```sh
 python3 -m unittest discover -s tests -v
+python3 scripts/myth_facts.py --check
+node tests/myths.mjs
 node tests/budget.mjs
 node tests/fusion.mjs
-for suite in views learn guide languages playground; do
+for suite in views learn guide languages playground myths; do
   node "tests/$suite.cjs" http://127.0.0.1:8000/ || break
 done
 node tests/native.cjs
