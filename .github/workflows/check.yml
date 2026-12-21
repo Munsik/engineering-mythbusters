@@ -53,3 +53,18 @@ jobs:
                   for key, expected in values.items():
                       np.testing.assert_allclose(actual[section][method][key], expected, rtol=0, atol=1e-10)
           PY
+  myth-board-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.66.1
+      - name: Run the myth board in Chrome at desktop and phone widths
+        run: |
+          python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 20); do curl -sf http://127.0.0.1:8000/ > /dev/null && break; sleep 0.5; done
+          node tests/myths.cjs http://127.0.0.1:8000/

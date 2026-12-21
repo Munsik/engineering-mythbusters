@@ -55,13 +55,19 @@ window.mythBoard = (t) => {
       route: 'reranking.html?base=30&window=50',
       notes: 'search/12-context-metrics',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Before raising the candidate count, check which queries improve, which get worse, and what it does to p95.",
+        "후보 수를 늘리기 전에 좋아진 질문과 나빠진 질문, p95를 함께 확인하세요.",
+      ),
       claim: t(
         'Reranking more candidates always gives better results',
         'Reranking 후보는 많을수록 결과가 좋아진다',
       ),
       context: t(
-        'When adding a reranker, people often say to give it a generous 50 candidates.',
-        'Reranker를 붙일 때 후보를 넉넉히 50개쯤 넘기자는 이야기를 자주 듣습니다.',
+        "Adding a reranker means choosing how many candidates to pass it. Passing a generous 50 is a common suggestion.",
+        "Reranker를 붙이면 후보를 몇 개 넘길지 정해야 합니다. 50개쯤 넉넉히 넘기자는 의견이 자주 나옵니다.",
       ),
       takeaway: (f) => {
         const d = f.rerankDepth;
@@ -149,13 +155,19 @@ window.mythBoard = (t) => {
       route: 'retrieval/?id=800',
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Before adding a reranker, check whether the answer is in the first-stage candidates at all. If not, change the first search.",
+        "Reranker를 붙이기 전에 정답이 첫 검색 후보 안에 들어오는지부터 확인하세요. 없으면 첫 검색 방식을 바꿔야 합니다.",
+      ),
       claim: t(
         'A reranker can find documents that keyword search missed',
         'Reranker를 붙이면 키워드 검색이 놓친 문서도 찾아 준다',
       ),
       context: t(
-        'When search quality disappoints, a reranker is often the first fix people reach for.',
-        '검색 품질이 아쉬울 때 가장 먼저 떠올리는 해결책이 reranker입니다.',
+        "When keyword results disappoint, adding a reranker is often the first fix proposed.",
+        "키워드 검색 결과가 아쉬울 때 가장 먼저 거론되는 방법이 reranker입니다.",
       ),
       takeaway: (f) =>
         t(
@@ -218,8 +230,8 @@ window.mythBoard = (t) => {
           [
             'note',
             t(
-              'A reranker only reorders the list it receives. If the evidence is not a candidate, change retrieval first.',
-              'Reranking은 넘겨받은 후보 안에서 순서만 바꿉니다. 근거가 후보에 없으면 첫 검색 방식부터 바꿔야 합니다.',
+              'A reranker only reorders the list it receives.',
+              'Reranking은 넘겨받은 후보 안에서 순서만 바꿉니다.',
             ),
           ],
         ];
@@ -236,13 +248,19 @@ window.mythBoard = (t) => {
       route: 'retrieval/?id=834#explorer',
       notes: 'search/06-retrieval-layer',
       verdict: 'partly',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Compare hybrid per query, not only on average, and look for documents that rank high in one list and sink after the merge.",
+        "평균만 보지 말고 질문별로 비교하세요. 한쪽 목록에서만 상위인 문서가 합친 뒤 밀리는지 확인해야 합니다.",
+      ),
       claim: t(
         'Hybrid search is at least as good as the better of keyword and vector search',
         '하이브리드 검색은 키워드와 벡터 중 더 나은 쪽만큼은 해낸다',
       ),
       context: t(
-        'Combining two searches feels like it cannot lose.',
-        '두 검색을 합치면 적어도 손해는 보지 않는다는 기대가 있습니다.',
+        "Combining keyword and vector search raises the question of whether the merge can ever do worse than either one.",
+        "키워드와 벡터 검색을 합칠 때, 합친 결과가 둘 중 나은 쪽보다 못할 수 있는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const r = f.recovery;
@@ -316,6 +334,12 @@ window.mythBoard = (t) => {
       route: 'retrieval/?view=scenario&k=5&ms=10',
       notes: 'search/07-context-assembly',
       verdict: 'depends',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Fix the latency target and how many documents the model reads first, then compare quality under those limits.",
+        "목표 응답시간과 모델에 넘길 문서 수를 먼저 정하고, 그 조건에서 품질을 비교하세요.",
+      ),
       claim: t(
         'Just pick the search method with the best average score',
         '평균 점수가 가장 높은 검색 방식을 고르면 된다',
@@ -388,8 +412,8 @@ window.mythBoard = (t) => {
           [
             'note',
             t(
-              'Evidence that arrives late, or ranks below what the application passes on, never reaches the model. Decide the time limit and the number of documents first, then compare quality.',
-              '늦게 도착한 근거나 모델에 넘기는 범위 밖의 근거는 답변에 쓰이지 않습니다. 목표 시간과 넘길 문서 수를 먼저 정하고 품질을 비교하는 편이 실제 서비스에 가깝습니다.',
+              'Evidence that arrives late, or ranks below what the application passes on, never reaches the model.',
+              '늦게 도착한 근거나 모델에 넘기는 범위 밖의 근거는 답변에 쓰이지 않습니다.',
             ),
           ],
         ];
@@ -406,13 +430,19 @@ window.mythBoard = (t) => {
       route: 'native/?lab=010',
       notes: 'search/12-context-metrics',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries, replayed", "질문 300개 재생"), small: false },
+      action: t(
+        "Test a simple rule, such as reranking only when the keyword and vector top results differ, on your own queries before reranking everything.",
+        "모든 검색에 붙이기 전에, 두 검색의 1위가 다를 때만 rerank하는 것 같은 단순한 조건을 실제 질문으로 시험해 보세요.",
+      ),
       claim: t(
         'Reranking only pays off if you apply it to every query',
         'Reranking은 모든 질문에 적용해야 효과가 난다',
       ),
       context: t(
-        'Rerankers are expensive, yet they are often attached to every single search.',
-        'Reranker는 비싸지만 모든 검색에 붙이는 구성이 흔합니다.',
+        "A reranker is the slowest step, so the question is whether every query needs it.",
+        "Reranker는 가장 느린 단계라서 모든 검색에 붙여야 하는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const p = f.native.selective;
@@ -482,8 +512,8 @@ window.mythBoard = (t) => {
           [
             'note',
             t(
-              'The rule assumes that when both searches agree on the top result, reranking adds little. Test that assumption on your own queries before relying on it.',
-              '두 검색이 같은 문서를 1위로 꼽으면 reranking으로 얻을 것이 적다는 가정에서 출발한 규칙입니다. 실제 질문으로 먼저 확인한 뒤 적용하세요.',
+              'The rule assumes that when both searches agree on the top result, reranking adds little.',
+              '두 검색이 같은 문서를 1위로 꼽으면 reranking으로 얻을 것이 적다는 가정에서 출발한 규칙입니다.',
             ),
           ],
         ];
@@ -500,13 +530,19 @@ window.mythBoard = (t) => {
       route: 'hybrid/',
       notes: 'search/06-retrieval-layer',
       verdict: 'partly',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "On Basic, fetch both lists with query plus knn or _msearch and normalize before merging in the application. Do not add raw scores.",
+        "Basic에서는 query + knn이나 _msearch로 두 목록을 받아 앱에서 정규화한 뒤 합치세요. 원래 점수를 그대로 더하지는 마세요.",
+      ),
       claim: t(
         'Hybrid search does not work on a Basic license',
         'Basic 라이선스에서는 하이브리드 검색을 할 수 없다',
       ),
       context: t(
-        'Many teams assume the license rules out combining keyword and vector search.',
-        '라이선스 때문에 키워드와 벡터 검색을 합칠 수 없다고 알고 있는 경우가 많습니다.',
+        "Whether hybrid search is possible on a Basic license comes up often.",
+        "Basic 라이선스로 키워드와 벡터 검색을 합칠 수 있는지 자주 묻습니다.",
       ),
       takeaway: (f) => {
         const b = f.basic;
@@ -593,6 +629,12 @@ window.mythBoard = (t) => {
       route: 'hybrid/?q=507#detail',
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Agree on a tie-break rule before comparing your RRF with the built-in one.",
+        "앱과 내장 RRF를 비교하기 전에 동점 처리 규칙부터 맞추세요.",
+      ),
       claim: t(
         'If your app and Elasticsearch rank RRF results differently, one of them is wrong',
         '앱과 Elasticsearch의 RRF 순위가 다르면 둘 중 하나가 잘못 구현된 것이다',
@@ -665,8 +707,8 @@ window.mythBoard = (t) => {
         [
           'note',
           t(
-            'RRF uses only ranks, so ties are common. Align the tie-breaking rule before comparing orders, and do not assume Elasticsearch guarantees a tie order.',
-            'RRF는 순위만 쓰기 때문에 동점이 자주 생깁니다. 순서를 비교하기 전에 동점 처리 규칙부터 맞추고, Elasticsearch가 동점 순서를 보장한다고 가정하지 마세요.',
+            'RRF uses only ranks, so ties are common. Do not assume Elasticsearch guarantees a tie order.',
+            'RRF는 순위만 쓰기 때문에 동점이 자주 생깁니다. Elasticsearch가 동점 순서를 보장한다고 가정하지 마세요.',
           ),
         ],
       ],
@@ -682,10 +724,16 @@ window.mythBoard = (t) => {
       route: 'native/',
       notes: 'search/06-retrieval-layer',
       verdict: 'unproven',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Tune weights on training queries and compare the two methods on held-out queries.",
+        "가중치는 학습용 질문으로 정하고, 따로 떼어 둔 질문으로 두 방식을 비교하세요.",
+      ),
       claim: t('Linear fusion beats RRF', '하이브리드 검색에서는 Linear가 RRF보다 낫다'),
       context: t(
-        'Teams often treat score-based Linear or rank-based RRF as the right answer.',
-        '점수를 정규화하는 Linear와 순위를 더하는 RRF 중 하나를 정답처럼 고르는 경우가 많습니다.',
+        "Hybrid search needs a choice between Linear, which normalizes scores, and RRF, which adds ranks.",
+        "하이브리드 검색에서는 점수를 정규화하는 Linear와 순위를 더하는 RRF 중 하나를 골라야 합니다.",
       ),
       takeaway: (f) => {
         const x = f.native.fusion;
@@ -738,8 +786,8 @@ window.mythBoard = (t) => {
         [
           'note',
           t(
-            'To choose for new data, tune weights on training queries and compare on held-out queries. Separate intervals against BM25 cannot show a difference between the two methods.',
-            '새 데이터에서 고르려면 학습용 질문으로 가중치를 정하고 따로 떼어 둔 질문으로 비교해야 합니다. 각각을 BM25와 비교한 구간만으로는 두 방식의 차이를 말할 수 없습니다.',
+            'Separate intervals against BM25 cannot show a difference between the two methods.',
+            '각각을 BM25와 비교한 구간만으로는 두 방식의 차이를 말할 수 없습니다.',
           ),
         ],
       ],
@@ -755,6 +803,12 @@ window.mythBoard = (t) => {
       route: 'native/?lab=005&id=198',
       notes: 'search/06-retrieval-layer',
       verdict: 'true',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries, 5,183 vectors", "질문 300개, 벡터 5,183개"), small: false },
+      action: t(
+        "Measure overlap with exact kNN and a relevance metric on your own vectors before switching.",
+        "적용하기 전에 자체 벡터로 exact kNN 대비 겹침률과 관련성 지표를 함께 측정하세요.",
+      ),
       claim: t(
         'Compressing vectors to int8 barely changes the results',
         '벡터를 int8로 압축해도 검색 결과는 거의 같다',
@@ -833,8 +887,8 @@ window.mythBoard = (t) => {
         [
           'note',
           t(
-            'Overlap says how similar the lists are, not how relevant they are. Measure both on your own vectors.',
-            '겹침률은 두 목록이 얼마나 비슷한지를 보여 줄 뿐 관련성 자체는 아닙니다. 자체 벡터로 두 값을 함께 측정해 보세요.',
+            'Overlap says how similar the lists are, not how relevant they are.',
+            '겹침률은 두 목록이 얼마나 비슷한지를 보여 줄 뿐 관련성 자체는 아닙니다.',
           ),
         ],
       ],
@@ -850,13 +904,19 @@ window.mythBoard = (t) => {
       route: 'native/?lab=005',
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("5,183 vectors", "벡터 5,183개"), small: false },
+      action: t(
+        "Size disk and memory separately. int8 reduces the memory needed for fast search and adds to disk.",
+        "디스크와 메모리를 따로 계산하세요. int8은 빠른 검색에 필요한 메모리를 줄이고 디스크는 늘립니다.",
+      ),
       claim: t(
         'int8 quantization cuts vector disk usage to a quarter',
         'int8로 압축하면 벡터 디스크 사용량이 4분의 1로 줄어든다',
       ),
       context: t(
-        'A float takes four bytes and an int8 one byte, so a 4x saving sounds natural.',
-        'float은 4바이트, int8은 1바이트이니 용량도 4분의 1이 될 것 같습니다.',
+        "float takes 4 bytes per dimension and int8 takes 1, and disk sizing often starts from that ratio.",
+        "float은 차원당 4바이트, int8은 1바이트입니다. 디스크 사이징을 이 비율로 시작하는 경우가 많습니다.",
       ),
       takeaway: (f) => {
         const d = f.native.diskBytes;
@@ -910,13 +970,6 @@ window.mythBoard = (t) => {
               `문서의 계산식을 적용하면 벡터 ${fmt(r.documents)}개에 필요한 off-heap RAM은 float ${mb(r.float)}, int8 ${mb(r.int8)} 정도입니다. 측정값이 아니라 추정입니다.`,
             ),
           ],
-          [
-            'note',
-            t(
-              'Size disk and memory separately. Quantization is a memory decision.',
-              '사이징할 때 디스크와 메모리를 따로 계산하세요. 양자화는 메모리를 줄이는 선택입니다.',
-            ),
-          ],
         ];
       },
       scope: t(
@@ -931,13 +984,19 @@ window.mythBoard = (t) => {
       route: 'native/?lab=006&id=1',
       notes: 'search/06-retrieval-layer',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 queries", "질문 300개"), small: false },
+      action: t(
+        "Put filters that must always hold, such as access rules, inside the kNN filter.",
+        "권한처럼 반드시 지켜야 하는 조건은 kNN 안의 filter에 두세요.",
+      ),
       claim: t(
         'Filtering after a vector search gives the same results',
         '벡터 검색을 먼저 하고 나중에 필터를 걸어도 결과는 같다',
       ),
       context: t(
-        'Filters feel like a cheap final step, so they often end up outside the kNN clause.',
-        '필터는 마지막에 거르면 되는 가벼운 조건처럼 보여 kNN 밖에 두는 경우가 많습니다.',
+        "A kNN search needs a place for its filter, and filtering the results afterwards is a common setup.",
+        "kNN 검색에는 필터를 어디에 둘지 정해야 합니다. 결과를 받은 뒤 거르는 구성도 자주 씁니다.",
       ),
       takeaway: (f) => {
         const x = f.native.filter;
@@ -1009,13 +1068,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/search/model-dependency'),
       notes: 'search/08-model-dependency',
       verdict: 'false',
+      version: "Elastic Cloud Hosted 9.5.5",
+      sample: { text: t("65 sections", "매뉴얼 65개 절"), small: false },
+      action: t(
+        "To change models, build a new index with the new model and switch an alias.",
+        "모델을 바꿀 때는 새 index에 다시 색인하고 alias를 전환하세요.",
+      ),
       claim: t(
         'If the dimensions match, you can point inference_id at a new model',
         '차원이 같은 임베딩 모델이면 inference_id만 바꿔 써도 된다',
       ),
       context: t(
-        'From 9.3 the inference_id of a semantic_text field can be changed with a mapping update, which makes a model swap without reindexing tempting.',
-        '9.3부터 semantic_text의 inference_id를 mapping 수정으로 바꿀 수 있어서, 재색인 없이 모델만 바꾸고 싶어집니다.',
+        "From 9.3 the inference_id of a semantic_text field can be changed with a mapping update. The question is whether that is enough to change models.",
+        "9.3부터 semantic_text의 inference_id를 mapping 수정으로 바꿀 수 있습니다. 이것만으로 모델을 바꿔도 되는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const m = f.notesRuns.modelSwap;
@@ -1055,8 +1120,8 @@ window.mythBoard = (t) => {
         [
           'measured',
           t(
-            'No error or warning appeared. Switching a 768-dimension index to the 1024-dimension model was rejected, so only a dimension mismatch is caught.',
-            '오류나 경고는 없었습니다. 768차원 index를 1024차원 모델로 바꾸려 했을 때만 요청이 거부됐습니다. 차원이 다를 때만 막힙니다.',
+            'No error or warning appeared. Switching a 768-dimension index to the 1024-dimension model was rejected, the only case that was refused here.',
+            '오류나 경고는 없었습니다. 768차원 index를 1024차원 모델로 바꾸려 했을 때만 요청이 거부됐습니다. 이 실험에서 거부된 것은 차원이 다른 경우뿐이었습니다.',
           ),
         ],
         [
@@ -1069,8 +1134,8 @@ window.mythBoard = (t) => {
         [
           'note',
           t(
-            'Two models with the same dimensions still map text into different vector spaces. To change models, build a new index and switch an alias.',
-            '차원이 같아도 모델이 다르면 벡터 공간이 다릅니다. 모델을 바꿀 때는 새 index에 다시 색인하고 alias를 전환하세요.',
+            'Two models with the same dimensions still map text into different vector spaces.',
+            '차원이 같아도 모델이 다르면 벡터 공간이 다릅니다.',
           ),
         ],
       ],
@@ -1086,13 +1151,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/search/synonyms'),
       notes: 'search/05-synonyms',
       verdict: 'partly',
+      version: "Elastic Cloud Hosted 9.5.5",
+      sample: { text: t("1 test index", "시험용 index 1개"), small: true },
+      action: t(
+        "If a screen reads counts or facets with size: 0, clear the request cache of that index after a synonym change: POST <index>/_cache/clear?request=true",
+        "건수나 facet을 size 0 요청으로 받는 화면이라면, 동의어를 바꾼 뒤 그 index의 request cache를 지우세요: POST <index>/_cache/clear?request=true",
+      ),
       claim: t(
         'A Synonyms API update shows up in every search right away',
         'Synonyms API로 rule을 바꾸면 모든 검색에 바로 반영된다',
       ),
       context: t(
-        'Synonym sets reload without a reindex, so the change feels instant.',
-        '동의어 set은 재색인 없이 다시 읽히기 때문에 바꾸면 바로 끝난다고 생각하기 쉽습니다.',
+        "Synonym sets reload without a reindex. The question is whether every request uses the new rule right away.",
+        "동의어 set은 재색인 없이 다시 읽힙니다. 바꾼 직후 모든 요청이 새 rule을 쓰는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const l = f.notesRuns.synonyms.live;
@@ -1133,13 +1204,6 @@ window.mythBoard = (t) => {
             'shard request cache는 요청 본문을 키로 쓰고 refresh로 내용이 바뀔 때 무효화됩니다. search analyzer를 다시 읽어도 둘 다 그대로입니다.',
           ),
         ],
-        [
-          'note',
-          t(
-            'Screens that read counts or facets with size: 0 should clear the request cache of that index after a synonym change.',
-            '결과 건수나 facet을 size 0 요청으로 받는 화면이라면, 동의어를 바꾼 뒤 그 index의 request cache를 지우세요.',
-          ),
-        ],
       ],
       scope: t(
         'Elastic Cloud Hosted 9.5.5 through the Kibana console, on a small test index with one synonym set.',
@@ -1153,13 +1217,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/search/synonyms'),
       notes: 'search/05-synonyms',
       verdict: 'false',
+      version: "Elasticsearch 9.5.7",
+      sample: { text: t("1 test index", "시험용 index 1개"), small: true },
+      action: t(
+        "Keep production at lenient: true and validate each rule on a separate index before adding it to the live set.",
+        "운영 index는 lenient: true로 두고, rule은 별도 index에서 먼저 검증한 뒤 운영 set에 넣으세요.",
+      ),
       claim: t(
         'With lenient: false, a synonym rule the analyzer cannot handle is rejected',
         'lenient: false로 두면 처리할 수 없는 synonym rule은 저장되지 않는다',
       ),
       context: t(
-        'lenient: true drops bad rules silently, so false sounds like the safe setting.',
-        'lenient: true는 처리하지 못한 rule을 조용히 버리니, false로 두면 안전할 것 같습니다.',
+        "lenient: true drops rules it cannot handle without an error. The question is whether lenient: false stops such a rule.",
+        "lenient: true는 처리하지 못한 rule을 오류 없이 버립니다. lenient: false로 두면 그런 rule을 막을 수 있는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const s = f.notesRuns.synonyms.strict;
@@ -1196,15 +1266,15 @@ window.mythBoard = (t) => {
         [
           'measured',
           t(
-            `A node restart or shard relocation reopens the index the same way. With decompound_mode mixed and lenient: false, the index was ${f.notesRuns.synonyms.mixedStrict.toUpperCase()} right after creation.`,
-            `노드 재시작이나 shard 재배치도 index를 다시 여는 것과 같습니다. decompound_mode가 mixed이고 lenient가 false인 index는 만들자마자 ${f.notesRuns.synonyms.mixedStrict.toUpperCase()}였습니다.`,
+            `With decompound_mode mixed and lenient: false, the index was ${f.notesRuns.synonyms.mixedStrict.toUpperCase()} right after creation.`,
+            `decompound_mode가 mixed이고 lenient가 false인 index는 만들자마자 ${f.notesRuns.synonyms.mixedStrict.toUpperCase()}였습니다.`,
           ),
         ],
         [
           'note',
           t(
-            'Keep production at lenient: true and validate each rule on a separate index before adding it to the live set.',
-            '운영 index는 lenient: true로 두고, rule을 운영 set에 넣기 전에 별도 index에서 먼저 검증하세요.',
+            'A node restart or shard relocation opens the index again in the same way as close and open.',
+            '노드 재시작이나 shard 재배치도 index를 닫았다 여는 것과 같은 방식으로 다시 엽니다.',
           ),
         ],
       ],
@@ -1220,13 +1290,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/replay'),
       notes: 'search/04-korean-analysis',
       verdict: 'partly',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("100,000 products, 2 runs", "상품 10만 건, 2회"), small: false },
+      action: t(
+        "Use mixed only where you need both the compound and its parts, and check synonym rules and index size with it.",
+        "mixed는 복합어와 부분어가 모두 필요한 경우에만 쓰고, 동의어 rule과 색인 크기를 함께 확인하세요.",
+      ),
       claim: t(
         'Nori decompound_mode does not change what search finds',
         'Nori decompound_mode는 무엇을 골라도 검색 결과가 같다',
       ),
       context: t(
-        'The modes only seem to change how tokens look, so the choice gets little attention.',
-        '모드 차이는 토큰 모양 정도라서 결과에는 영향이 없다고 넘기기 쉽습니다.',
+        "Nori offers three decompound modes: discard, mixed and none. The question is whether the choice changes what search finds.",
+        "Nori의 decompound_mode는 discard, mixed, none 세 가지입니다. 어느 모드를 고르느냐가 검색 결과까지 바꾸는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const n = f.notesRuns.nori;
@@ -1301,13 +1377,6 @@ window.mythBoard = (t) => {
             'discard는 휴대폰을 휴대와 폰으로 나누기 때문에 match 질의가 폰이 들어간 다른 상품까지 찾은 것으로 보입니다.',
           ),
         ],
-        [
-          'note',
-          t(
-            'Counts alone do not show relevance. Pick mixed only where you need both the compound and its parts, and check its cost.',
-            '건수만으로 정답률을 알 수는 없습니다. 복합어와 부분어가 모두 필요한 질문에서만 mixed를 고르고, 늘어나는 색인 크기를 함께 확인하세요.',
-          ),
-        ],
       ],
       scope: t(
         'Local Elasticsearch 9.6.0 with analysis-nori, 100,000 products generated with seed 42, indexed fresh twice. Counts matched across runs; sizes differ slightly.',
@@ -1321,6 +1390,12 @@ window.mythBoard = (t) => {
       route: 'native/?lab=003&id=4',
       notes: 'search/04-korean-analysis',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("30 tickets", "문의 30건"), small: true },
+      action: t(
+        "Use keyword search for product codes and exact terms and vector search for paraphrased questions, together.",
+        "제품 코드나 정확한 용어는 키워드 검색이, 바꿔 말한 문의는 벡터 검색이 맡도록 함께 쓰세요.",
+      ),
       claim: t(
         'Short Korean questions only need Nori keyword search',
         '짧은 한국어 문의는 Nori 키워드 검색만으로 충분하다',
@@ -1363,13 +1438,6 @@ window.mythBoard = (t) => {
               `1위만 보면 BGE-M3 단독(${h.large}건)이 RRF(${h.rrf}건)보다 많았습니다. 이 세트에서 결합의 효과는 1위보다 상위 5개에서 컸습니다.`,
             ),
           ],
-          [
-            'note',
-            t(
-              'Keep keyword search for product codes and exact terms, and add vectors for paraphrased questions.',
-              '제품 코드나 정확한 용어는 키워드 검색이, 바꿔 말한 문의는 벡터 검색이 맡도록 함께 쓰는 편이 안전합니다.',
-            ),
-          ],
         ];
       },
       scope: t(
@@ -1384,13 +1452,19 @@ window.mythBoard = (t) => {
       route: 'native/?lab=003',
       notes: 'search/04-korean-analysis',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("30 tickets", "문의 30건"), small: true },
+      action: t(
+        "Check paraphrased questions before spacing. In this set, wording caused the misses.",
+        "띄어쓰기보다 안내문과 다르게 표현한 문의를 먼저 점검하세요. 이 세트에서 놓친 원인은 표현 차이였습니다.",
+      ),
       claim: t(
         'Korean keyword search breaks when users skip spaces',
         '띄어쓰기를 빼고 입력하면 Nori 검색 결과가 무너진다',
       ),
       context: t(
-        'Korean users often type without spaces, which sounds risky for a keyword index.',
-        '한국어 사용자는 띄어쓰기 없이 입력하는 경우가 많아 키워드 검색에 불리해 보입니다.',
+        "Korean users often type without spaces. The question is whether Nori keyword search still finds the right article.",
+        "한국어 사용자는 띄어쓰기 없이 입력하는 경우가 많습니다. 이때 Nori 키워드 검색이 맞는 안내문을 찾는지가 질문입니다.",
       ),
       takeaway: (f) =>
         t(
@@ -1440,13 +1514,19 @@ window.mythBoard = (t) => {
       route: 'native/?lab=007&id=4',
       notes: 'search/08-model-dependency',
       verdict: 'depends',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("30 tickets", "문의 30건"), small: true },
+      action: t(
+        "Decide how many documents your application reads, then compare models at that depth.",
+        "애플리케이션이 읽는 문서 수를 먼저 정하고, 그 깊이에서 모델을 비교하세요.",
+      ),
       claim: t(
         'A larger embedding model always finds the right article first',
         '큰 임베딩 모델이 항상 맞는 안내문을 먼저 찾는다',
       ),
       context: t(
-        'Choosing a bigger model feels like the safe way to improve retrieval.',
-        '검색 품질을 올리려면 더 큰 모델을 고르면 된다고 생각하기 쉽습니다.',
+        "Choosing an embedding model often starts with the larger one.",
+        "임베딩 모델을 고를 때 큰 모델을 먼저 고려하는 경우가 많습니다.",
       ),
       takeaway: (f) => {
         const h = f.korean.hits;
@@ -1479,13 +1559,6 @@ window.mythBoard = (t) => {
             '두 모델은 구조, 벡터 차원, 양자화, 크기가 모두 달라 크기만의 효과를 비교한 실험은 아닙니다.',
           ),
         ],
-        [
-          'note',
-          t(
-            'Decide how many documents your application reads, then compare models at that depth.',
-            '애플리케이션이 몇 개의 문서를 읽는지부터 정하고 그 기준에서 모델을 비교하세요.',
-          ),
-        ],
       ],
       scope: t(
         'Ollama embeddinggemma-2:270m and bge-m3, exact cosine search over 30 Korean articles, raw inputs without prefixes.',
@@ -1499,6 +1572,12 @@ window.mythBoard = (t) => {
       route: 'native/?lab=009&id=16',
       notes: 'search/07-context-assembly',
       verdict: 'true',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("36 tickets, 1 run", "문의 36건, 1회"), small: true },
+      action: t(
+        "Before adding a retry loop, compare it with a better first search such as hybrid.",
+        "재검색 단계를 넣기 전에 첫 검색을 하이브리드로 바꿨을 때와 먼저 비교하세요.",
+      ),
       claim: t(
         'Letting the model search again when it finds nothing solves more tickets',
         '답을 못 찾았을 때 다시 검색하게 하면 더 많은 문의를 해결한다',
@@ -1565,8 +1644,8 @@ window.mythBoard = (t) => {
         [
           'note',
           t(
-            'A retry is a patch for weak first retrieval. Fix the first search before adding loops.',
-            '재검색은 약한 첫 검색을 보완하는 장치입니다. 반복 단계를 늘리기 전에 첫 검색부터 개선하는 편이 효율적입니다.',
+            'A retry is a patch for weak first retrieval.',
+            '재검색은 약한 첫 검색을 보완하는 장치입니다.',
           ),
         ],
       ],
@@ -1581,14 +1660,20 @@ window.mythBoard = (t) => {
       lab: 'notes',
       route: notesLab('labs/replay'),
       notes: 'search/07-context-assembly',
-      verdict: 'false',
+      verdict: 'unproven',
+      version: "Elasticsearch 9.6.0, Gemma 4",
+      sample: { text: t("8 questions, 2 runs", "질문 8개, 2회"), small: true },
+      action: t(
+        "Start with fewer passages and add more only when answers actually improve.",
+        "근거는 적은 수부터 시작하고, 늘렸을 때 답이 실제로 좋아지는지 확인한 뒤 늘리세요.",
+      ),
       claim: t(
         'Passing more passages to the model gives more accurate answers',
         '모델에 근거를 많이 넘길수록 답이 정확해진다',
       ),
       context: t(
-        'Sending the whole top ten feels safer than risking a missing passage.',
-        '빠뜨리는 것보다 넉넉히 넣는 편이 낫다는 생각에 상위 10개를 통째로 넘기곤 합니다.',
+        "How many passages to pass to the model has to be decided. Passing the whole top ten is a common setup.",
+        "모델에 넘길 근거 수를 정해야 합니다. 상위 10개를 통째로 넘기는 구성도 흔합니다.",
       ),
       takeaway: (f) => {
         const [a, b] = f.notesRuns.context;
@@ -1649,13 +1734,6 @@ window.mythBoard = (t) => {
               '기대 문구가 들어 있는지만 봤습니다. 사실성이나 인용 정확도는 채점하지 않았습니다.',
             ),
           ],
-          [
-            'note',
-            t(
-              'When more tokens buy no extra hits, start from one passage and have a person review which phrases the missing answers needed.',
-              '토큰이 늘어도 적중이 그대로라면 한 개 절에서 시작하고, 빠진 답에 꼭 필요한 문구가 무엇인지 사람이 검토하세요.',
-            ),
-          ],
         ];
       },
       scope: t(
@@ -1670,13 +1748,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/replay'),
       notes: 'ingest/06-flow-dashboard',
       verdict: 'false',
+      version: "Filebeat 9.5.5, Elasticsearch 9.6.0",
+      sample: { text: t("12 settings, 64,000 events each at 8,000 EPS", "조건 12개, 8,000 EPS에서 64,000건씩"), small: false },
+      action: t(
+        "Reconcile what the sender produced with what was stored, by count or by ID, instead of trusting acknowledgements.",
+        "ACK 대신 송신 측 건수와 저장된 건수(또는 ID)를 맞춰 보세요.",
+      ),
       claim: t(
         'If Filebeat acknowledges every event, no logs were lost',
         'Filebeat output ACK가 100%면 빠진 로그가 없다',
       ),
       context: t(
-        'When acked matches the events received, the pipeline looks healthy.',
-        '수집 상태를 볼 때 output acked가 받은 이벤트 수와 같으면 정상으로 보기 쉽습니다.',
+        "Ingest health is often read from Filebeat output acked compared with events received. The question is whether equal counts mean nothing was lost.",
+        "수집 상태는 Filebeat의 output acked와 받은 이벤트 수로 보는 경우가 많습니다. 둘이 같으면 유실이 없다고 봐도 되는지가 질문입니다.",
       ),
       takeaway: (f) => {
         const a = f.notesRuns.ack;
@@ -1730,14 +1814,7 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `The output failed counter read ${fmt(a['1-stop-500'].failed)} and ${fmt(a['2-stop-500'].failed)} at 500 EPS with one Logstash stopped, yet no ID was missing. Retries are counted too, so failed is not a loss count.`,
-              `Logstash 한 대를 멈춘 500 EPS 조건에서 output failed는 ${fmt(a['1-stop-500'].failed)}, ${fmt(a['2-stop-500'].failed)}였지만 빠진 ID는 없었습니다. 재시도도 이 지표에 쌓이므로 failed를 손실 건수로 읽으면 안 됩니다.`,
-            ),
-          ],
-          [
-            'note',
-            t(
-              'Compare what the sender produced with what was stored, by count or by ID, before trusting acknowledgements.',
-              'ACK만 믿지 말고 송신 측 건수와 저장된 건수(또는 ID)를 맞춰 보세요.',
+              `Logstash 한 대를 멈춘 500 EPS 조건에서 output failed는 각각 ${fmt(a['1-stop-500'].failed)}건, ${fmt(a['2-stop-500'].failed)}건이었지만 빠진 ID는 없었습니다. 재시도도 이 지표에 쌓이므로 failed를 손실 건수로 읽으면 안 됩니다.`,
             ),
           ],
         ];
@@ -1754,6 +1831,12 @@ window.mythBoard = (t) => {
       route: notesLab('labs/controlled'),
       notes: 'ingest/04-syslog-udp',
       verdict: 'unproven',
+      version: "Filebeat 9.5.5",
+      sample: { text: t("8 runs", "측정 8회"), small: true },
+      action: t(
+        "Watch kernel receive buffer errors and the processing queue together, under a longer load, before settling on a buffer size.",
+        "버퍼 크기를 정하기 전에 커널 수신 버퍼 오류와 처리 대기열을 함께 보고, 부하를 길게 유지해 확인하세요.",
+      ),
       claim: t(
         'A bigger UDP receive buffer means fewer lost logs',
         'UDP 수신 버퍼를 키우면 로그 유실이 줄어든다',
@@ -1809,8 +1892,8 @@ window.mythBoard = (t) => {
           [
             'note',
             t(
-              'Downstream back pressure and a shared VM were not separated from the buffer setting. Watch the processing queue and the socket together, over a longer load.',
-              '하류 처리 지연과 공유 VM의 영향을 버퍼 설정과 분리하지 못했습니다. 처리 대기열과 소켓을 함께 보고, 부하를 길게 유지해 확인하세요.',
+              'Downstream back pressure and a shared VM were not separated from the buffer setting.',
+              '하류 처리 지연과 공유 VM의 영향을 버퍼 설정과 분리하지 못했습니다.',
             ),
           ],
         ];
@@ -1827,13 +1910,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/replay'),
       notes: 'ingest/02-where-to-parse',
       verdict: 'false',
+      version: "Elasticsearch 9.6.0",
+      sample: { text: t("300 documents, 2 runs", "문서 300건, 2회"), small: false },
+      action: t(
+        "Judge recovery by the reprocessing result (created ÷ total) and by new failures over time.",
+        "복구는 재처리 결과(created ÷ total)와 새로 생기는 실패의 시각·유형으로 판단하세요.",
+      ),
       claim: t(
         'Documents left in the failure store mean recovery is not done',
         'failure store에 문서가 남아 있으면 아직 복구되지 않은 것이다',
       ),
       context: t(
-        'A failure store count that does not drop looks like failures that keep happening.',
-        'failure store 건수가 줄지 않으면 실패가 계속되는 것처럼 보입니다.',
+        "After a failure is fixed and the data reprocessed, the failure store count is often used to judge recovery.",
+        "실패 원인을 고치고 다시 처리한 뒤, failure store 문서 수로 복구 여부를 판단하는 경우가 많습니다.",
       ),
       takeaway: (f) => {
         const [x, y] = f.notesRuns.failureStore;
@@ -1868,13 +1957,6 @@ window.mythBoard = (t) => {
             `재처리 결과 실패는 ${f.notesRuns.failureStore[0].reindexFailures}건이었습니다. 재처리는 문서를 다시 넣을 뿐 과거 실패 기록을 지우지 않습니다.`,
           ),
         ],
-        [
-          'note',
-          t(
-            'Judge recovery by the reprocessing result (created ÷ total) and by new failures over time, not by the total left in the failure store.',
-            '복구 여부는 남은 총량이 아니라 재처리 결과(created ÷ total)와 새로 생기는 실패의 시각·유형으로 판단하세요.',
-          ),
-        ],
       ],
       scope: t(
         'Local Elasticsearch 9.6.0. Of 300 documents, 30 failed in the pipeline and 30 on the mapping. Two runs.',
@@ -1888,13 +1970,19 @@ window.mythBoard = (t) => {
       route: notesLab('labs/ops-checks'),
       notes: 'detection/03-silencing',
       verdict: 'false',
+      version: "Kibana 9.6.0",
+      sample: { text: t("4 windows", "window 4개"), small: true },
+      action: t(
+        "Set alerting_v2 in the window scope, and before the work send a test event to check the suppression reason and where it went.",
+        "window scope에 alerting_v2를 명시하고, 작업 전에 시험 이벤트로 억제 사유와 실제 수신처를 확인하세요.",
+      ),
       claim: t(
         'A maintenance window silences every alert while it runs',
         'maintenance window를 걸면 그 시간 동안 알림이 모두 멈춘다',
       ),
       context: t(
-        'Creating a maintenance window before planned work feels like enough to stop notifications.',
-        '점검 전에 maintenance window만 만들어 두면 알림 걱정은 끝났다고 생각하기 쉽습니다.',
+        "Maintenance windows are a common way to stop notifications during planned work.",
+        "점검 중 알림을 멈추려고 maintenance window를 만드는 경우가 많습니다.",
       ),
       takeaway: (f) => {
         const [u] = f.notesRuns.windows.filter((w) => w.kind === 'unscoped');
@@ -1944,13 +2032,6 @@ window.mythBoard = (t) => {
             t(
               'Do not read the suppressed share as a success rate. Window length and evaluation timing differed, and an evaluation just before the start can still send.',
               '억제된 비율을 정책의 성공률로 읽으면 안 됩니다. 구간 길이와 규칙 평가 시점이 달랐고, 시작 직전 평가는 구간 안에서도 발송될 수 있습니다.',
-            ),
-          ],
-          [
-            'note',
-            t(
-              'Before planned work, send a test event and check the suppression reason and where the notification actually went.',
-              '작업 전에 시험 이벤트를 보내 억제 사유와 실제 수신처를 확인하세요.',
             ),
           ],
         ];

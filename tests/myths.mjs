@@ -52,7 +52,10 @@ for (const lang of ['en', 'ko']) {
       assert.ok(existsSync(file(route.endsWith('/') ? route + 'index.html' : route)), m.id + ' route');
     }
     if (m.notes) assert.ok(articles.includes(m.notes), m.id + ' notes');
-    for (const text of [m.claim, m.context, m.scope, m.takeaway(facts)])
+    // The prompt must not hint at the answer before the reader makes a call.
+    assert.ok(!/쉽습니다|같습니다|보입니다|feels|seems|sounds|looks like/.test(m.context), m.id + ' context leads: ' + m.context);
+    assert.ok(m.version && m.sample && m.sample.text && typeof m.sample.small === 'boolean', m.id + ' version and sample');
+    for (const text of [m.claim, m.context, m.scope, m.action, m.sample.text, m.takeaway(facts)])
       assert.ok(text && !bad.test(text), m.id + ': ' + text);
     for (const [kind, text] of m.why(facts)) {
       assert.ok(['measured', 'docs', 'estimate', 'note'].includes(kind), m.id);

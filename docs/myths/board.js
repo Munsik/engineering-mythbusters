@@ -230,7 +230,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
     const box = $('mythCard');
     const i = visible().indexOf(m);
     const guess = saved[m.id];
-    const head = `<div class="mythMeta"><span>${topicName(m.topic)}</span><span>${t(`Claim ${i + 1} of ${visible().length}`, `${visible().length}개 중 ${i + 1}번째`)}</span></div>
+    const head = `<div class="mythMeta"><span>${topicName(m.topic)}</span><span>${t(`Claim ${i + 1} of ${visible().length}`, `${visible().length}개 중 ${i + 1}번째`)}</span>${m.version ? `<span class="ver">${esc(m.version)}</span>` : ''}</div>
 <h2>${esc(m.claim)}</h2><p class="mythContext">${esc(m.context)}</p>`;
     if (!guess) {
       box.innerHTML = `${head}<p class="mythAsk">${t('Does it hold? Make your call first.', '이 말, 맞을까요? 먼저 골라 보세요.')}</p>
@@ -258,8 +258,12 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
       const external = lab.origin !== root.origin;
       if (!external) lab.searchParams.set('lang', lang);
       const next = nextMyth();
-      box.innerHTML = `${head}<div class="verdict v-${m.verdict}" role="status"><b>${label}</b>${line ? `<span>${line}</span>` : ''}</div>
+      const sample = m.sample
+        ? `<small class="sample${m.sample.small ? ' small' : ''}"${m.sample.small ? ` title="${esc(t('A small sample. Read it as one case, not a general rule.', '표본이 작습니다. 일반 규칙이 아니라 하나의 사례로 읽어 주세요.'))}"` : ''}>${t('Sample', '표본')}: ${esc(m.sample.text)}${m.sample.small ? ' · ' + t('small', '작음') : ''}</small>`
+        : '';
+      box.innerHTML = `${head}<div class="verdict v-${m.verdict}" role="status"><b>${label}</b>${line ? `<span>${line}</span>` : ''}${sample}</div>
 <p class="takeaway">${esc(m.takeaway(facts))}</p>
+${m.action ? `<p class="action"><b>${t('In practice', '실무에서는')}</b>${esc(m.action)}</p>` : ''}
 <div class="mythControls">${(m.controls || [])
         .map(
           (c) =>
@@ -274,7 +278,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
 <p class="scope"><b>${t('Measured under', '측정 조건')}</b>${esc(m.scope)}</p>
 <div class="mythActions"><a class="guideAction" href="${lab.href}">${external ? t('Recorded run and how to repeat it', '실측 기록과 재현 방법') : t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
 ${m.notes ? `<a class="textlink" href="${notesRoot}${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}
-<span class="spacer"></span><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측')}</button>
+<span class="spacer"></span><button type="button" class="textlink" id="mythShare">${t('Copy link', '링크 복사')}</button><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측')}</button>
 ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next claim', '다음 항목')} ${arrow}</button>` : ''}</div>`;
       const s = stateOf(m);
       const draw = () => {
@@ -288,6 +292,17 @@ ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next c
           draw();
         };
       draw();
+      $('mythShare').onclick = async () => {
+        const b = $('mythShare');
+        const url = new URL(location.href);
+        url.searchParams.set('lang', lang);
+        try {
+          await navigator.clipboard.writeText(url.href);
+          b.textContent = t('Link copied', '링크를 복사했습니다');
+        } catch {
+          window.prompt(t('Copy this link', '이 링크를 복사하세요'), url.href);
+        }
+      };
       $('mythAgain').onclick = () => {
         delete saved[m.id];
         store();

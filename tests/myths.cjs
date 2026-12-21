@@ -24,6 +24,8 @@ const assert = require('node:assert/strict');
         await p.click(`#mythList [data-myth="${id}"]`);
         await p.click('.mythGuess button >> nth=1');
         await p.waitForSelector('.verdict');
+        assert.ok(await p.locator('#mythCard .action').count(), 'practical line ' + id);
+        assert.ok(await p.locator('#mythShare').count(), 'share link ' + id);
         for (const button of await p.$$('#mythCard [data-key]')) {
           await button.click();
           assert.doesNotMatch(await p.innerText('#mythChart'), /undefined|NaN/);
