@@ -82,7 +82,13 @@ window.mountSecurityPractice = async () => {
   // How a rule's output reads against the policy decision for one case.
   // Korean particle: both follow-up reference names (업무 기준, 시험 원장) end in a consonant.
   const ref = (e) =>
-    e.set === 'more' ? (ko ? e.reference[0] : 'the ' + e.reference[1].toLowerCase()) : t('the policy decision', '업무 판단');
+    e.set === 'more'
+      ? ko
+        ? e.reference[0]
+        : 'the ' + e.reference[1].toLowerCase()
+      : prediction(e)
+        ? t('the combined setup', '병행 예상')
+        : t('the policy decision', '업무 판단');
   const compare = (e, c, out) => {
     if (e.frame === 'block') {
       if (out === '?') return ['unknown', t('Outcome unknown', '차단 여부 미확인')];
@@ -229,8 +235,6 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
     const x = current;
     const box = $('spCard');
     const i = visible().indexOf(x);
-    saved['tool:' + x.id] = 1;
-    store();
     window.securityTakeaway = { href: x.takeaway[L], text: t('Read the key takeaway in Engineering Notes', 'Notes 글에서 핵심 판단 읽기') };
     const name = { D: t('screen', '화면 전송'), B: t('batch', '예약 전송'), P: t('direct', '직접 연동') };
     // Fixture order: number first, then screen, batch, direct.
@@ -388,6 +392,11 @@ ${
   }
 
   function render(focus) {
+    // Opening an interactive lab counts as starting it, before the list and score are drawn.
+    if (isTool(current) && !saved['tool:' + current.id]) {
+      saved['tool:' + current.id] = 1;
+      store();
+    }
     score();
     filters();
     list();
