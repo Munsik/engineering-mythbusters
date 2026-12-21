@@ -66,7 +66,7 @@ window.mountMythBoard = () => {
 <p>${t('Pick a claim people repeat about search. Decide whether it holds, then compare your call with recorded Elasticsearch runs and open the lab that produced them.', '검색을 이야기할 때 자주 듣는 말을 고르세요. 맞는지 먼저 판단한 뒤 Elasticsearch로 측정한 결과와 비교하고, 그 결과를 만든 실험으로 바로 이동할 수 있습니다.')}</p></div>
 <div class="mythScore" id="mythScore" role="status"></div></div>
 <div class="mythFilters" role="group" aria-label="${t('Topic', '주제')}" id="mythFilters"></div>
-<div class="mythLayout"><nav class="mythList" aria-label="${t('Claims', '통념 목록')}"><ol id="mythList"></ol></nav>
+<div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Claims', '통념 목록')}"><ol id="mythList"></ol></div>
 <section class="mythCard" id="mythCard" tabindex="-1" aria-live="polite"></section></div>`;
   const $ = (id) => document.getElementById(id);
 

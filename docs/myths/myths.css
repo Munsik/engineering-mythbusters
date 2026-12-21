@@ -107,6 +107,7 @@
   overflow: auto;
 }
 .mythList button {
+  position: relative;
   display: grid;
   grid-template-columns: 22px 1fr;
   gap: 9px;
