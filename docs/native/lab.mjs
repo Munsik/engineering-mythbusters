@@ -5,7 +5,7 @@ const params = new URLSearchParams(location.search);
 const experiments = {
   es: t('Which search puts the right paper first?', '어떤 검색이 관련 논문을 더 앞에 보여줄까요?'),
   '003': t('Does hybrid search help in Korean?', '한국어 검색에서도 하이브리드가 유리할까요?'),
-  '004': t('RRF settings', '순위 상수'),
+  '004': t('RRF settings', 'RRF 설정'),
   '005': t(
     'What changes when vectors use eight bits?',
     '벡터를 8비트로 압축하면 무엇이 달라질까요?',
@@ -17,7 +17,7 @@ const experiments = {
     '문서를 잘 찾으면 문의도 제대로 분류할까요?',
   ),
   '009': t('When is a second search worth it?', '한 번 더 검색하면 몇 건을 더 해결할까요?'),
-  '010': t('Which queries need reranking?', '어떤 질문만 재정렬할까요?'),
+  '010': t('Which queries need reranking?', '어떤 질문만 rerank할까요?'),
 };
 const lab = Object.hasOwn(experiments, params.get('lab')) ? params.get('lab') : 'es';
 const tickets = ['003', '007', '008', '009'].includes(lab),
@@ -56,11 +56,11 @@ const name = {
   rrf: 'RRF',
   linear: 'Linear',
   bm25: 'BM25',
-  exact: t('Exact cosine', '정확 검색'),
+  exact: t('Exact cosine', 'Exact kNN'),
   float: 'HNSW float',
   int8: 'HNSW int8',
   rerank: 'RRF + MiniLM',
-  filtered: t('Filtered exact', '필터 + 정확 검색'),
+  filtered: t('Filtered exact', '필터 + exact kNN'),
   pre: t('kNN filter', 'kNN 내부 필터'),
   post: t('Post-filter', '검색 후 필터'),
   retry: t('Retry on NONE', 'NONE일 때 재검색'),
@@ -323,7 +323,7 @@ async function science() {
         t('Always', '항상 실행'),
       ];
       return (
-        `<h2>${t('Queries sent to the reranker', '재정렬을 실행할 질문 수')}</h2>` +
+        `<h2>${t('Queries sent to the reranker', 'Reranking을 실행할 질문 수')}</h2>` +
         bars(
           methods.map((m, i) => [names[i], summary.calls[m], summary.calls[m] + ' / 300']),
           300,
@@ -333,7 +333,7 @@ async function science() {
             t('Rule', '규칙'),
             'nDCG@10',
             'Hits@5',
-            t('95% interval vs. never', '생략 대비 차이의 95% 구간'),
+            t('95% interval vs. never', '생략 대비 차이의 95% 신뢰구간'),
           ],
           methods.map((m, i) => [
             names[i],
@@ -345,13 +345,13 @@ async function science() {
         reading(
           t(
             `With the top ${k} rule, ${summary.calls[k]} queries trigger reranking. ${summary.policy[k].hits5} queries have evidence in the final top five, compared with ${summary.policy.hybrid.hits5} without reranking. The score difference is too uncertain to call this a clear improvement.`,
-            `상위 ${k}개를 비교하면 ${summary.calls[k]}건을 재정렬합니다. 최종 상위 5편에서 관련 논문을 찾은 질문은 ${summary.policy[k].hits5}건입니다. 재정렬을 생략하면 ${summary.policy.hybrid.hits5}건입니다. 순위 점수가 확실히 개선됐다고 보기는 어렵습니다.`,
+            `상위 ${k}개를 비교하면 ${summary.calls[k]}건을 rerank합니다. 최종 상위 5편에서 관련 논문을 찾은 질문은 ${summary.policy[k].hits5}건입니다. Reranking을 생략하면 ${summary.policy.hybrid.hits5}건입니다. 순위 점수가 확실히 개선됐다고 보기는 어렵습니다.`,
           ),
         ) +
         note(
           t(
             'This reuses the original Experiment 002 rankings. All four exploratory intervals include zero. The call counts are simulated. No latency or cost savings were measured.',
-            '실험 002의 기존 순위로 계산했습니다. 네 가지 조건 모두 점수 차이의 구간에 0이 포함됩니다. 호출 수는 모의 계산이며 응답시간이나 비용 절감액은 측정하지 않았습니다.',
+            '실험 002의 기존 순위로 계산했습니다. 네 가지 조건 모두 점수 차이의 구간에 0이 포함됩니다. 호출 수는 시뮬레이션이며 응답시간이나 비용 절감액은 측정하지 않았습니다.',
           ),
         )
       );
@@ -359,7 +359,7 @@ async function science() {
     const metrics = raw.metrics,
       vector = filter || lab === '005';
     const title = vector
-      ? t('Mean overlap with the exact top ten', '정확 검색 상위 10개와 겹치는 비율')
+      ? t('Mean overlap with the exact top ten', 'Exact kNN 상위 10개와 겹치는 비율')
       : t('Ranking quality across 300 queries (nDCG@10)', '질문 300개의 평균 순위 점수 (nDCG@10)');
     const graph = bars(
       methods.map((m) => {
@@ -373,7 +373,7 @@ async function science() {
         t('Method', '검색 방식'),
         ...(filter
           ? []
-          : ['Hits@5', 'nDCG@10', t('95% interval vs. BM25', 'BM25 대비 차이의 95% 구간')]),
+          : ['Hits@5', 'nDCG@10', t('95% interval vs. BM25', 'BM25 대비 차이의 95% 신뢰구간')]),
         'p50 (ms)',
         'p95 (ms)',
       ],
@@ -420,7 +420,7 @@ async function science() {
       context = '';
     if (policy) {
       const overlap = row.bm25.slice(0, k).filter((d) => row.dense.slice(0, k).includes(d));
-      context = `<p>${t('Shared documents', '공통 문서')} ${overlap.length} / ${overlap.length ? t('Keep Hybrid', '기존 순위 유지') : t('Rerank', '재정렬 실행')}</p>`;
+      context = `<p>${t('Shared documents', '공통 문서')} ${overlap.length} / ${overlap.length ? t('Keep Hybrid', '기존 순위 유지') : t('Rerank', 'Reranking 실행')}</p>`;
       order = {
         BM25: row.bm25,
         Dense: row.dense,
@@ -442,7 +442,7 @@ async function science() {
       context += reading(
         t(
           `First relevant paper · Hybrid ${first(row.hybrid)} · Reranked ${first(row.rerank)} · Selected ${first(selected)}. The rule checks for shared IDs, so an unrelated paper can prevent reranking.`,
-          `첫 관련 논문 순위 · 하이브리드 ${first(row.hybrid)} · 재정렬 ${first(row.rerank)} · 최종 선택 ${first(selected)}. 두 목록에 같은 논문이 하나만 있어도 질문과 관련이 있는지 확인하지 않고 재정렬을 건너뜁니다.`,
+          `첫 관련 논문 순위 · 하이브리드 ${first(row.hybrid)} · reranking ${first(row.rerank)} · 최종 선택 ${first(selected)}. 두 목록에 같은 논문이 하나만 있어도 질문과 관련이 있는지 확인하지 않고 reranking을 건너뜁니다.`,
         ),
       );
     } else if (filter) {
@@ -458,7 +458,7 @@ async function science() {
       context += reading(
         t(
           `The int8 and exact lists share ${matches} of their top 10 papers. Relevance is scored separately.`,
-          `int8 상위 10편 중 ${matches}편이 정확 검색과 겹칩니다. 질문과의 관련성은 별도로 평가합니다.`,
+          `int8 상위 10편 중 ${matches}편이 exact kNN과 겹칩니다. 질문과의 관련성은 별도로 평가합니다.`,
         ),
       );
     } else {
@@ -475,7 +475,7 @@ async function science() {
       if (filter) return t(list.length + ' papers returned', '검색 결과 ' + list.length + '편');
       if (lab === '005') {
         const overlap = ten.filter((d) => gold.includes(d)).length;
-        return t(overlap + ' of 10 match exact search', '정확 검색과 ' + overlap + '편 일치');
+        return t(overlap + ' of 10 match exact search', 'Exact kNN과 ' + overlap + '편 일치');
       }
       const n = ten.findIndex((d) => gold.includes(d)) + 1;
       return n
@@ -483,7 +483,7 @@ async function science() {
         : t('No relevant paper in the top 10', '상위 10편에 관련 논문 없음');
     };
     return (
-      `<p class="sample">${esc(window.claimTitle(id, q.text))}${ko ? '<small lang="en">' + esc(q.text) + '</small>' : ''}</p>${context}${`<p class="rawList">${lab === '005' ? t('Green checks mark papers in the exact top ten.', '초록색 체크 표시는 정확 검색 상위 10편에 든 논문입니다.') : filter ? t('Green marks documents in the filtered exact top ten.', '초록색은 필터를 적용한 정확 검색 상위 10개에 포함된 문서입니다.') : t('Green marks papers labeled relevant. The benchmark includes claims that may be false.', '초록색은 관련 논문입니다. 평가용 주장에는 사실과 다른 내용도 포함됩니다.')}</p>`}` +
+      `<p class="sample">${esc(window.claimTitle(id, q.text))}${ko ? '<small lang="en">' + esc(q.text) + '</small>' : ''}</p>${context}${`<p class="rawList">${lab === '005' ? t('Green checks mark papers in the exact top ten.', '초록색 체크 표시는 exact kNN 상위 10편에 든 논문입니다.') : filter ? t('Green marks documents in the filtered exact top ten.', '초록색은 필터를 적용한 exact kNN 상위 10개에 포함된 문서입니다.') : t('Green marks papers labeled relevant. The benchmark includes claims that may be false.', '초록색은 관련 논문입니다. 평가용 주장에는 사실과 다른 내용도 포함됩니다.')}</p>`}` +
       Object.entries(order)
         .map(
           ([m, list]) =>

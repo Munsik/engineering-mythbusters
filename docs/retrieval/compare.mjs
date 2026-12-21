@@ -54,7 +54,7 @@ const names = {
   bm25: 'BM25',
   dense: pick('Dense vector', '벡터 검색'),
   hybrid: pick('Hybrid', '하이브리드'),
-  rerank: pick('Hybrid + reranker', '하이브리드 + 재정렬'),
+  rerank: pick('Hybrid + reranker', '하이브리드 + reranking'),
 };
 const read = async (path) => {
   const r = await fetch(path);
@@ -93,7 +93,7 @@ $('method').onclick = () =>
     ko
       ? `<div class="eyebrow">실험 002</div><h2 id="dialogTitle">어떤 경우에 복구로 보나요?</h2>
 <p>실험 001에서 BM25 상위 50개에 관련 논문이 없던 질문은 36개였습니다. 이번에 다시 검색한 300개 질문의 BM25 순위가 모두 일치했습니다. 상위 50개 안에 관련 논문이 하나라도 들어오면 복구로 집계합니다. 처음에는 5개가 보입니다. 목록을 펼치면 10위까지 확인할 수 있습니다.</p>
-<h3>네 가지 검색 방식</h3><p>Elasticsearch 9.6.0에서 BM25와 all-MiniLM-L6-v2 기반 코사인 유사도 검색으로 각각 50개를 찾습니다. 하이브리드는 각 문서가 등장한 목록마다 1/(60+순위)를 더한 뒤 상위 50개를 남깁니다. 교차 인코더는 이 중 상위 30개만 재정렬합니다. 31~50위는 그대로이며 후보 밖의 문서는 복구할 수 없습니다.</p>
+<h3>네 가지 검색 방식</h3><p>Elasticsearch 9.6.0에서 BM25와 all-MiniLM-L6-v2 기반 코사인 유사도 검색으로 각각 50개를 찾습니다. 하이브리드는 각 문서가 등장한 목록마다 1/(60+순위)를 더한 뒤 상위 50개를 남깁니다. 교차 인코더는 이 중 상위 30개만 rerank합니다. 31~50위는 그대로이며 후보 밖의 문서는 복구할 수 없습니다.</p>
 <h3>지표 읽기</h3><p>nDCG@10은 관련 문서가 앞에 있을수록 높아집니다. MRR@10은 상위 10개 중 첫 관련 문서 순위의 역수를 평균한 값입니다. Recall@K는 알려진 관련 문서 중 상위 K개 안에서 찾은 비율을 질문별로 평균합니다. Hits는 하나 이상 찾은 질문 수입니다. 미평가 논문은 0점으로 계산하며 관련 논문이 주장을 반박할 수도 있습니다.</p>
 <p>주 비교는 하이브리드와 BM25입니다. 동일한 300개 질문을 짝지어 1만 번 복원 추출해 95% 신뢰구간을 구했습니다. BM25가 놓친 36개는 실패 사례를 선별한 집합입니다.</p>
 <h3>응답시간과 실시간 검색</h3><p>Apple M4 Pro에서 질문과 방식별로 한 번씩 측정했습니다. p95는 방식별 300건을 빠른 순서로 정렬했을 때 285번째 시간입니다. Linux에서 재계산한 1,200개 목록의 순위도 모두 일치했습니다. 실시간 검색은 브라우저의 BM25와 양자화 모델을 사용하며 준비 시간을 제외한 단계별 시간을 표시합니다. 영어 평가 원문과 일치할 때만 관련성 표시가 나옵니다.</p>
@@ -205,21 +205,21 @@ function render() {
       !first('bm25') && dense && hybrid && dense < hybrid && reranked && reranked < hybrid
         ? pick(
             `Vector search found evidence that BM25 missed. After fusion the first relevant paper ranked #${hybrid}. Reranking brought the first relevant result up to #${reranked}.`,
-            `키워드 검색이 놓친 논문을 벡터 검색이 찾았습니다. 두 목록을 합치자 첫 관련 논문이 ${hybrid}위로 밀렸고, 재정렬 후 ${reranked}위로 올라왔습니다.`,
+            `키워드 검색이 놓친 논문을 벡터 검색이 찾았습니다. 두 목록을 합치자 첫 관련 논문이 ${hybrid}위로 밀렸고, reranking 후 ${reranked}위로 올라왔습니다.`,
           )
         : !hybrid
           ? pick(
               'The hybrid list contains no labeled evidence. Reranking cannot bring in a missing paper.',
-              '하이브리드 검색 결과 50편에 관련 논문이 없습니다. 재정렬해도 후보에 없는 논문은 찾을 수 없습니다.',
+              '하이브리드 검색 결과 50편에 관련 논문이 없습니다. Rerank해도 후보에 없는 논문은 찾을 수 없습니다.',
             )
           : hybrid > 30
             ? pick(
                 'The first relevant result falls outside the 30 papers the model reads.',
-                '첫 관련 논문이 30위 밖에 있어 재정렬 대상에서 빠졌습니다.',
+                '첫 관련 논문이 30위 밖에 있어 reranking 대상에서 빠졌습니다.',
               )
             : pick(
                 `The first relevant paper ranked #${hybrid} before reranking and #${reranked} after it. Only the first 30 candidates were rescored.`,
-                `상위 30편을 재정렬했습니다. 첫 관련 논문의 순위는 재정렬 전 ${hybrid}위, 재정렬 후 ${reranked}위입니다.`,
+                `상위 30편을 rerank했습니다. 첫 관련 논문의 순위는 reranking 전 ${hybrid}위, reranking 후 ${reranked}위입니다.`,
               );
   }
   const rank = (m) => (first(m) ? pick('#' + first(m), first(m) + '위') : pick('absent', '없음'));
@@ -237,7 +237,7 @@ function render() {
       (!first('hybrid')
         ? pick(
             'The hybrid list has no labeled evidence for a reranker to promote.',
-            '하이브리드 후보에 관련 논문이 없어 재정렬로 끌어올릴 수 없습니다.',
+            '하이브리드 후보에 관련 논문이 없어 reranking으로 끌어올릴 수 없습니다.',
           )
         : first('hybrid') > 30
           ? pick(
@@ -246,14 +246,14 @@ function render() {
             )
           : pick(
               'Reranking changes the order of the first 30 hybrid results.',
-              '재정렬은 하이브리드 상위 30편의 순서만 바꿉니다.',
+              'Reranking은 하이브리드 상위 30편의 순서만 바꿉니다.',
             ));
   } else {
     const pos = lists.rerank?.length ? lists.hybrid.indexOf(lists.rerank[0]) + 1 : 0;
     reading.textContent = pos
       ? pick(
           `The top result was #${pos} in hybrid search. Read its abstract to decide whether it answers your query.`,
-          `재정렬 후 1위 논문은 하이브리드 검색에서 ${pos}위였습니다. 초록을 읽고 질문에 맞는 논문인지 판단해 보세요.`,
+          `Reranking 후 1위 논문은 하이브리드 검색에서 ${pos}위였습니다. 초록을 읽고 질문에 맞는 논문인지 판단해 보세요.`,
         )
       : pick(
           'Compare the first result in each column, then try reranking the top 30 hybrid results.',
@@ -279,7 +279,7 @@ function render() {
               ? pick('Vector', '벡터')
               : m === 'hybrid'
                 ? pick('Fusion only', '순위 결합만')
-                : pick('Rescore only', '재정렬만')) +
+                : pick('Rescore only', 'Reranking만')) +
           ' · ' +
           (times[m]?.toFixed(1) ?? '—') +
           ' ms'
@@ -556,7 +556,7 @@ async function benchmark() {
     '<br>' +
     pick(
       'Adding the reranker changed mean nDCG@10 by ',
-      '재정렬을 추가했을 때 nDCG@10 평균 변화는 ',
+      'Reranking을 추가했을 때 nDCG@10 평균 변화는 ',
     ) +
     signed(interval.mean) +
     pick(' (95% interval ', ' (95% 신뢰구간 ') +
@@ -660,7 +660,7 @@ function playground() {
           ? pick('Four rankings ready.', '네 가지 검색 결과를 비교할 수 있습니다.')
           : pick(
               'Three rankings ready. Rerank the top 30 when you need them.',
-              '세 가지 검색 결과가 나왔습니다. 원하면 상위 30개를 재정렬해 보세요.',
+              '세 가지 검색 결과가 나왔습니다. 원하면 상위 30개를 rerank해 보세요.',
             )) +
         pick(
           ' Including setup and downloads, search took ',
@@ -668,7 +668,7 @@ function playground() {
         ) +
         elapsed.search +
         ' ms' +
-        (done ? pick(' and reranking took ', ', 재정렬에 ') + elapsed.rerank + ' ms' : '') +
+        (done ? pick(' and reranking took ', ', reranking에 ') + elapsed.rerank + ' ms' : '') +
         pick('.', '가 걸렸습니다.');
     }
     render();
@@ -691,7 +691,7 @@ function playground() {
     if (rescore) {
       $('progress').textContent = pick(
         'Reranking the last search…',
-        '방금 검색한 결과를 재정렬합니다.',
+        '방금 검색한 결과를 rerank합니다.',
       );
       worker.postMessage({ query: phrase, gold: id ? topics[id].relevant : [], rerank: true });
       return;
@@ -777,7 +777,7 @@ function playground() {
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
   $('limitations').innerHTML = ko
-    ? '브라우저 BM25와 양자화 모델의 결과는 Elasticsearch 실측치와 다를 수 있습니다. 평가 질문과 일치해야 관련성이 표시됩니다. 재정렬은 선택 사항이며 상위 30개에만 적용됩니다. <a href="?lang=ko">벤치마크 보기 ↗</a>'
+    ? '브라우저 BM25와 양자화 모델의 결과는 Elasticsearch 실측치와 다를 수 있습니다. 평가 질문과 일치해야 관련성이 표시됩니다. Reranking은 선택 사항이며 상위 30개에만 적용됩니다. <a href="?lang=ko">벤치마크 보기 ↗</a>'
     : 'Browser BM25 and quantized MiniLM can differ from Elasticsearch. Only exact test texts have labels. The optional cross-encoder reorders the first 30 of 50 fused results. <a href="?lang=en">See benchmark ↗</a>';
 }
 async function main() {

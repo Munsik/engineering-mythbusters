@@ -12,7 +12,7 @@ window.labLessons = (t) => ({
     ),
     question: t(
       'In the guitar example, can reranking ten results promote the article originally ranked 21st?',
-      '기타 반입 예제에서 처음에 21위였던 안내문을 상위 10개만 재정렬해서 1위로 올릴 수 있을까요?',
+      '기타 반입 예제에서 처음에 21위였던 안내문을 상위 10개만 rerank해서 1위로 올릴 수 있을까요?',
     ),
     answers: [t('Yes', '가능합니다'), t('No', '불가능합니다')],
     correct: 1,
@@ -32,11 +32,11 @@ window.labLessons = (t) => ({
     ),
     question: t(
       'What should you check first when a reranker makes no difference?',
-      '재정렬해도 점수가 그대로라면 먼저 무엇을 확인할까요?',
+      'Rerank해도 점수가 그대로라면 먼저 무엇을 확인할까요?',
     ),
     answers: [
       t('Whether the evidence is in the candidate list', '후보 목록에 관련 논문이 있는지'),
-      t('How to add a second reranker', '재정렬 모델을 하나 더 붙이는 방법'),
+      t('How to add a second reranker', 'Reranker를 하나 더 붙이는 방법'),
     ],
     correct: 0,
     reason: t(
@@ -94,7 +94,7 @@ window.labLessons = (t) => ({
     ),
     why: t(
       'Reranking every question can exceed the deadline. What if you only rerank when the two searches disagree about the best candidates?',
-      '모든 질문을 재정렬하면 목표 시간을 넘길 수 있습니다. 두 검색의 상위 결과가 전혀 겹치지 않을 때만 재정렬하면 몇 번이나 호출해야 할까요?',
+      '모든 질문을 rerank하면 목표 시간을 넘길 수 있습니다. 두 검색의 상위 결과가 전혀 겹치지 않을 때만 rerank하면 몇 번이나 호출해야 할까요?',
     ),
     question: t(
       'A search returns a relevant paper first but takes 12 ms. Does it count with a 10 ms deadline?',
@@ -110,15 +110,15 @@ window.labLessons = (t) => ({
   '010': {
     intro: t(
       'Rerank only when keyword and vector search have no papers in common near the top. Compare the first 3 results, then the first 5. Does the rule make the same choice?',
-      '키워드 검색과 벡터 검색의 상위 결과가 하나도 겹치지 않을 때만 재정렬합니다. 비교 범위를 3편에서 5편으로 늘리면 같은 질문에도 다른 결정이 내려질까요?',
+      '키워드 검색과 벡터 검색의 상위 결과가 하나도 겹치지 않을 때만 rerank합니다. 비교 범위를 3편에서 5편으로 늘리면 같은 질문에도 다른 결정이 내려질까요?',
     ),
     why: t(
       'Before deploying, check three things on your own queries. Did retrieval find the evidence? Did it rank high enough? Did it arrive in time? Measure the full request again with your rule enabled.',
-      '실제 서비스에서는 후보에 관련 문서가 있는지, 모델에 전달할 순위 안에 드는지, 제시간에 도착하는지 차례로 확인하세요. 재정렬 조건을 적용한 뒤에는 전체 응답시간을 다시 재야 합니다.',
+      '실제 서비스에서는 후보에 관련 문서가 있는지, 모델에 전달할 순위 안에 드는지, 제시간에 도착하는지 차례로 확인하세요. Reranking 조건을 적용한 뒤에는 전체 응답시간을 다시 재야 합니다.',
     ),
     question: t(
       'If the rule calls the reranker 38 times out of 300, do we know the latency savings?',
-      '300건 중 38건만 재정렬하면 응답시간이 얼마나 줄어드는지도 알 수 있을까요?',
+      '300건 중 38건만 rerank하면 응답시간이 얼마나 줄어드는지도 알 수 있을까요?',
     ),
     answers: [
       t('We need a timed run', '실제 시간을 다시 재야 합니다'),
@@ -127,7 +127,7 @@ window.labLessons = (t) => ({
     correct: 0,
     reason: t(
       'This replay counts decisions using saved rankings. Every request still needs retrieval, and the time per reranking call varies.',
-      '저장된 결과로 호출 여부만 계산했습니다. 첫 검색은 모든 요청에 필요하고 재정렬에 걸리는 시간도 질문마다 다릅니다.',
+      '저장된 결과로 호출 여부만 계산했습니다. 첫 검색은 모든 요청에 필요하고 reranking에 걸리는 시간도 질문마다 다릅니다.',
     ),
   },
   es: {
@@ -176,7 +176,7 @@ window.labLessons = (t) => ({
   '005': {
     intro: t(
       'Exact search checks every vector. HNSW uses a graph to find nearby vectors. For query 198, how many of the exact top ten still appear when HNSW uses 8-bit vectors?',
-      '정확 검색은 모든 벡터를 비교하고, HNSW는 서로 가까운 벡터를 연결한 그래프를 탐색합니다. 198번 질문에서 8비트 벡터로 검색하면 정확 검색 상위 10편 중 몇 편이 남을까요?',
+      'Exact kNN은 모든 벡터를 비교하고, HNSW는 서로 가까운 벡터를 연결한 그래프를 탐색합니다. 198번 질문에서 8비트 벡터로 검색하면 exact kNN 상위 10편 중 몇 편이 남을까요?',
     ),
     why: t(
       'The graph can find close matches that fail a business rule. If only certain documents qualify, should you filter before or after selecting the nearest ones?',
@@ -188,7 +188,7 @@ window.labLessons = (t) => ({
     ),
     answers: [
       t('Yes', '그렇습니다'),
-      t('It measures agreement with exact search', '정확 검색과 겹친 비율입니다'),
+      t('It measures agreement with exact search', 'Exact kNN과 겹친 비율입니다'),
     ],
     correct: 1,
     reason: t(
@@ -318,11 +318,11 @@ window.labLessons = (t) => ({
   '002live': {
     intro: t(
       'Enter an English query or pick a benchmark example. Compare the top paper in each list, then rerank the first 30 hybrid results.',
-      '영어 검색어를 입력하거나 예시 질문을 고르세요. 각 목록의 1위 논문을 비교한 뒤 하이브리드 상위 30개를 재정렬해 보세요.',
+      '영어 검색어를 입력하거나 예시 질문을 고르세요. 각 목록의 1위 논문을 비교한 뒤 하이브리드 상위 30개를 rerank해 보세요.',
     ),
     why: t(
       'The browser combines the two lists using RRF. Next, change its constant on the recorded benchmark, where relevance labels let you measure the effect.',
-      '브라우저에서는 두 목록을 RRF로 합칩니다. 다음 단계에서는 관련 논문이 표시된 실측 데이터로 돌아가 순위 상수의 영향을 확인합니다.',
+      '브라우저에서는 두 목록을 RRF로 합칩니다. 다음 단계에서는 관련 논문이 표시된 실측 데이터로 돌아가 RRF rank_constant의 영향을 확인합니다.',
     ),
   },
 });

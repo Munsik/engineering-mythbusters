@@ -12,13 +12,13 @@ window.labLocale = (() => {
   document.documentElement.lang = lang;
   const pick = (en, kr) => (ko ? kr : en);
   const messages = {
-    'Rerank top 30': '상위 30개 재정렬',
+    'Rerank top 30': '상위 30개 reranking',
     'Compare three searches, then try reranking.':
-      '세 가지 검색 결과를 비교하고 직접 재정렬해 보세요.',
+      '세 가지 검색 결과를 비교하고 직접 rerank해 보세요.',
     'Optional. Rescore the first 30 hybrid results.':
       '원할 때 하이브리드 검색 상위 30개를 다시 평가합니다.',
     'The first search loads about 50 MB of assets. Reranking adds about 23 MB. Your query stays on this device.':
-      '처음 검색할 때 약 50MB, 재정렬할 때 약 23MB를 추가로 내려받습니다. 검색어는 이 기기에서 처리합니다.',
+      '처음 검색할 때 약 50MB, rerank할 때 약 23MB를 추가로 내려받습니다. 검색어는 이 기기에서 처리합니다.',
     'Recorded on Elasticsearch 9.6.0 with Python inference':
       'Elasticsearch 9.6.0과 Python으로 측정한 기록입니다.',
     'Search runs in your browser. No Elasticsearch connection.':
@@ -30,17 +30,17 @@ window.labLocale = (() => {
     'Korean search and RAG': '한국어 검색과 RAG',
     'Explore RRF settings': 'RRF 설정 비교',
     'Compare the retrieval methods': '검색 방식 비교',
-    'Tune the fusion constant': '순위 상수 조정',
+    'Tune the fusion constant': 'RRF rank_constant 조정',
     'Replay results': '실측 결과',
     'Search locally': '직접 검색',
-    'Reranking Lab · Engineering Mythbusters': '재정렬 실험 · Engineering Mythbusters',
+    'Reranking Lab · Engineering Mythbusters': 'Reranking 실험 · Engineering Mythbusters',
     'Retrieval Lab · Engineering Mythbusters': '검색 방식 비교 · Engineering Mythbusters',
     'Does reranking more documents help? · Engineering Mythbusters':
-      '재정렬할 문서를 늘리면 검색 품질이 좋아질까요? · Engineering Mythbusters',
+      'Rerank할 문서를 늘리면 검색 품질이 좋아질까요? · Engineering Mythbusters',
     Benchmark: '벤치마크',
     'Live Playground': '실시간 검색',
     '002 · Hybrid search ↗': '002 · 하이브리드 ↗',
-    '001 · Reranking ↗': '001 · 재정렬 ↗',
+    '001 · Reranking ↗': '001 · Reranking ↗',
     Method: '실험 방법',
     Share: '공유',
     view: '',
@@ -52,7 +52,7 @@ window.labLocale = (() => {
     'EXPERIMENT 001': '실험 001',
     'EXPERIMENT 002': '실험 002',
     'LIVE PLAYGROUND': '실시간 검색',
-    'Does reranking more documents help?': '재정렬할 문서를 늘리면 검색 품질이 좋아질까요?',
+    'Does reranking more documents help?': 'Rerank할 문서를 늘리면 검색 품질이 좋아질까요?',
     'Compare 300 test queries across 5,183 abstracts. Each search starts with Elasticsearch BM25.':
       '논문 초록 5,183개를 대상으로 질문 300개를 비교합니다. Elasticsearch BM25가 찾은 문서의 순위가 어떻게 바뀌는지 살펴보세요.',
     'Try your own query': '직접 검색하기',
@@ -80,7 +80,7 @@ window.labLocale = (() => {
     'How does sleep affect memory?': '예) Sleep and memory',
     'How does sleep affect learning?': '예) Sleep and learning',
     Search: '검색',
-    'Rerank top': '재정렬 후보',
+    'Rerank top': 'Reranking 후보',
     'Local processing · No API key': '브라우저에서 실행 · API 키 불필요',
     'First search downloads the corpus (~8 MB) and MiniLM tools (~33 MB). Your query stays on this device.':
       '처음 검색할 때 논문 데이터 약 8MB와 MiniLM 실행 파일 약 33MB를 받습니다. 검색어는 기기에서 처리합니다.',
@@ -144,7 +144,7 @@ window.labLocale = (() => {
     Hybrid: '하이브리드',
     'Fuse both top-50 lists by rank, then keep 50 papers.':
       '두 검색 방식의 상위 50개 목록을 순위에 따라 합치고 50개를 남깁니다.',
-    'Hybrid + reranker': '하이브리드 + 재정렬',
+    'Hybrid + reranker': '하이브리드 + reranking',
     'Rescore 30 candidates with a cross-encoder.':
       '교차 인코더로 상위 후보 30개의 점수를 다시 계산합니다.',
     'Loading the test collection…': '평가 데이터를 불러오는 중…',
@@ -154,7 +154,7 @@ window.labLocale = (() => {
     'SEARCH RELEVANCE': '검색 관련성',
     'View repository on GitHub': 'GitHub 저장소 보기',
     'Change the candidate window to see what moves up, what drops out and how long it takes.':
-      '재정렬할 문서 수를 바꿔 보세요. 어떤 답이 위로 올라가고, 어떤 답이 밀려나는지 응답시간과 함께 확인할 수 있습니다. 순위와 점수는 영어 원문으로 측정했습니다.',
+      'Rerank할 문서 수를 바꿔 보세요. 어떤 답이 위로 올라가고, 어떤 답이 밀려나는지 응답시간과 함께 확인할 수 있습니다. 순위와 점수는 영어 원문으로 측정했습니다.',
     'Loading the recorded experiment…': '실험 기록을 불러오는 중…',
     Configuration: '실험 설정',
     Reset: '초기화',

@@ -26,14 +26,14 @@ window.mythBoard = (t) => {
     bm25: 'BM25',
     dense: t('Vector', '벡터'),
     hybrid: t('Hybrid (RRF)', '하이브리드 (RRF)'),
-    rerank: t('Hybrid + reranker', '하이브리드 + 재정렬'),
+    rerank: t('Hybrid + reranker', '하이브리드 + reranking'),
   };
 
   const short = {
     bm25: 'BM25',
     dense: t('vector search', '벡터 검색'),
     hybrid: t('hybrid', '하이브리드'),
-    rerank: t('hybrid plus reranker', '하이브리드 + 재정렬'),
+    rerank: t('hybrid plus reranker', '하이브리드 + reranking'),
   };
 
   const topics = [
@@ -52,11 +52,11 @@ window.mythBoard = (t) => {
       verdict: 'false',
       claim: t(
         'Reranking more candidates always gives better results',
-        '재정렬 후보는 많을수록 결과가 좋아진다',
+        'Reranking 후보는 많을수록 결과가 좋아진다',
       ),
       context: t(
         'When adding a reranker, people often say to give it a generous 50 candidates.',
-        '재정렬 모델을 붙일 때 후보를 넉넉히 50개쯤 넘기자는 이야기를 자주 듣습니다.',
+        'Reranker를 붙일 때 후보를 넉넉히 50개쯤 넘기자는 이야기를 자주 듣습니다.',
       ),
       takeaway: (f) => {
         const d = f.rerankDepth;
@@ -77,7 +77,7 @@ window.mythBoard = (t) => {
       ],
       chart: (f, s) => {
         const d = f.rerankDepth;
-        const label = (w) => (w ? t('Rerank top ' + w, '상위 ' + w + '개 재정렬') : t('BM25 only', 'BM25만'));
+        const label = (w) => (w ? t('Rerank top ' + w, '상위 ' + w + '개 reranking') : t('BM25 only', 'BM25만'));
         if (s.metric === 'p95')
           return [
             {
@@ -120,21 +120,21 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `The mean change was ${signed(c.mean)}. Its 95% interval, ${range(c.ci)}, includes zero, so there is no evidence that 50 beats 30.`,
-              `평균 변화는 ${signed(c.mean)}이고 95% 구간은 ${ro(range(c.ci))} 0을 포함합니다. 50개가 30개보다 낫다는 근거는 없습니다.`,
+              `평균 변화는 ${signed(c.mean)}이고 95% 신뢰구간은 ${ro(range(c.ci))} 0을 포함합니다. 50개가 30개보다 낫다는 근거는 없습니다.`,
             ),
           ],
           [
             'note',
             t(
               'More candidates also give the reranker more chances to promote a wrong document, and the model runs once per candidate.',
-              '후보가 늘면 재정렬 모델이 엉뚱한 문서를 올릴 기회도 함께 늘어납니다. 모델은 후보마다 한 번씩 실행됩니다.',
+              '후보가 늘면 reranker가 엉뚱한 문서를 올릴 기회도 함께 늘어납니다. 모델은 후보마다 한 번씩 실행됩니다.',
             ),
           ],
         ];
       },
       scope: t(
         'Elasticsearch 9.6.0 BM25 candidates, a local FP32 MiniLM L6 cross-encoder and one Apple M4 Pro. The best depth can differ for other data and models.',
-        'Elasticsearch 9.6.0 BM25 후보, 로컬 FP32 MiniLM L6 재정렬 모델, Apple M4 Pro 한 대에서 측정했습니다. 데이터와 모델이 바뀌면 적절한 후보 수도 달라집니다.',
+        'Elasticsearch 9.6.0 BM25 후보, 로컬 FP32 MiniLM L6 reranker, Apple M4 Pro 한 대에서 측정했습니다. 데이터와 모델이 바뀌면 적절한 후보 수도 달라집니다.',
       ),
     },
     {
@@ -146,21 +146,21 @@ window.mythBoard = (t) => {
       verdict: 'false',
       claim: t(
         'A reranker can find documents that keyword search missed',
-        '재정렬 모델을 붙이면 키워드 검색이 놓친 문서도 찾아 준다',
+        'Reranker를 붙이면 키워드 검색이 놓친 문서도 찾아 준다',
       ),
       context: t(
         'When search quality disappoints, a reranker is often the first fix people reach for.',
-        '검색 품질이 아쉬울 때 가장 먼저 떠올리는 해결책이 재정렬 모델입니다.',
+        '검색 품질이 아쉬울 때 가장 먼저 떠올리는 해결책이 reranker입니다.',
       ),
       takeaway: (f) =>
         t(
           `For the ${f.rerankDepth.misses} queries with no relevant paper in the BM25 top 50, reranking recovered none, whatever the depth. Vector search brought a relevant paper into the top 50 for ${f.recovery.rescued50.dense} of them.`,
-          `BM25 상위 50개에 관련 논문이 없던 질문 ${f.rerankDepth.misses}개는 후보를 몇 개 재정렬해도 한 건도 회복되지 않았습니다. 같은 질문 중 ${f.recovery.rescued50.dense}개는 벡터 검색이 관련 논문을 50위 안에 올렸습니다.`,
+          `BM25 상위 50개에 관련 논문이 없던 질문 ${f.rerankDepth.misses}개는 후보를 몇 개 rerank해도 한 건도 찾지 못했습니다. 같은 질문 중 ${f.recovery.rescued50.dense}개는 벡터 검색이 관련 논문을 50위 안에 올렸습니다.`,
         ),
       controls: [
         {
           key: 'cut',
-          label: t('Count a rescue in', '회복 기준'),
+          label: t('Count a rescue in', '기준 순위'),
           options: [
             ['50', t('Top 50', '상위 50개')],
             ['10', t('Top 10', '상위 10개')],
@@ -172,7 +172,7 @@ window.mythBoard = (t) => {
         const total = f.rerankDepth.misses;
         const rows = [
           {
-            label: t('BM25 + reranker', 'BM25 + 재정렬'),
+            label: t('BM25 + reranker', 'BM25 + reranking'),
             value: f.rerankDepth.missesScoredAfterRerank['50'],
             note: t('The evidence was never a candidate', '후보에 없던 문서라 순서만 바뀜'),
             tone: 'warn',
@@ -200,7 +200,7 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `Query 800: BM25 had no relevant paper in its top 50. Vector search ranked one second, hybrid ${q.hybrid}th and hybrid plus reranker first.`,
-              `800번 질문은 BM25 상위 50개에 관련 논문이 없었습니다. 벡터 검색은 ${q.dense}위, 하이브리드는 ${q.hybrid}위, 하이브리드 뒤 재정렬은 ${q.rerank}위였습니다.`,
+              `800번 질문은 BM25 상위 50개에 관련 논문이 없었습니다. 벡터 검색은 ${q.dense}위, 하이브리드는 ${q.hybrid}위, 하이브리드 뒤 reranking은 ${q.rerank}위였습니다.`,
             ),
           ],
           [
@@ -214,14 +214,14 @@ window.mythBoard = (t) => {
             'note',
             t(
               'A reranker only reorders the list it receives. If the evidence is not a candidate, change retrieval first.',
-              '재정렬은 넘겨받은 후보 안에서 순서만 바꿉니다. 근거가 후보에 없으면 첫 검색 방식부터 바꿔야 합니다.',
+              'Reranking은 넘겨받은 후보 안에서 순서만 바꿉니다. 근거가 후보에 없으면 첫 검색 방식부터 바꿔야 합니다.',
             ),
           ],
         ];
       },
       scope: t(
         'SciFact, 300 queries. all-MiniLM-L6-v2 vectors with exact search, RRF constant 60, top 30 reranked.',
-        'SciFact 질문 300개. all-MiniLM-L6-v2 벡터로 정확 검색, RRF 상수 60, 상위 30개 재정렬 조건입니다.',
+        'SciFact 질문 300개. all-MiniLM-L6-v2 벡터로 exact kNN, rank_constant 60, 상위 30개 reranking 조건입니다.',
       ),
     },
     {
@@ -301,7 +301,7 @@ window.mythBoard = (t) => {
       ],
       scope: t(
         'SciFact, 300 queries, RRF constant 60 and 50 results per list. The interval figures come from a test split that was inspected before.',
-        'SciFact 질문 300개, RRF 상수 60, 목록마다 50개를 합쳤습니다. 이미 살펴본 평가 데이터라 탐색 결과로 읽어야 합니다.',
+        'SciFact 질문 300개, rank_constant 60, 목록마다 50개를 합쳤습니다. 이미 살펴본 평가 데이터라 탐색 결과로 읽어야 합니다.',
       ),
     },
     {
@@ -377,7 +377,7 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `Measured p95: BM25 ${fmt(p.bm25, 1)} ms, vector ${fmt(p.dense, 1)} ms, hybrid ${fmt(p.hybrid, 1)} ms, hybrid plus reranker ${fmt(p.rerank, 1)} ms.`,
-              `실측 p95는 BM25 ${fmt(p.bm25, 1)}ms, 벡터 ${fmt(p.dense, 1)}ms, 하이브리드 ${fmt(p.hybrid, 1)}ms, 하이브리드 뒤 재정렬 ${fmt(p.rerank, 1)}ms였습니다.`,
+              `실측 p95는 BM25 ${fmt(p.bm25, 1)}ms, 벡터 ${fmt(p.dense, 1)}ms, 하이브리드 ${fmt(p.hybrid, 1)}ms, 하이브리드 뒤 reranking ${fmt(p.rerank, 1)}ms였습니다.`,
             ),
           ],
           [
@@ -403,23 +403,23 @@ window.mythBoard = (t) => {
       verdict: 'false',
       claim: t(
         'Reranking only pays off if you apply it to every query',
-        '재정렬은 모든 질문에 적용해야 효과가 난다',
+        'Reranking은 모든 질문에 적용해야 효과가 난다',
       ),
       context: t(
         'Rerankers are expensive, yet they are often attached to every single search.',
-        '재정렬 모델은 비싸지만 모든 검색에 붙이는 구성이 흔합니다.',
+        'Reranker는 비싸지만 모든 검색에 붙이는 구성이 흔합니다.',
       ),
       takeaway: (f) => {
         const p = f.native.selective;
         return t(
           `Reranking all ${p.calls.rerank} queries gave nDCG@10 ${n4(p.ndcg.rerank)}, below hybrid without reranking at ${n4(p.ndcg.hybrid)}. Reranking only when the first keyword and vector results disagreed took ${p.calls['1']} calls and scored ${n4(p.ndcg['1'])}.`,
-          `질문 ${p.calls.rerank}개를 모두 재정렬하자 nDCG@10은 ${ro(n4(p.ndcg.rerank))} 재정렬하지 않은 하이브리드 ${n4(p.ndcg.hybrid)}보다 낮았습니다. 키워드와 벡터의 1위가 다를 때만 재정렬하면 ${p.calls['1']}번 호출로 ${was(n4(p.ndcg['1']))}.`,
+          `질문 ${p.calls.rerank}개를 모두 rerank하자 nDCG@10은 ${ro(n4(p.ndcg.rerank))} rerank하지 않은 하이브리드 ${n4(p.ndcg.hybrid)}보다 낮았습니다. 키워드와 벡터의 1위가 다를 때만 rerank하면 ${p.calls['1']}번 호출로 ${was(n4(p.ndcg['1']))}.`,
         );
       },
       controls: [
         {
           key: 'policy',
-          label: t('Rerank when', '재정렬 조건'),
+          label: t('Rerank when', 'Reranking 조건'),
           options: [
             ['hybrid', t('Never', '안 함')],
             ['10', t('Top 10 share nothing', '상위 10개가 하나도 안 겹칠 때')],
@@ -453,7 +453,7 @@ window.mythBoard = (t) => {
           },
           {
             type: 'bars',
-            title: t('Reranker calls, out of 300 queries', '질문 300개 중 재정렬 호출 수'),
+            title: t('Reranker calls, out of 300 queries', '질문 300개 중 reranker 호출 수'),
             max: 300,
             rows: order.map((k) => ({
               label: name(k),
@@ -471,21 +471,21 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `Compared with hybrid alone, every rule's 95% interval includes zero (always reranking: ${range(ci.rerank)}). None of them is clearly better, and reranking everything did not help.`,
-              `하이브리드 단독 대비 95% 구간은 모든 규칙에서 0을 포함합니다(항상 재정렬: ${range(ci.rerank)}). 어느 규칙이 확실히 낫다고 할 수 없고, 전부 재정렬해도 나아지지 않았습니다.`,
+              `하이브리드 단독 대비 95% 신뢰구간은 모든 규칙에서 0을 포함합니다(항상 reranking: ${range(ci.rerank)}). 어느 규칙이 확실히 낫다고 할 수 없고, 전부 rerank해도 나아지지 않았습니다.`,
             ),
           ],
           [
             'note',
             t(
               'The rule assumes that when both searches agree on the top result, reranking adds little. Test that assumption on your own queries before relying on it.',
-              '두 검색이 같은 문서를 1위로 꼽으면 재정렬로 얻을 것이 적다는 가정에서 출발한 규칙입니다. 실제 질문으로 먼저 확인한 뒤 적용하세요.',
+              '두 검색이 같은 문서를 1위로 꼽으면 reranking으로 얻을 것이 적다는 가정에서 출발한 규칙입니다. 실제 질문으로 먼저 확인한 뒤 적용하세요.',
             ),
           ],
         ];
       },
       scope: t(
         'A replay of the recorded 002 rankings. Call counts are simulated. Cost savings in money were not measured.',
-        '실험 002의 순위를 재생한 모의 계산입니다. 호출 수는 계산값이며 비용 절감액은 측정하지 않았습니다.',
+        '실험 002의 순위를 재생한 시뮬레이션입니다. 호출 수는 계산값이며 비용 절감액은 측정하지 않았습니다.',
       ),
     },
     {
@@ -557,14 +557,14 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `On the same Trial node, the built-in Linear retriever moved ${fmt(b.bytes.linear)} bytes of request and response body per search, against ${fmt(b.bytes.client_linear)} for the app version, about ${pct(cut, 0)} less.`,
-              `같은 Trial 노드에서 요청·응답 본문은 내장 Linear가 검색당 ${fmt(b.bytes.linear)}바이트, 앱 결합이 ${fmt(b.bytes.client_linear)}바이트로 약 ${pct(cut, 0)} 적었습니다.`,
+              `같은 Trial 노드에서 요청·응답 본문은 내장 Linear가 검색당 ${fmt(b.bytes.linear)}바이트, 앱에서 합친 방식이 ${fmt(b.bytes.client_linear)}바이트로 약 ${pct(cut, 0)} 적었습니다.`,
             ),
           ],
           [
             'measured',
             t(
               `Adding raw scores (query + knn) scored ${n4(b.ndcg.basic.sum)}, below normalized Linear at ${n4(b.ndcg.basic.client_linear)}.`,
-              `원점수를 그대로 더한 query + knn은 ${ro(n4(b.ndcg.basic.sum))} 정규화한 Linear ${n4(b.ndcg.basic.client_linear)}보다 낮았습니다.`,
+              `원래 점수를 그대로 더한 query + knn은 ${ro(n4(b.ndcg.basic.sum))} 정규화한 Linear ${n4(b.ndcg.basic.client_linear)}보다 낮았습니다.`,
             ),
           ],
           [
@@ -617,7 +617,7 @@ window.mythBoard = (t) => {
         return [
           {
             type: 'bars',
-            title: t('App vs built-in, same Trial index', '같은 Trial 색인에서 앱과 내장 기능 비교'),
+            title: t('App vs built-in, same Trial index', '같은 Trial 인덱스에서 앱과 내장 기능 비교'),
             max: 300,
             rows: [
               {
@@ -653,7 +653,7 @@ window.mythBoard = (t) => {
           'measured',
           t(
             'Sorting ties by numeric paper ID reproduced the Elasticsearch order on all 300 queries. This is a post-hoc simulation on one index built in ascending ID order.',
-            '동점을 논문 번호 순으로 정렬하자 질문 300개 모두 Elasticsearch 순서가 재현됐습니다. 번호 순으로 색인한 한 개 색인에서 사후에 맞춰 본 결과입니다.',
+            '동점을 논문 번호 순으로 정렬하자 질문 300개 모두 Elasticsearch 순서가 재현됐습니다. 번호 순으로 색인한 인덱스 한 개에서 사후에 맞춰 본 결과입니다.',
           ),
         ],
         [
@@ -666,7 +666,7 @@ window.mythBoard = (t) => {
       ],
       scope: t(
         'Elasticsearch 9.6.0 Trial, one shard, one merged segment, 50 results per list and RRF constant 60.',
-        'Elasticsearch 9.6.0 Trial, 샤드 1개, 세그먼트 1개로 병합, 목록당 50개, RRF 상수 60 조건입니다.',
+        'Elasticsearch 9.6.0 Trial, 샤드 1개, 세그먼트 1개로 병합, 목록당 50개, rank_constant 60 조건입니다.',
       ),
     },
     {
@@ -676,7 +676,7 @@ window.mythBoard = (t) => {
       route: 'native/',
       notes: '06-retrieval-layer',
       verdict: 'unproven',
-      claim: t('Linear fusion beats RRF', '하이브리드 결합은 Linear가 RRF보다 낫다'),
+      claim: t('Linear fusion beats RRF', '하이브리드 검색에서는 Linear가 RRF보다 낫다'),
       context: t(
         'Teams often treat score-based Linear or rank-based RRF as the right answer.',
         '점수를 정규화하는 Linear와 순위를 더하는 RRF 중 하나를 정답처럼 고르는 경우가 많습니다.',
@@ -685,7 +685,7 @@ window.mythBoard = (t) => {
         const x = f.native.fusion;
         return t(
           `Linear averaged ${n4(x.linear.ndcg)} and RRF ${n4(x.rrf.ndcg)}. Their 95% intervals of gain over BM25 overlap, this run never tested the two directly, and Linear used fixed 0.5 weights. Treat it as undecided.`,
-          `평균 nDCG@10은 Linear ${n4(x.linear.ndcg)}, RRF ${was(n4(x.rrf.ndcg))}. 하지만 BM25 대비 개선 폭의 95% 구간이 겹치고, 두 방식을 직접 비교한 검정도 없으며, Linear 가중치는 0.5로 고정했습니다. 이 데이터로는 판단할 수 없습니다.`,
+          `평균 nDCG@10은 Linear ${n4(x.linear.ndcg)}, RRF ${was(n4(x.rrf.ndcg))}. 하지만 BM25 대비 개선 폭의 95% 신뢰구간이 겹치고, 두 방식을 직접 비교한 검정도 없으며, Linear 가중치는 0.5로 고정했습니다. 이 데이터로는 판단할 수 없습니다.`,
         );
       },
       controls: [
@@ -694,7 +694,7 @@ window.mythBoard = (t) => {
           label: t('Show', '보기'),
           options: [
             ['avg', t('Averages only', '평균만')],
-            ['ci', t('With 95% intervals', '95% 구간까지')],
+            ['ci', t('With 95% intervals', '95% 신뢰구간까지')],
           ],
         },
       ],
@@ -703,7 +703,7 @@ window.mythBoard = (t) => {
         const rows = [
           ['rrf', 'RRF'],
           ['linear', 'Linear'],
-          ['rerank', t('RRF + reranker', 'RRF + 재정렬')],
+          ['rerank', t('RRF + reranker', 'RRF + reranking')],
         ];
         return [
           {
@@ -739,7 +739,7 @@ window.mythBoard = (t) => {
       ],
       scope: t(
         'Elasticsearch 9.6.0 Trial, native retrievers, depth 50, RRF constant 60, Linear with min–max normalization and equal weights.',
-        'Elasticsearch 9.6.0 Trial 내장 retriever, 목록 깊이 50, RRF 상수 60, Linear는 min–max 정규화와 같은 가중치를 썼습니다.',
+        'Elasticsearch 9.6.0 Trial 내장 retriever, 목록 깊이 50, rank_constant 60, Linear는 min–max 정규화와 같은 가중치를 썼습니다.',
       ),
     },
     {
@@ -761,7 +761,7 @@ window.mythBoard = (t) => {
         const v = f.native.vectors;
         return t(
           `For 5,183 vectors of 384 dimensions, the int8 HNSW top ten overlapped the exact top ten by ${pct(v.int8.overlap10)} (float HNSW ${pct(v.float.overlap10)}). nDCG@10 was ${n4(v.int8.ndcg)} versus ${n4(v.float.ndcg)}.`,
-          `384차원 벡터 5,183개에서 int8 HNSW 상위 10개는 정확 검색 상위 10개와 평균 ${pct(v.int8.overlap10)} 겹쳤습니다(float HNSW ${pct(v.float.overlap10)}). nDCG@10은 ${n4(v.int8.ndcg)}, float은 ${was(n4(v.float.ndcg))}.`,
+          `384차원 벡터 5,183개에서 int8 HNSW 상위 10개는 exact kNN 상위 10개와 평균 ${pct(v.int8.overlap10)} 겹쳤습니다(float HNSW ${pct(v.float.overlap10)}). nDCG@10은 ${n4(v.int8.ndcg)}, float은 ${was(n4(v.float.ndcg))}.`,
         );
       },
       controls: [
@@ -769,7 +769,7 @@ window.mythBoard = (t) => {
           key: 'metric',
           label: t('Show', '보기'),
           options: [
-            ['overlap', t('Overlap with exact', '정확 검색과 겹침')],
+            ['overlap', t('Overlap with exact', 'Exact kNN과 겹침')],
             ['hits', t('Evidence in top 5', '상위 5개 근거')],
             ['p95', 'p95'],
           ],
@@ -778,7 +778,7 @@ window.mythBoard = (t) => {
       chart: (f, s) => {
         const v = f.native.vectors;
         const keys = [
-          ['exact', t('Exact (all vectors)', '정확 검색 (전체 비교)')],
+          ['exact', t('Exact (all vectors)', 'Exact kNN (전체 비교)')],
           ['float', 'float HNSW'],
           ['int8', 'int8 HNSW'],
         ];
@@ -803,7 +803,7 @@ window.mythBoard = (t) => {
         return [
           {
             type: 'bars',
-            title: t('Average overlap with the exact top 10', '정확 검색 상위 10개와 겹친 비율'),
+            title: t('Average overlap with the exact top 10', 'Exact kNN 상위 10개와 겹친 비율'),
             max: 1,
             rows: keys.map(([k, label]) => ({ label, value: v[k].overlap10, text: pct(v[k].overlap10), tone: k === 'int8' ? 'hl' : '' })),
           },
@@ -828,7 +828,7 @@ window.mythBoard = (t) => {
           'note',
           t(
             'Overlap says how similar the lists are, not how relevant they are. Measure both on your own vectors.',
-            '겹침률은 두 목록이 얼마나 비슷한지를 보여 줄 뿐 관련성 자체는 아닙니다. 자체 벡터로 두 값을 함께 재 보세요.',
+            '겹침률은 두 목록이 얼마나 비슷한지를 보여 줄 뿐 관련성 자체는 아닙니다. 자체 벡터로 두 값을 함께 측정해 보세요.',
           ),
         ],
       ],
@@ -856,7 +856,7 @@ window.mythBoard = (t) => {
         const d = f.native.diskBytes;
         return t(
           `_disk_usage reported ${mb(d.float)} for the float field and ${mb(d.int8)} for the int8 field, ${pct(d.int8 / d.float - 1, 0)} more. Elasticsearch keeps the original float vectors and adds the int8 copy.`,
-          `_disk_usage로 잰 벡터 필드 크기는 float ${mb(d.float)}, int8 ${mb(d.int8)}로 int8이 ${pct(d.int8 / d.float - 1, 0)} 컸습니다. Elasticsearch는 원본 float 벡터를 그대로 두고 int8 사본을 추가로 저장합니다.`,
+          `_disk_usage로 측정한 벡터 필드 크기는 float ${mb(d.float)}, int8 ${mb(d.int8)}로 int8이 ${pct(d.int8 / d.float - 1, 0)} 컸습니다. Elasticsearch는 원본 float 벡터를 그대로 두고 int8 사본을 추가로 저장합니다.`,
         );
       },
       controls: [
@@ -878,7 +878,7 @@ window.mythBoard = (t) => {
             title:
               s.view === 'ram'
                 ? t('Off-heap RAM from the documented formula, incl. HNSW graph', '문서 계산식으로 추정한 off-heap RAM (HNSW 그래프 포함)')
-                : t('Vector field size from _disk_usage', '_disk_usage로 잰 벡터 필드 크기'),
+                : t('Vector field size from _disk_usage', '_disk_usage로 측정한 벡터 필드 크기'),
             max,
             rows: [
               { label: 'float HNSW', value: src.float, text: mb(src.float) },
@@ -915,7 +915,7 @@ window.mythBoard = (t) => {
       },
       scope: t(
         'One index of 5,183 papers on Elasticsearch 9.6.0. _disk_usage includes stored vectors and does not show resident memory.',
-        'Elasticsearch 9.6.0에서 논문 5,183편을 담은 색인 한 개를 쟀습니다. _disk_usage는 저장된 벡터를 포함하며 실제 메모리 사용량을 보여 주지는 않습니다.',
+        'Elasticsearch 9.6.0에서 논문 5,183편을 담은 인덱스 한 개를 측정했습니다. _disk_usage는 저장된 벡터를 포함하며 실제 메모리 사용량을 보여 주지는 않습니다.',
       ),
     },
     {
@@ -937,7 +937,7 @@ window.mythBoard = (t) => {
         const x = f.native.filter;
         return t(
           `With a filter that keeps 10% of the papers, a filter inside kNN matched ${pct(x.filtered.overlap10)} of the exact filtered top ten. Filtering after kNN matched only ${pct(x.post.overlap10)}. The rest of the slots were empty.`,
-          `논문의 10%만 남기는 조건에서 kNN 안에 필터를 넣으면 필터를 건 정확 검색 상위 10개와 ${pct(x.filtered.overlap10)} 일치했습니다. kNN 뒤에 거르면 ${pct(x.post.overlap10)}만 일치했고 나머지 자리는 비었습니다.`,
+          `논문의 10%만 남기는 조건에서 kNN 안에 필터를 넣으면 필터를 건 exact kNN 상위 10개와 ${pct(x.filtered.overlap10)} 일치했습니다. kNN 뒤에 거르면 ${pct(x.post.overlap10)}만 일치했고 나머지 자리는 비었습니다.`,
         );
       },
       controls: [
@@ -945,7 +945,7 @@ window.mythBoard = (t) => {
           key: 'metric',
           label: t('Show', '보기'),
           options: [
-            ['overlap', t('Match with exact top 10', '정확 검색 상위 10개와 일치')],
+            ['overlap', t('Match with exact top 10', 'Exact kNN 상위 10개와 일치')],
             ['p95', 'p95'],
           ],
         },
@@ -953,7 +953,7 @@ window.mythBoard = (t) => {
       chart: (f, s) => {
         const x = f.native.filter;
         const rows = [
-          ['pre', t('Exact search with filter', '필터 + 정확 검색')],
+          ['pre', t('Exact search with filter', '필터 + exact kNN')],
           ['filtered', t('Filter inside kNN', 'kNN 안에 필터')],
           ['post', t('Filter after kNN', 'kNN 뒤에 필터')],
         ];
@@ -969,7 +969,7 @@ window.mythBoard = (t) => {
         return [
           {
             type: 'bars',
-            title: t('Average match with the filtered exact top 10', '필터를 건 정확 검색 상위 10개와 평균 일치율'),
+            title: t('Average match with the filtered exact top 10', '필터를 건 exact kNN 상위 10개와 평균 일치율'),
             max: 1,
             rows: rows.map(([k, label]) => ({ label, value: x[k].overlap10, text: pct(x[k].overlap10), tone: k === 'post' ? 'warn' : k === 'filtered' ? 'hl' : '' })),
           },
@@ -1171,7 +1171,7 @@ window.mythBoard = (t) => {
       ],
       scope: t(
         'Ollama embeddinggemma-2:270m and bge-m3, exact cosine search over 30 Korean articles, raw inputs without prefixes.',
-        'Ollama의 embeddinggemma-2:270m과 bge-m3로 한국어 안내문 30건을 정확 검색했습니다. 작업별 접두어 없이 원문을 그대로 넣었습니다.',
+        'Ollama의 embeddinggemma-2:270m과 bge-m3로 한국어 안내문 30건을 exact kNN으로 검색했습니다. 작업별 prefix 없이 원문을 그대로 넣었습니다.',
       ),
     },
     {
@@ -1187,7 +1187,7 @@ window.mythBoard = (t) => {
       ),
       context: t(
         'Agentic RAG often adds a second search when the first answer is empty.',
-        '에이전트형 RAG에서는 첫 답이 비면 한 번 더 검색하게 하는 구성을 자주 씁니다.',
+        'Agentic RAG에서는 첫 답이 비면 한 번 더 검색하게 하는 구성을 자주 씁니다.',
       ),
       takeaway: (f) => {
         const r = f.korean.routing;
@@ -1234,7 +1234,7 @@ window.mythBoard = (t) => {
           'measured',
           t(
             `All three correctly declined the ${f.korean.unanswerable} tickets that had no matching article.`,
-            `맞는 안내문이 없는 문의 ${f.korean.unanswerable}건은 세 방식 모두 올바르게 보류했습니다.`,
+            `맞는 안내문이 없는 문의 ${f.korean.unanswerable}건은 세 방식 모두 올바르게 NONE으로 답했습니다.`,
           ),
         ],
         [

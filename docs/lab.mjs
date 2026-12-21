@@ -615,7 +615,7 @@ function playground() {
       : (right?.length
           ? pick(
               `The new top paper was #${right[0].rank} in keyword search. `,
-              `재정렬 후 1위 논문은 키워드 검색에서 ${right[0].rank}위였습니다. `,
+              `Reranking 후 1위 논문은 키워드 검색에서 ${right[0].rank}위였습니다. `,
             )
           : '') +
         pick(
@@ -646,7 +646,7 @@ function playground() {
         const detail = right
           ? pos >= 0
             ? ' → MiniLM #' + (pos + 1) + ' (logit ' + fmt(right[pos].logit) + ')'
-            : pick(' · Outside the reranking window', ' · 재정렬 범위 밖')
+            : pick(' · Outside the reranking window', ' · reranking 범위 밖')
           : '';
         showArticle(
           x,
@@ -681,7 +681,7 @@ function playground() {
           d.pool.length
             ? pick(
                 'Reranking is off. Select a window to compare.',
-                '재정렬을 껐습니다. 비교할 후보 수를 선택하세요.',
+                'Reranking을 껐습니다. 비교할 후보 수를 선택하세요.',
               )
             : pick('No keyword matches.', '일치하는 키워드가 없습니다.'),
         );
@@ -694,7 +694,7 @@ function playground() {
       state(
         pick(
           'Reranking ' + d.done + ' of ' + d.limit + ' documents…',
-          '문서 ' + d.limit + '개 중 ' + d.done + '개 재정렬 중…',
+          '문서 ' + d.limit + '개 중 ' + d.done + '개 reranking 중…',
         ),
       );
     } else if (d.type === 'ranked') {

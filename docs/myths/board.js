@@ -19,8 +19,8 @@ window.mountMythBoard = () => {
     true: [t('Holds up', '사실'), 'yes'],
     false: [t('Busted', '사실 아님'), 'no'],
     depends: [t('It depends', '조건에 따라 다름'), 'depends'],
-    partly: [t('Partly true', '절반만 맞음'), 'depends'],
-    unproven: [t('Not proven', '판단 불가'), null],
+    partly: [t('Partly true', '일부만 맞음'), 'depends'],
+    unproven: [t('Not proven', '근거 부족'), null],
   };
   const tags = {
     measured: t('Measured', '실측'),
@@ -60,13 +60,13 @@ window.mountMythBoard = () => {
   };
   const topicName = (k) => topics.find(([id]) => id === k)[1];
 
-  document.title = t('Search myths, tested', '검색 통념 검증') + ' | Engineering Mythbusters';
-  main.innerHTML = `<div class="mythHead"><div><div class="guideTag">${t('MYTH CHECK', '통념 검증')}</div>
-<h1>${t('Heard it before? Call it, then check the data', '들어 본 말, 먼저 판단하고 실측으로 확인하기')}</h1>
+  document.title = t('Search myths, tested', '검색의 오해와 진실') + ' | Engineering Mythbusters';
+  main.innerHTML = `<div class="mythHead"><div><div class="guideTag">${t('MYTH CHECK', '오해와 진실')}</div>
+<h1>${t('Heard it before? Call it, then check the data', '자주 듣는 말, 먼저 판단하고 측정 결과로 확인하기')}</h1>
 <p>${t('Pick a claim people repeat about search. Decide whether it holds, then compare your call with recorded Elasticsearch runs and open the lab that produced them.', '검색을 이야기할 때 자주 듣는 말을 고르세요. 맞는지 먼저 판단한 뒤 Elasticsearch로 측정한 결과와 비교하고, 그 결과를 만든 실험으로 바로 이동할 수 있습니다.')}</p></div>
 <div class="mythScore" id="mythScore" role="status"></div></div>
 <div class="mythFilters" role="group" aria-label="${t('Topic', '주제')}" id="mythFilters"></div>
-<div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Claims', '통념 목록')}"><ol id="mythList"></ol></div>
+<div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Claims', '항목 목록')}"><ol id="mythList"></ol></div>
 <section class="mythCard" id="mythCard" tabindex="-1" aria-live="polite"></section></div>`;
   const $ = (id) => document.getElementById(id);
 
@@ -265,7 +265,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
 <div class="mythActions"><a class="guideAction" href="${lab.href}">${t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
 ${m.notes ? `<a class="textlink" href="${notesRoot}search/${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}
 <span class="spacer"></span><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측')}</button>
-${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next claim', '다음 통념')} ${arrow}</button>` : ''}</div>`;
+${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next claim', '다음 항목')} ${arrow}</button>` : ''}</div>`;
       const s = stateOf(m);
       const draw = () => {
         for (const b of box.querySelectorAll('[data-key]'))
