@@ -107,7 +107,9 @@ window.mountGuide = () => {
  <ol>${c.steps.map((id, j) => `<li><a data-lesson-link="${id}" href="${href(id)}" ${current === id ? 'aria-current="page"' : ''}><span>${j + 1}</span>${pages[id][1]}</a></li>`).join('')}</ol></details>`,
       )
       .join('') +
-    `<div class="railExtras"><a data-notes-home href="${notesRoot}">${icon('M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', 17)}Engineering Notes</a><button data-env>${icon('M3 4h18v12H3zM12 16v4m-4 0h8', 17)}${t('Lab environment', '실험 환경')}</button><a href="${repo}">${icon('M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18', 17)}GitHub</a></div>`;
+    `<div class="railExtras"><a data-notes-home href="${notesRoot}">${icon('M4 4h16v16H4zM8 8h8M8 12h8M8 16h5', 17)}Engineering Notes</a>` +
+    `<a data-notes-labs href="${notesRoot}experiments/">${icon('M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11', 17)}${t('All labs on Notes', 'Notes 실험 목록 보기')}</a>` +
+    `<button data-env>${icon('M3 4h18v12H3zM12 16v4m-4 0h8', 17)}${t('Lab environment', '실험 환경')}</button><a href="${repo}">${icon('M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18', 17)}GitHub</a></div>`;
   rail.innerHTML = contents;
   const header = document.querySelector('body > header');
   const brand = header.querySelector('.brand');
