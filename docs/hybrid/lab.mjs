@@ -257,7 +257,7 @@ function start([s, trace, topics]) {
     say(
       'caveat',
       `All times in ms. QPS is completed searches per second. CPU and uncompressed HTTP body sizes are means per search. Timings include local reranking where used. Query embedding, document fetch and server CPU are excluded. ${n === 60 ? 'With just 60 samples, p99 is the maximum.' : ''}`,
-      `시간 단위는 ms입니다. QPS는 초당 처리한 검색 수입니다. 앱 CPU 시간과 압축 전 HTTP 본문 크기는 검색당 평균입니다. 재정렬 시간은 응답시간에 포함했습니다. 질문 벡터 생성과 원문 조회는 제외했고 서버 CPU는 측정하지 않았습니다. ${n === 60 ? '표본이 60개라 p99는 최댓값입니다.' : ''}`,
+      `시간 단위는 ms입니다. QPS는 초당 처리한 검색 수입니다. 앱 CPU 시간과 압축 전 HTTP 본문 크기는 검색당 평균입니다. Reranking 시간은 응답시간에 포함했습니다. 질문 벡터 생성과 원문 조회는 제외했고 서버 CPU는 측정하지 않았습니다. ${n === 60 ? '표본이 60개라 p99는 최댓값입니다.' : ''}`,
     );
     say(
       'audit',
@@ -356,7 +356,7 @@ function start([s, trace, topics]) {
   $('ops').innerHTML = `<h2>${t('What would you deploy?', '운영 환경에서는 어떻게 고를까요?')}</h2>
 <p>${t('Start with query + knn on Basic to keep score combination in one request. The boosts multiply raw scores. A 0.7 boost does not guarantee a 70% contribution. Tune on held-out queries.', 'Basic에서 간단히 시작하려면 query + knn으로 한 요청 안에서 점수를 합쳐 보세요. 가중치는 원점수에 곱합니다. 벡터 가중치가 0.7이어도 최종 점수에서 차지하는 비중은 70%와 다를 수 있습니다. 별도 검증용 질문으로 조정하세요.')}</p>
 <p>${t('If the two scoring scales drift, compare client RRF and Linear. One _msearch returns two lists of 50. The app must handle partial failures, ties and pagination. Native retrievers return ten hits and centralize the rules. Check your subscription and test across shards with realistic filters and network latency.', '두 점수의 범위가 자주 달라지면 앱에서 RRF와 Linear를 비교해 보세요. _msearch 한 번에 50개씩 두 목록을 받습니다. 일부 검색이 실패할 때의 처리, 동점 기준, 페이지 나누기는 앱에서 관리해야 합니다. 내장 기능은 결합 규칙을 서버에서 관리하고 상위 10개만 반환합니다. 구독 조건을 확인하고 실제 필터와 네트워크 지연을 반영해 여러 샤드에서 검증하세요.')}</p>
-<p>${t('Trial let us test the built-in retrievers. We did not test a paid deployment. MiniLM scored the top 30 RRF results on a separate local service that processed one request at a time. These numbers describe this machine only.', '내장 기능은 Trial 노드에서 검증했습니다. 유료 운영 환경은 측정하지 않았습니다. MiniLM은 별도 로컬 서비스에서 RRF 상위 30개를 재정렬했고 한 번에 한 요청씩 처리했습니다. 이 수치는 해당 장비에서 나온 결과입니다.')}</p>`;
+<p>${t('Trial let us test the built-in retrievers. We did not test a paid deployment. MiniLM scored the top 30 RRF results on a separate local service that processed one request at a time. These numbers describe this machine only.', '내장 기능은 Trial 노드에서 검증했습니다. 유료 운영 환경은 측정하지 않았습니다. MiniLM은 별도 로컬 서비스에서 RRF 상위 30개를 rerank했고 한 번에 한 요청씩 처리했습니다. 이 수치는 해당 장비에서 나온 결과입니다.')}</p>`;
   render();
   $('lab').hidden = false;
 }

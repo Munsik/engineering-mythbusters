@@ -74,7 +74,7 @@ export function mountBudget(rows, topics, names, inspect) {
           );
     el.querySelector('#deadlineReading').textContent = t(
       `Hybrid (RRF 60) found evidence in the first ${k} results for ${found} queries. ${timing} The p95 is the time by which 95% of all searches finished.`,
-      `하이브리드(RRF 상수 60)는 ${found}건에서 상위 ${k}편 안에 관련 논문을 찾았습니다. ${timing} p95는 전체 검색의 95%가 끝난 시점입니다.`,
+      `하이브리드(RRF, rank_constant 60)는 ${found}건에서 상위 ${k}편 안에 관련 논문을 찾았습니다. ${timing} p95는 전체 검색의 95%가 끝난 시점입니다.`,
     );
     el.querySelector('#decision').textContent = best
       ? t(

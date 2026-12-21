@@ -103,7 +103,7 @@ function init({ meta, queries, passages }) {
   $('windows').innerHTML = windows
     .map(
       (n) =>
-        `<button data-w="${n}" aria-label="${n ? pick('Rerank top ' + n, '상위 ' + n + '개 재정렬') : pick('BM25 only', 'BM25만')}">${n || pick('Off', '끄기')}</button>`,
+        `<button data-w="${n}" aria-label="${n ? pick('Rerank top ' + n, '상위 ' + n + '개 reranking') : pick('BM25 only', 'BM25만')}">${n || pick('Off', '끄기')}</button>`,
     )
     .join('');
   const delta = (item, a, b) => item.runs[b].ndcg - item.runs[a].ndcg;
@@ -203,7 +203,7 @@ function init({ meta, queries, passages }) {
     const top = q.runs[w].top.indexOf(id) + 1;
     if (ko)
       return dialog(
-        `<div class="kicker">문서 ${id} · 관련성 ${grade}/2</div><h2 id="dialogtitle">${p.title}</h2><p>${p.passage}</p><h3>선택한 질문</h3><p>${q.query}</p><p><strong>${['무관', '참고 자료', '직접 답변'][grade]}</strong> · BM25 ${rank}위 → ${top ? top + '위' : '상위 10개 밖'}</p><p>${!w ? '재정렬을 껐습니다.' : rank > w ? '선택한 후보 범위 밖이라 모델이 이 문서를 평가하지 않았습니다.' : 'MiniLM 원점수는 ' + fmt(q.runs[w].logits[rank - 1]) + '입니다. 이 값은 확률이 아닙니다.'}</p><details><summary>실험에 사용한 영어 원문</summary><p lang="en">${q.en}</p><p lang="en">${p.en}</p></details><p class="hint">가상의 항공사 문서입니다. 관련성 등급은 실험 전에 지정했습니다.</p>`,
+        `<div class="kicker">문서 ${id} · 관련성 ${grade}/2</div><h2 id="dialogtitle">${p.title}</h2><p>${p.passage}</p><h3>선택한 질문</h3><p>${q.query}</p><p><strong>${['무관', '참고 자료', '직접 답변'][grade]}</strong> · BM25 ${rank}위 → ${top ? top + '위' : '상위 10개 밖'}</p><p>${!w ? 'Reranking을 껐습니다.' : rank > w ? '선택한 후보 범위 밖이라 모델이 이 문서를 평가하지 않았습니다.' : 'MiniLM 원점수는 ' + fmt(q.runs[w].logits[rank - 1]) + '입니다. 이 값은 확률이 아닙니다.'}</p><details><summary>실험에 사용한 영어 원문</summary><p lang="en">${q.en}</p><p lang="en">${p.en}</p></details><p class="hint">가상의 항공사 문서입니다. 관련성 등급은 실험 전에 지정했습니다.</p>`,
       );
     dialog(`<div class="kicker">DOCUMENT ${id} / GRADE ${grade} OF 2</div><h2 id="dialogtitle">${p.title}</h2><p>${p.passage}</p>
       <h3>For this question</h3><p>${q.query}</p><p><strong>${['Unrelated', 'Supporting evidence', 'Direct answer'][grade]}</strong> · BM25 #${rank} → ${top ? '#' + top : 'outside the top 10'}</p>
@@ -218,8 +218,8 @@ function init({ meta, queries, passages }) {
     $('query').value = q.id;
     $('query').title = q.query;
     $('target').textContent = w
-      ? pick('Reranked · ' + w, w + '개 재정렬')
-      : pick('Reranking off', '재정렬 끔');
+      ? pick('Reranked · ' + w, w + '개 reranking')
+      : pick('Reranking off', 'Reranking 끔');
     for (const [id, n] of [
       ['score0', base],
       ['scoreW', w],
@@ -267,7 +267,7 @@ function init({ meta, queries, passages }) {
             ? rank(order.indexOf(id) + 1) + ' → ' + rank(selected.indexOf(id) + 1)
             : pick(
                 'outside the first 50, so the model never saw it',
-                '처음 찾은 50개에 없어 재정렬 대상에서 제외',
+                '처음 찾은 50개에 없어 reranking 대상에서 제외',
               )),
       );
     $('rankReading').textContent =
@@ -376,7 +376,7 @@ function init({ meta, queries, passages }) {
       (all[3].p95 - all[2].p95).toFixed(1) +
       'ms 증가했습니다. 색칠한 영역은 목표 시간 이내입니다.';
     $('conclusion').textContent =
-      `후보를 30개에서 50개로 늘리자 질문 ${wins}개는 개선됐고 ${ties}개는 같았으며 ${losses}개는 하락했습니다. 평균이 올라도 개별 질문의 답은 나빠질 수 있습니다. 처음 검색할 때 놓친 문서는 재정렬로 찾을 수 없습니다.`;
+      `후보를 30개에서 50개로 늘리자 질문 ${wins}개는 개선됐고 ${ties}개는 같았으며 ${losses}개는 하락했습니다. 평균이 올라도 개별 질문의 답은 나빠질 수 있습니다. 처음 검색할 때 놓친 문서는 reranking으로 찾을 수 없습니다.`;
   } else {
     $('finding').innerHTML =
       `<strong>Top 30 → Top 50</strong> · ${signed(all[3].quality - all[2].quality)} mean nDCG@10 for ${(all[3].p95 - all[2].p95).toFixed(1)} ms of additional p95 latency. The shaded area shows your budget.`;
@@ -448,7 +448,7 @@ function init({ meta, queries, passages }) {
     dialog(
       ko
         ? `<div class="kicker">실험 001 · 항공사 데모</div><h2 id="dialogtitle">순위 변화 읽는 법</h2>
-<p>왼쪽 목록의 기준과 재정렬할 후보 수를 선택하세요. 실선은 화면 안에서 이동한 문서를, 점선은 목록에서 벗어난 문서를 표시합니다. 문서를 누르면 내용과 기존 순위, 관련성 등급을 확인할 수 있습니다. 5개만 표시해도 점수는 상위 10개 기준입니다.</p>
+<p>왼쪽 목록의 기준과 rerank할 후보 수를 선택하세요. 실선은 화면 안에서 이동한 문서를, 점선은 목록에서 벗어난 문서를 표시합니다. 문서를 누르면 내용과 기존 순위, 관련성 등급을 확인할 수 있습니다. 5개만 표시해도 점수는 상위 10개 기준입니다.</p>
 <h3>어떤 조건을 바꿨나요?</h3><p>Elasticsearch ${meta.es} BM25가 가상 항공사 문서 80개 중 50개를 검색했습니다. MiniLM L6가 상위 10개, 30개 또는 50개를 다시 평가했습니다. 끄면 원래 순서입니다. 영어로 측정한 결과를 한국어로 보여줍니다.</p>
 <h3>점수의 의미</h3><p>질문마다 직접 답변 2개(2점), 참고 자료 1개(1점), 무관한 문서 77개(0점)가 있습니다. 좋은 답변이 앞에 나올수록 nDCG@10이 1에 가까워집니다. 질문 15개의 가중치는 같습니다.</p>
 <h3>목표 시간과 p95</h3><p>개발 질문 5개로 준비한 뒤 설정별로 75회 실행했습니다. 로컬 HTTP, 토큰화, 추론, 정렬을 합쳐 72번째로 빠른 응답시간이 p95입니다. p95가 목표 이내여도 일부 요청은 초과할 수 있습니다.</p>

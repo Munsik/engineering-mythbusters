@@ -1,0 +1,1262 @@
+// Claims people repeat about search, each paired with a recorded experiment.
+// Every number comes from facts.json, which scripts/myth_facts.py builds from the
+// published runs. Text tags: measured = recorded here, docs = Elastic documentation,
+// estimate = calculated from a documented formula, note = interpretation.
+window.mythBoard = (t) => {
+  const ko = t('en', 'ko') === 'ko';
+  const fmt = (x, d = 0) =>
+    Number(x).toLocaleString(ko ? 'ko-KR' : 'en-US', {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+    });
+  const n4 = (x) => fmt(x, 4);
+  const pct = (x, d = 1) => fmt(x * 100, d) + '%';
+  const mb = (bytes) => fmt(bytes / 1e6, 1) + ' MB';
+  const signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), 4);
+  const range = (ci) => signed(ci[0]) + ' ~ ' + signed(ci[1]);
+  // Korean particles follow how the last digit is read: 0, 1, 3, 6, 7 and 8 end in a consonant.
+  const ro = (s) => s + (/[036]$/.test(s) ? '으로' : '로');
+  const was = (s) => s + (/[013678]$/.test(s) ? '이었습니다' : '였습니다');
+  const depthOptions = [
+    ['1', t('Top 1', '상위 1개')],
+    ['3', t('Top 3', '상위 3개')],
+    ['5', t('Top 5', '상위 5개')],
+  ];
+  const method = {
+    bm25: 'BM25',
+    dense: t('Vector', '벡터'),
+    hybrid: t('Hybrid (RRF)', '하이브리드 (RRF)'),
+    rerank: t('Hybrid + reranker', '하이브리드 + reranking'),
+  };
+
+  const short = {
+    bm25: 'BM25',
+    dense: t('vector search', '벡터 검색'),
+    hybrid: t('hybrid', '하이브리드'),
+    rerank: t('hybrid plus reranker', '하이브리드 + reranking'),
+  };
+
+  const topics = [
+    ['quality', t('Search quality', '검색 품질')],
+    ['es', t('Elasticsearch setup', 'Elasticsearch 구성')],
+    ['rag', t('Korean support & RAG', '한국어 상담과 RAG')],
+  ];
+
+  const myths = [
+    {
+      id: 'rerank-depth',
+      topic: 'quality',
+      lab: '001',
+      route: 'reranking.html?base=30&window=50',
+      notes: '12-context-metrics',
+      verdict: 'false',
+      claim: t(
+        'Reranking more candidates always gives better results',
+        'Reranking 후보는 많을수록 결과가 좋아진다',
+      ),
+      context: t(
+        'When adding a reranker, people often say to give it a generous 50 candidates.',
+        'Reranker를 붙일 때 후보를 넉넉히 50개쯤 넘기자는 이야기를 자주 듣습니다.',
+      ),
+      takeaway: (f) => {
+        const d = f.rerankDepth;
+        return t(
+          `Across 300 SciFact queries, going from 30 to 50 candidates lowered nDCG@10 from ${n4(d.ndcg[2])} to ${n4(d.ndcg[3])} and raised p95 from ${fmt(d.p95[2], 1)} ms to ${fmt(d.p95[3], 1)} ms.`,
+          `SciFact 질문 300개에서 후보를 30개에서 50개로 늘리자 nDCG@10은 ${n4(d.ndcg[2])}에서 ${ro(n4(d.ndcg[3]))} 내려가고 p95는 ${fmt(d.p95[2], 1)}ms에서 ${fmt(d.p95[3], 1)}ms로 늘었습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'metric',
+          label: t('Show', '보기'),
+          options: [
+            ['ndcg', 'nDCG@10'],
+            ['p95', t('p95 latency', 'p95 응답시간')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const d = f.rerankDepth;
+        const label = (w) => (w ? t('Rerank top ' + w, '상위 ' + w + '개 reranking') : t('BM25 only', 'BM25만'));
+        if (s.metric === 'p95')
+          return [
+            {
+              type: 'bars',
+              title: t('Client p95 per query', '질문 한 건의 클라이언트 p95'),
+              max: 1500,
+              rows: d.windows.map((w, i) => ({
+                label: label(w),
+                value: d.p95[i],
+                text: fmt(d.p95[i], 1) + ' ms',
+                tone: w === 50 ? 'warn' : w === 30 ? 'hl' : '',
+              })),
+            },
+          ];
+        return [
+          {
+            type: 'dots',
+            title: t('Mean nDCG@10 (higher is better)', '평균 nDCG@10 (높을수록 좋음)'),
+            domain: [0.655, 0.68],
+            rows: d.windows.map((w, i) => ({
+              label: label(w),
+              value: d.ndcg[i],
+              text: n4(d.ndcg[i]),
+              tone: w === 30 ? 'hl' : w === 50 ? 'warn' : '',
+            })),
+          },
+        ];
+      },
+      why: (f) => {
+        const c = f.rerankDepth.from30to50;
+        return [
+          [
+            'measured',
+            t(
+              `From 30 to 50 candidates, ${c.better} queries improved, ${c.same} stayed the same and ${c.worse} got worse.`,
+              `30개에서 50개로 늘리자 질문 ${c.better}개는 좋아지고 ${c.same}개는 그대로였으며 ${c.worse}개는 나빠졌습니다.`,
+            ),
+          ],
+          [
+            'measured',
+            t(
+              `The mean change was ${signed(c.mean)}. Its 95% interval, ${range(c.ci)}, includes zero, so there is no evidence that 50 beats 30.`,
+              `평균 변화는 ${signed(c.mean)}이고 95% 신뢰구간은 ${ro(range(c.ci))} 0을 포함합니다. 50개가 30개보다 낫다는 근거는 없습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'More candidates also give the reranker more chances to promote a wrong document, and the model runs once per candidate.',
+              '후보가 늘면 reranker가 엉뚱한 문서를 올릴 기회도 함께 늘어납니다. 모델은 후보마다 한 번씩 실행됩니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Elasticsearch 9.6.0 BM25 candidates, a local FP32 MiniLM L6 cross-encoder and one Apple M4 Pro. The best depth can differ for other data and models.',
+        'Elasticsearch 9.6.0 BM25 후보, 로컬 FP32 MiniLM L6 reranker, Apple M4 Pro 한 대에서 측정했습니다. 데이터와 모델이 바뀌면 적절한 후보 수도 달라집니다.',
+      ),
+    },
+    {
+      id: 'rerank-rescue',
+      topic: 'quality',
+      lab: '002',
+      route: 'retrieval/?id=800',
+      notes: '06-retrieval-layer',
+      verdict: 'false',
+      claim: t(
+        'A reranker can find documents that keyword search missed',
+        'Reranker를 붙이면 키워드 검색이 놓친 문서도 찾아 준다',
+      ),
+      context: t(
+        'When search quality disappoints, a reranker is often the first fix people reach for.',
+        '검색 품질이 아쉬울 때 가장 먼저 떠올리는 해결책이 reranker입니다.',
+      ),
+      takeaway: (f) =>
+        t(
+          `For the ${f.rerankDepth.misses} queries with no relevant paper in the BM25 top 50, reranking recovered none, whatever the depth. Vector search brought a relevant paper into the top 50 for ${f.recovery.rescued50.dense} of them.`,
+          `BM25 상위 50개에 관련 논문이 없던 질문 ${f.rerankDepth.misses}개는 후보를 몇 개 rerank해도 한 건도 찾지 못했습니다. 같은 질문 중 ${f.recovery.rescued50.dense}개는 벡터 검색이 관련 논문을 50위 안에 올렸습니다.`,
+        ),
+      controls: [
+        {
+          key: 'cut',
+          label: t('Count a rescue in', '기준 순위'),
+          options: [
+            ['50', t('Top 50', '상위 50개')],
+            ['10', t('Top 10', '상위 10개')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const r = s.cut === '10' ? f.recovery.rescued10 : f.recovery.rescued50;
+        const total = f.rerankDepth.misses;
+        const rows = [
+          {
+            label: t('BM25 + reranker', 'BM25 + reranking'),
+            value: f.rerankDepth.missesScoredAfterRerank['50'],
+            note: t('The evidence was never a candidate', '후보에 없던 문서라 순서만 바뀜'),
+            tone: 'warn',
+          },
+          { label: method.dense, value: r.dense, tone: 'hl' },
+          { label: method.hybrid, value: r.hybrid },
+          { label: method.rerank, value: r.rerank },
+        ];
+        return [
+          {
+            type: 'bars',
+            title: t(
+              `Queries recovered, out of ${total} BM25 misses`,
+              `BM25가 놓친 ${total}개 중 관련 논문을 되찾은 질문`,
+            ),
+            max: total,
+            rows: rows.map((x) => ({ ...x, text: x.value + ' / ' + total })),
+          },
+        ];
+      },
+      why: (f) => {
+        const q = f.recovery.q800;
+        return [
+          [
+            'measured',
+            t(
+              `Query 800: BM25 had no relevant paper in its top 50. Vector search ranked one second, hybrid ${q.hybrid}th and hybrid plus reranker first.`,
+              `800번 질문은 BM25 상위 50개에 관련 논문이 없었습니다. 벡터 검색은 ${q.dense}위, 하이브리드는 ${q.hybrid}위, 하이브리드 뒤 reranking은 ${q.rerank}위였습니다.`,
+            ),
+          ],
+          [
+            'measured',
+            t(
+              `Vector search has its own blind spots: it lost ${f.recovery.lost50.dense} queries that BM25 found in the top 50. Hybrid lost ${f.recovery.lost50.hybrid}.`,
+              `벡터 검색도 빈틈이 있습니다. BM25가 50위 안에 찾던 질문 ${f.recovery.lost50.dense}개를 놓쳤고, 하이브리드는 ${f.recovery.lost50.hybrid}개를 놓쳤습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'A reranker only reorders the list it receives. If the evidence is not a candidate, change retrieval first.',
+              'Reranking은 넘겨받은 후보 안에서 순서만 바꿉니다. 근거가 후보에 없으면 첫 검색 방식부터 바꿔야 합니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'SciFact, 300 queries. all-MiniLM-L6-v2 vectors with exact search, RRF constant 60, top 30 reranked.',
+        'SciFact 질문 300개. all-MiniLM-L6-v2 벡터로 exact kNN, rank_constant 60, 상위 30개 reranking 조건입니다.',
+      ),
+    },
+    {
+      id: 'hybrid-best',
+      topic: 'quality',
+      lab: '002',
+      route: 'retrieval/?id=834#explorer',
+      notes: '06-retrieval-layer',
+      verdict: 'partly',
+      claim: t(
+        'Hybrid search is at least as good as the better of keyword and vector search',
+        '하이브리드 검색은 키워드와 벡터 중 더 나은 쪽만큼은 해낸다',
+      ),
+      context: t(
+        'Combining two searches feels like it cannot lose.',
+        '두 검색을 합치면 적어도 손해는 보지 않는다는 기대가 있습니다.',
+      ),
+      takeaway: (f) => {
+        const r = f.recovery;
+        return t(
+          `On average, yes: hybrid nDCG@10 was ${n4(r.ndcg.hybrid)}, above BM25 ${n4(r.ndcg.bm25)} and vector ${n4(r.ndcg.dense)}. Per query, no: on ${r.hybridBelowBest} of ${r.queries} queries hybrid scored below the better of the two.`,
+          `평균으로는 맞습니다. 하이브리드 nDCG@10은 ${ro(n4(r.ndcg.hybrid))} BM25 ${n4(r.ndcg.bm25)}, 벡터 ${n4(r.ndcg.dense)}보다 높았습니다. 질문별로는 다릅니다. ${r.queries}개 중 ${r.hybridBelowBest}개에서 둘 중 나은 쪽보다 낮았습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'vs',
+          label: t('Compare hybrid with', '비교 대상'),
+          options: [
+            ['best', t('The better of the two', '둘 중 나은 쪽')],
+            ['bm25', 'BM25'],
+            ['dense', t('Vector', '벡터')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const r = f.recovery;
+        const c = s.vs === 'bm25' ? r.bm25ToHybrid : s.vs === 'dense' ? r.denseToHybrid : null;
+        const parts = c
+          ? [c.better, c.same, c.worse]
+          : [r.hybridAboveBoth, r.queries - r.hybridAboveBoth - r.hybridBelowBest, r.hybridBelowBest];
+        return [
+          {
+            type: 'split',
+            title: t('Hybrid nDCG@10 per query, 300 queries', '질문 300개별 하이브리드 nDCG@10'),
+            total: r.queries,
+            parts: [
+              { label: t('Higher', '더 높음'), value: parts[0], tone: 'good' },
+              { label: t('Same', '같음'), value: parts[1], tone: '' },
+              { label: t('Lower', '더 낮음'), value: parts[2], tone: 'warn' },
+            ],
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `Query 800: vector search ranked a relevant paper ${f.recovery.q800.dense}nd, but after fusion it fell to ${f.recovery.q800.hybrid}th.`,
+            `800번 질문에서 벡터 검색이 ${f.recovery.q800.dense}위로 찾은 논문이 두 목록을 합치자 ${f.recovery.q800.hybrid}위로 밀렸습니다.`,
+          ),
+        ],
+        [
+          'measured',
+          t(
+            'Query 834 is the one query where BM25 found a relevant paper in its top 50 and hybrid did not.',
+            '834번은 BM25가 50위 안에 찾았는데 하이브리드가 놓친 유일한 질문입니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'RRF adds up ranks, not scores. A document ranked high by only one search can land in the middle after fusion.',
+            'RRF는 점수가 아니라 순위를 더합니다. 한쪽에서만 순위가 높은 문서는 합친 뒤 중간으로 밀릴 수 있습니다.',
+          ),
+        ],
+      ],
+      scope: t(
+        'SciFact, 300 queries, RRF constant 60 and 50 results per list. The interval figures come from a test split that was inspected before.',
+        'SciFact 질문 300개, rank_constant 60, 목록마다 50개를 합쳤습니다. 이미 살펴본 평가 데이터라 탐색 결과로 읽어야 합니다.',
+      ),
+    },
+    {
+      id: 'deadline',
+      topic: 'quality',
+      lab: 'budget',
+      route: 'retrieval/?view=scenario&k=5&ms=10',
+      notes: '07-context-assembly',
+      verdict: 'depends',
+      claim: t(
+        'Just pick the search method with the best average score',
+        '평균 점수가 가장 높은 검색 방식을 고르면 된다',
+      ),
+      context: t(
+        'Retrieval for RAG is often compared using a single quality metric such as nDCG.',
+        'RAG 검색 방식을 정할 때 nDCG 같은 평균 지표 하나로 비교하는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const g = f.deadline.grid;
+        return t(
+          `Count a success only when the evidence arrives in time. Reading five papers, ${short[g['5/10'].best]} won at 10 ms and ${short[g['5/20'].best]} at 20 ms. Reading one paper with a 1 s limit, ${short[g['1/1000'].best]} came first.`,
+          `근거가 제시간에 도착한 경우만 성공으로 세면 답이 달라집니다. 상위 5개를 읽을 때 목표 시간이 10ms면 ${short[g['5/10'].best]}, 20ms면 ${short[g['5/20'].best]}의 성공 건수가 가장 많았습니다. 1개만 읽고 1초까지 기다릴 수 있으면 ${short[g['1/1000'].best]} 방식이 가장 많았습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'ms',
+          label: t('Time limit', '목표 시간'),
+          options: [5, 10, 20, 50, 550, 1000].map((v) => [String(v), v + ' ms']),
+          initial: '10',
+        },
+        {
+          key: 'k',
+          label: t('Papers passed on', '모델에 넘길 문서'),
+          options: [
+            ['5', t('Top 5', '상위 5개')],
+            ['1', t('Top 1', '상위 1개')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const d = f.deadline;
+        const cell = d.grid[s.k + '/' + s.ms];
+        return [
+          {
+            type: 'bars',
+            title: t(
+              `Queries with evidence in the top ${s.k} within ${s.ms} ms`,
+              `${s.ms}ms 안에 상위 ${s.k}개로 근거를 전달한 질문`,
+            ),
+            max: d.queries,
+            rows: ['bm25', 'dense', 'hybrid', 'rerank'].map((m) => {
+              const late = d.p95[m] > +s.ms;
+              return {
+                label: method[m],
+                value: cell[m],
+                text: cell[m] + ' / ' + d.queries,
+                tone: cell.best === m ? 'hl' : late ? 'mute' : '',
+                note: late
+                  ? t(`p95 ${fmt(d.p95[m], 1)} ms is over the limit`, `p95 ${fmt(d.p95[m], 1)}ms로 목표 초과`)
+                  : cell.best === m
+                    ? t('Most on time within the p95 limit', 'p95 목표를 지킨 방식 중 최다')
+                    : '',
+              };
+            }),
+          },
+        ];
+      },
+      why: (f) => {
+        const p = f.deadline.p95;
+        return [
+          [
+            'measured',
+            t(
+              `Measured p95: BM25 ${fmt(p.bm25, 1)} ms, vector ${fmt(p.dense, 1)} ms, hybrid ${fmt(p.hybrid, 1)} ms, hybrid plus reranker ${fmt(p.rerank, 1)} ms.`,
+              `실측 p95는 BM25 ${fmt(p.bm25, 1)}ms, 벡터 ${fmt(p.dense, 1)}ms, 하이브리드 ${fmt(p.hybrid, 1)}ms, 하이브리드 뒤 reranking ${fmt(p.rerank, 1)}ms였습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Evidence that arrives late, or ranks below what the application passes on, never reaches the model. Decide the time limit and the number of documents first, then compare quality.',
+              '늦게 도착한 근거나 모델에 넘기는 범위 밖의 근거는 답변에 쓰이지 않습니다. 목표 시간과 넘길 문서 수를 먼저 정하고 품질을 비교하는 편이 실제 서비스에 가깝습니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'One Mac, one sequential run per query and method. The time limits were chosen after measuring, for illustration. Concurrency and answer generation were not measured.',
+        'Mac 한 대에서 질문과 방식마다 한 번씩 순차 실행한 기록입니다. 목표 시간은 측정 뒤 설명용으로 골랐고, 동시 요청과 답변 생성 시간은 측정하지 않았습니다.',
+      ),
+    },
+    {
+      id: 'rerank-all',
+      topic: 'quality',
+      lab: '010',
+      route: 'native/?lab=010',
+      notes: '12-context-metrics',
+      verdict: 'false',
+      claim: t(
+        'Reranking only pays off if you apply it to every query',
+        'Reranking은 모든 질문에 적용해야 효과가 난다',
+      ),
+      context: t(
+        'Rerankers are expensive, yet they are often attached to every single search.',
+        'Reranker는 비싸지만 모든 검색에 붙이는 구성이 흔합니다.',
+      ),
+      takeaway: (f) => {
+        const p = f.native.selective;
+        return t(
+          `Reranking all ${p.calls.rerank} queries gave nDCG@10 ${n4(p.ndcg.rerank)}, below hybrid without reranking at ${n4(p.ndcg.hybrid)}. Reranking only when the first keyword and vector results disagreed took ${p.calls['1']} calls and scored ${n4(p.ndcg['1'])}.`,
+          `질문 ${p.calls.rerank}개를 모두 rerank하자 nDCG@10은 ${ro(n4(p.ndcg.rerank))} rerank하지 않은 하이브리드 ${n4(p.ndcg.hybrid)}보다 낮았습니다. 키워드와 벡터의 1위가 다를 때만 rerank하면 ${p.calls['1']}번 호출로 ${was(n4(p.ndcg['1']))}.`,
+        );
+      },
+      controls: [
+        {
+          key: 'policy',
+          label: t('Rerank when', 'Reranking 조건'),
+          options: [
+            ['hybrid', t('Never', '안 함')],
+            ['10', t('Top 10 share nothing', '상위 10개가 하나도 안 겹칠 때')],
+            ['3', t('Top 3 share nothing', '상위 3개가 안 겹칠 때')],
+            ['1', t('First results differ', '1위가 서로 다를 때')],
+            ['rerank', t('Always', '항상')],
+          ],
+          initial: '1',
+        },
+      ],
+      chart: (f, s) => {
+        const p = f.native.selective;
+        const order = ['hybrid', '10', '5', '3', '1', 'rerank'];
+        const name = (k) =>
+          k === 'hybrid'
+            ? t('Never', '안 함')
+            : k === 'rerank'
+              ? t('Always', '항상')
+              : t(`Top ${k} disjoint`, `상위 ${k}개 불일치`);
+        return [
+          {
+            type: 'dots',
+            title: t('Mean nDCG@10', '평균 nDCG@10'),
+            domain: [0.675, 0.705],
+            rows: order.map((k) => ({
+              label: name(k),
+              value: p.ndcg[k],
+              text: n4(p.ndcg[k]),
+              tone: k === s.policy ? 'hl' : '',
+            })),
+          },
+          {
+            type: 'bars',
+            title: t('Reranker calls, out of 300 queries', '질문 300개 중 reranker 호출 수'),
+            max: 300,
+            rows: order.map((k) => ({
+              label: name(k),
+              value: p.calls[k],
+              text: fmt(p.calls[k]),
+              tone: k === s.policy ? 'hl' : '',
+            })),
+          },
+        ];
+      },
+      why: (f) => {
+        const ci = f.native.selective.ci;
+        return [
+          [
+            'measured',
+            t(
+              `Compared with hybrid alone, every rule's 95% interval includes zero (always reranking: ${range(ci.rerank)}). None of them is clearly better, and reranking everything did not help.`,
+              `하이브리드 단독 대비 95% 신뢰구간은 모든 규칙에서 0을 포함합니다(항상 reranking: ${range(ci.rerank)}). 어느 규칙이 확실히 낫다고 할 수 없고, 전부 rerank해도 나아지지 않았습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'The rule assumes that when both searches agree on the top result, reranking adds little. Test that assumption on your own queries before relying on it.',
+              '두 검색이 같은 문서를 1위로 꼽으면 reranking으로 얻을 것이 적다는 가정에서 출발한 규칙입니다. 실제 질문으로 먼저 확인한 뒤 적용하세요.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'A replay of the recorded 002 rankings. Call counts are simulated. Cost savings in money were not measured.',
+        '실험 002의 순위를 재생한 시뮬레이션입니다. 호출 수는 계산값이며 비용 절감액은 측정하지 않았습니다.',
+      ),
+    },
+    {
+      id: 'basic-hybrid',
+      topic: 'es',
+      lab: '011',
+      route: 'hybrid/',
+      notes: '06-retrieval-layer',
+      verdict: 'partly',
+      claim: t(
+        'Hybrid search does not work on a Basic license',
+        'Basic 라이선스에서는 하이브리드 검색을 할 수 없다',
+      ),
+      context: t(
+        'Many teams assume the license rules out combining keyword and vector search.',
+        '라이선스 때문에 키워드와 벡터 검색을 합칠 수 없다고 알고 있는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const b = f.basic;
+        return t(
+          `On Elasticsearch 9.6.0 Basic, query + knn and _msearch both returned 200. Combining the two lists in the application scored nDCG@10 ${n4(b.ndcg.basic.client_linear)}, the same as the built-in Linear retriever on Trial. The built-in RRF and Linear retrievers returned 403 on Basic.`,
+          `Elasticsearch 9.6.0 Basic에서 query + knn과 _msearch는 모두 200으로 응답했습니다. 두 결과를 앱에서 합친 Linear는 nDCG@10 ${ro(n4(b.ndcg.basic.client_linear))} Trial의 내장 Linear와 같았습니다. 내장 RRF와 Linear retriever는 Basic에서 403을 반환했습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'tier',
+          label: t('Node', '노드'),
+          options: [
+            ['basic', 'Basic'],
+            ['trial', 'Trial'],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const b = f.basic;
+        const names = {
+          bm25: 'BM25',
+          knn: 'kNN',
+          sum: t('query + knn, raw sum', 'query + knn 점수 합'),
+          weighted: t('query + knn, boosts', 'query + knn 가중치'),
+          client_rrf: t('App RRF (_msearch)', '앱 RRF (_msearch)'),
+          client_linear: t('App Linear (_msearch)', '앱 Linear (_msearch)'),
+          rrf: t('Built-in RRF retriever', '내장 RRF retriever'),
+          linear: t('Built-in Linear retriever', '내장 Linear retriever'),
+        };
+        return [
+          {
+            type: 'dots',
+            title: t('nDCG@10 by request type', '요청 방식별 nDCG@10'),
+            domain: [0.64, 0.72],
+            rows: b.methods.map((m) => {
+              const ok = b.status[s.tier][m] === 200;
+              return {
+                label: names[m],
+                value: ok ? b.ndcg[s.tier][m] : null,
+                text: ok ? n4(b.ndcg[s.tier][m]) : t('HTTP 403 · license error', 'HTTP 403 · 라이선스 오류'),
+                tone: ok ? (m.includes('linear') ? 'hl' : '') : 'warn',
+              };
+            }),
+          },
+        ];
+      },
+      why: (f) => {
+        const b = f.basic;
+        const cut = 1 - b.bytes.linear / b.bytes.client_linear;
+        return [
+          [
+            'measured',
+            t(
+              `On the same Trial node, the built-in Linear retriever moved ${fmt(b.bytes.linear)} bytes of request and response body per search, against ${fmt(b.bytes.client_linear)} for the app version, about ${pct(cut, 0)} less.`,
+              `같은 Trial 노드에서 요청·응답 본문은 내장 Linear가 검색당 ${fmt(b.bytes.linear)}바이트, 앱에서 합친 방식이 ${fmt(b.bytes.client_linear)}바이트로 약 ${pct(cut, 0)} 적었습니다.`,
+            ),
+          ],
+          [
+            'measured',
+            t(
+              `Adding raw scores (query + knn) scored ${n4(b.ndcg.basic.sum)}, below normalized Linear at ${n4(b.ndcg.basic.client_linear)}.`,
+              `원래 점수를 그대로 더한 query + knn은 ${ro(n4(b.ndcg.basic.sum))} 정규화한 Linear ${n4(b.ndcg.basic.client_linear)}보다 낮았습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Fusing in the app means fetching both lists and writing normalization and tie handling yourself.',
+              '앱에서 합치려면 두 목록을 모두 받아 와야 하고, 점수 정규화와 동점 처리도 직접 구현해야 합니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Two fresh local single-node clusters with a 1 GiB heap each. We did not benchmark a paid deployment or evaluate pricing.',
+        '각각 1 GiB heap을 쓰는 로컬 단일 노드 두 개에서 측정했습니다. 유료 배포 환경의 성능이나 가격은 평가하지 않았습니다.',
+      ),
+    },
+    {
+      id: 'tie-order',
+      topic: 'es',
+      lab: '011',
+      route: 'hybrid/?q=507#detail',
+      verdict: 'false',
+      claim: t(
+        'If your app and Elasticsearch rank RRF results differently, one of them is wrong',
+        '앱과 Elasticsearch의 RRF 순위가 다르면 둘 중 하나가 잘못 구현된 것이다',
+      ),
+      context: t(
+        'Teams that compare a hand-written RRF with the built-in one are often surprised by different orders.',
+        '직접 구현한 RRF를 내장 기능과 비교하다가 순서가 달라 당황하는 경우가 있습니다.',
+      ),
+      takeaway: (f) => {
+        const a = f.basic.tieAudit.rrf;
+        return t(
+          `The order of the top ten differed on ${a.queries} of 300 queries, yet all ${a.positions} changed positions held tied scores. In query 507, two papers both scored 1/61 + 1/62.`,
+          `질문 300개 중 ${a.queries}개에서 상위 10개 순서가 달랐지만 바뀐 위치 ${a.positions}곳은 모두 점수가 같은 동점이었습니다. 507번에서는 두 논문 모두 1/61 + 1/62점이었습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'm',
+          label: t('Method', '결합 방식'),
+          options: [
+            ['rrf', 'RRF'],
+            ['linear', 'Linear'],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const a = f.basic.tieAudit[s.m];
+        return [
+          {
+            type: 'bars',
+            title: t('App vs built-in, same Trial index', '같은 Trial 인덱스에서 앱과 내장 기능 비교'),
+            max: 300,
+            rows: [
+              {
+                label: t('Queries with a different order', '순서가 다른 질문'),
+                value: a.queries,
+                text: a.queries + ' / 300',
+                tone: 'warn',
+              },
+              {
+                label: t('Queries with a different top-ten set', '상위 10개 구성이 다른 질문'),
+                value: a.sets,
+                text: a.sets + ' / 300',
+              },
+            ],
+          },
+          {
+            type: 'bars',
+            title: t('Changed positions that were ties', '바뀐 위치 중 동점인 곳'),
+            max: Math.max(a.positions, 1),
+            rows: [
+              {
+                label: t('Tied scores', '동점'),
+                value: a.ties,
+                text: a.ties + ' / ' + a.positions,
+                tone: 'hl',
+              },
+            ],
+          },
+        ];
+      },
+      why: () => [
+        [
+          'measured',
+          t(
+            'Sorting ties by numeric paper ID reproduced the Elasticsearch order on all 300 queries. This is a post-hoc simulation on one index built in ascending ID order.',
+            '동점을 논문 번호 순으로 정렬하자 질문 300개 모두 Elasticsearch 순서가 재현됐습니다. 번호 순으로 색인한 인덱스 한 개에서 사후에 맞춰 본 결과입니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'RRF uses only ranks, so ties are common. Align the tie-breaking rule before comparing orders, and do not assume Elasticsearch guarantees a tie order.',
+            'RRF는 순위만 쓰기 때문에 동점이 자주 생깁니다. 순서를 비교하기 전에 동점 처리 규칙부터 맞추고, Elasticsearch가 동점 순서를 보장한다고 가정하지 마세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Elasticsearch 9.6.0 Trial, one shard, one merged segment, 50 results per list and RRF constant 60.',
+        'Elasticsearch 9.6.0 Trial, 샤드 1개, 세그먼트 1개로 병합, 목록당 50개, rank_constant 60 조건입니다.',
+      ),
+    },
+    {
+      id: 'linear-vs-rrf',
+      topic: 'es',
+      lab: 'es',
+      route: 'native/',
+      notes: '06-retrieval-layer',
+      verdict: 'unproven',
+      claim: t('Linear fusion beats RRF', '하이브리드 검색에서는 Linear가 RRF보다 낫다'),
+      context: t(
+        'Teams often treat score-based Linear or rank-based RRF as the right answer.',
+        '점수를 정규화하는 Linear와 순위를 더하는 RRF 중 하나를 정답처럼 고르는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const x = f.native.fusion;
+        return t(
+          `Linear averaged ${n4(x.linear.ndcg)} and RRF ${n4(x.rrf.ndcg)}. Their 95% intervals of gain over BM25 overlap, this run never tested the two directly, and Linear used fixed 0.5 weights. Treat it as undecided.`,
+          `평균 nDCG@10은 Linear ${n4(x.linear.ndcg)}, RRF ${was(n4(x.rrf.ndcg))}. 하지만 BM25 대비 개선 폭의 95% 신뢰구간이 겹치고, 두 방식을 직접 비교한 검정도 없으며, Linear 가중치는 0.5로 고정했습니다. 이 데이터로는 판단할 수 없습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'view',
+          label: t('Show', '보기'),
+          options: [
+            ['avg', t('Averages only', '평균만')],
+            ['ci', t('With 95% intervals', '95% 신뢰구간까지')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const x = f.native.fusion;
+        const rows = [
+          ['rrf', 'RRF'],
+          ['linear', 'Linear'],
+          ['rerank', t('RRF + reranker', 'RRF + reranking')],
+        ];
+        return [
+          {
+            type: 'dots',
+            title: t('Gain in nDCG@10 over BM25', 'BM25 대비 nDCG@10 개선 폭'),
+            domain: [-0.02, 0.08],
+            zero: 0,
+            rows: rows.map(([k, label]) => ({
+              label,
+              value: x[k].delta,
+              ci: s.view === 'ci' ? x[k].ci : null,
+              text: s.view === 'ci' ? signed(x[k].delta) + '  [' + range(x[k].ci) + ']' : signed(x[k].delta),
+              tone: k === 'linear' ? 'hl' : '',
+            })),
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `Both put evidence in the top five for ${f.native.fusion.linear.hits5} of 300 queries.`,
+            `상위 5개 안에 근거가 들어온 질문은 두 방식 모두 300개 중 ${f.native.fusion.linear.hits5}개였습니다.`,
+          ),
+        ],
+        [
+          'note',
+          t(
+            'To choose for new data, tune weights on training queries and compare on held-out queries. Separate intervals against BM25 cannot show a difference between the two methods.',
+            '새 데이터에서 고르려면 학습용 질문으로 가중치를 정하고 따로 떼어 둔 질문으로 비교해야 합니다. 각각을 BM25와 비교한 구간만으로는 두 방식의 차이를 말할 수 없습니다.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Elasticsearch 9.6.0 Trial, native retrievers, depth 50, RRF constant 60, Linear with min–max normalization and equal weights.',
+        'Elasticsearch 9.6.0 Trial 내장 retriever, 목록 깊이 50, rank_constant 60, Linear는 min–max 정규화와 같은 가중치를 썼습니다.',
+      ),
+    },
+    {
+      id: 'int8-quality',
+      topic: 'es',
+      lab: '005',
+      route: 'native/?lab=005&id=198',
+      notes: '08-model-dependency',
+      verdict: 'true',
+      claim: t(
+        'Compressing vectors to int8 barely changes the results',
+        '벡터를 int8로 압축해도 검색 결과는 거의 같다',
+      ),
+      context: t(
+        'When teams consider quantization, the first worry is lost accuracy.',
+        '벡터 양자화를 검토할 때 가장 먼저 걱정하는 것은 정확도 손실입니다.',
+      ),
+      takeaway: (f) => {
+        const v = f.native.vectors;
+        return t(
+          `For 5,183 vectors of 384 dimensions, the int8 HNSW top ten overlapped the exact top ten by ${pct(v.int8.overlap10)} (float HNSW ${pct(v.float.overlap10)}). nDCG@10 was ${n4(v.int8.ndcg)} versus ${n4(v.float.ndcg)}.`,
+          `384차원 벡터 5,183개에서 int8 HNSW 상위 10개는 exact kNN 상위 10개와 평균 ${pct(v.int8.overlap10)} 겹쳤습니다(float HNSW ${pct(v.float.overlap10)}). nDCG@10은 ${n4(v.int8.ndcg)}, float은 ${was(n4(v.float.ndcg))}.`,
+        );
+      },
+      controls: [
+        {
+          key: 'metric',
+          label: t('Show', '보기'),
+          options: [
+            ['overlap', t('Overlap with exact', 'Exact kNN과 겹침')],
+            ['hits', t('Evidence in top 5', '상위 5개 근거')],
+            ['p95', 'p95'],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const v = f.native.vectors;
+        const keys = [
+          ['exact', t('Exact (all vectors)', 'Exact kNN (전체 비교)')],
+          ['float', 'float HNSW'],
+          ['int8', 'int8 HNSW'],
+        ];
+        if (s.metric === 'hits')
+          return [
+            {
+              type: 'bars',
+              title: t('Queries with evidence in the top 5', '상위 5개에 근거가 있는 질문'),
+              max: 300,
+              rows: keys.map(([k, label]) => ({ label, value: v[k].hits5, text: v[k].hits5 + ' / 300', tone: k === 'int8' ? 'hl' : '' })),
+            },
+          ];
+        if (s.metric === 'p95')
+          return [
+            {
+              type: 'bars',
+              title: t('p95 per search, ms', '검색 한 건의 p95 (ms)'),
+              max: 3,
+              rows: keys.map(([k, label]) => ({ label, value: v[k].p95, text: fmt(v[k].p95, 2) + ' ms', tone: k === 'int8' ? 'hl' : '' })),
+            },
+          ];
+        return [
+          {
+            type: 'bars',
+            title: t('Average overlap with the exact top 10', 'Exact kNN 상위 10개와 겹친 비율'),
+            max: 1,
+            rows: keys.map(([k, label]) => ({ label, value: v[k].overlap10, text: pct(v[k].overlap10), tone: k === 'int8' ? 'hl' : '' })),
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `Queries with evidence in the top five: float ${f.native.vectors.float.hits5}, int8 ${f.native.vectors.int8.hits5}.`,
+            `상위 5개 안에 근거가 있는 질문은 float ${f.native.vectors.float.hits5}개, int8 ${f.native.vectors.int8.hits5}개였습니다.`,
+          ),
+        ],
+        [
+          'docs',
+          t(
+            'Elastic recommends a quantized index for float vectors with 384 or more dimensions.',
+            'Elastic 문서는 384차원 이상의 float 벡터에 양자화 인덱스를 권장합니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Overlap says how similar the lists are, not how relevant they are. Measure both on your own vectors.',
+            '겹침률은 두 목록이 얼마나 비슷한지를 보여 줄 뿐 관련성 자체는 아닙니다. 자체 벡터로 두 값을 함께 측정해 보세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'all-MiniLM-L6-v2, 384 dimensions, cosine, m 16, ef_construction 100, k 50, num_candidates 100, one merged segment.',
+        'all-MiniLM-L6-v2 384차원, cosine, m 16, ef_construction 100, k 50, num_candidates 100, 세그먼트 1개 조건입니다.',
+      ),
+    },
+    {
+      id: 'int8-disk',
+      topic: 'es',
+      lab: '005',
+      route: 'native/?lab=005',
+      notes: '08-model-dependency',
+      verdict: 'false',
+      claim: t(
+        'int8 quantization cuts vector disk usage to a quarter',
+        'int8로 압축하면 벡터 디스크 사용량이 4분의 1로 줄어든다',
+      ),
+      context: t(
+        'A float takes four bytes and an int8 one byte, so a 4x saving sounds natural.',
+        'float은 4바이트, int8은 1바이트이니 용량도 4분의 1이 될 것 같습니다.',
+      ),
+      takeaway: (f) => {
+        const d = f.native.diskBytes;
+        return t(
+          `_disk_usage reported ${mb(d.float)} for the float field and ${mb(d.int8)} for the int8 field, ${pct(d.int8 / d.float - 1, 0)} more. Elasticsearch keeps the original float vectors and adds the int8 copy.`,
+          `_disk_usage로 측정한 벡터 필드 크기는 float ${mb(d.float)}, int8 ${mb(d.int8)}로 int8이 ${pct(d.int8 / d.float - 1, 0)} 컸습니다. Elasticsearch는 원본 float 벡터를 그대로 두고 int8 사본을 추가로 저장합니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'view',
+          label: t('Show', '보기'),
+          options: [
+            ['disk', t('Disk, measured', '디스크 (실측)')],
+            ['ram', t('Memory for fast search, estimated', '빠른 검색에 필요한 메모리 (추정)')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const src = s.view === 'ram' ? f.native.ramEstimate : f.native.diskBytes;
+        const max = Math.max(src.float, src.int8) * 1.05;
+        return [
+          {
+            type: 'bars',
+            title:
+              s.view === 'ram'
+                ? t('Off-heap RAM from the documented formula, incl. HNSW graph', '문서 계산식으로 추정한 off-heap RAM (HNSW 그래프 포함)')
+                : t('Vector field size from _disk_usage', '_disk_usage로 측정한 벡터 필드 크기'),
+            max,
+            rows: [
+              { label: 'float HNSW', value: src.float, text: mb(src.float) },
+              { label: 'int8 HNSW', value: src.int8, text: mb(src.int8), tone: s.view === 'ram' ? 'good' : 'warn' },
+            ],
+          },
+        ];
+      },
+      why: (f) => {
+        const r = f.native.ramEstimate;
+        return [
+          [
+            'docs',
+            t(
+              'Elastic documents that int8 cuts the memory needed for fast search by 4x and increases disk usage for the field by up to 25%, because both quantized and raw vectors are stored.',
+              'Elastic 문서에 따르면 int8은 빠른 검색에 필요한 메모리를 4배 줄이고, 원본과 양자화 벡터를 함께 저장하므로 필드의 디스크 사용량은 최대 25% 늘어납니다.',
+            ),
+          ],
+          [
+            'estimate',
+            t(
+              `With the documented formula, ${fmt(r.documents)} vectors need about ${mb(r.float)} of off-heap RAM as float and ${mb(r.int8)} as int8. This is an estimate, not a measurement.`,
+              `문서의 계산식을 적용하면 벡터 ${fmt(r.documents)}개에 필요한 off-heap RAM은 float ${mb(r.float)}, int8 ${mb(r.int8)} 정도입니다. 측정값이 아니라 추정입니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Size disk and memory separately. Quantization is a memory decision.',
+              '사이징할 때 디스크와 메모리를 따로 계산하세요. 양자화는 메모리를 줄이는 선택입니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'One index of 5,183 papers on Elasticsearch 9.6.0. _disk_usage includes stored vectors and does not show resident memory.',
+        'Elasticsearch 9.6.0에서 논문 5,183편을 담은 인덱스 한 개를 측정했습니다. _disk_usage는 저장된 벡터를 포함하며 실제 메모리 사용량을 보여 주지는 않습니다.',
+      ),
+    },
+    {
+      id: 'post-filter',
+      topic: 'es',
+      lab: '006',
+      route: 'native/?lab=006&id=1',
+      notes: '02-query-dsl',
+      verdict: 'false',
+      claim: t(
+        'Filtering after a vector search gives the same results',
+        '벡터 검색을 먼저 하고 나중에 필터를 걸어도 결과는 같다',
+      ),
+      context: t(
+        'Filters feel like a cheap final step, so they often end up outside the kNN clause.',
+        '필터는 마지막에 거르면 되는 가벼운 조건처럼 보여 kNN 밖에 두는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const x = f.native.filter;
+        return t(
+          `With a filter that keeps 10% of the papers, a filter inside kNN matched ${pct(x.filtered.overlap10)} of the exact filtered top ten. Filtering after kNN matched only ${pct(x.post.overlap10)}. The rest of the slots were empty.`,
+          `논문의 10%만 남기는 조건에서 kNN 안에 필터를 넣으면 필터를 건 exact kNN 상위 10개와 ${pct(x.filtered.overlap10)} 일치했습니다. kNN 뒤에 거르면 ${pct(x.post.overlap10)}만 일치했고 나머지 자리는 비었습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'metric',
+          label: t('Show', '보기'),
+          options: [
+            ['overlap', t('Match with exact top 10', 'Exact kNN 상위 10개와 일치')],
+            ['p95', 'p95'],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const x = f.native.filter;
+        const rows = [
+          ['pre', t('Exact search with filter', '필터 + exact kNN')],
+          ['filtered', t('Filter inside kNN', 'kNN 안에 필터')],
+          ['post', t('Filter after kNN', 'kNN 뒤에 필터')],
+        ];
+        if (s.metric === 'p95')
+          return [
+            {
+              type: 'bars',
+              title: t('p95 per search, ms', '검색 한 건의 p95 (ms)'),
+              max: 2,
+              rows: rows.map(([k, label]) => ({ label, value: x[k].p95, text: fmt(x[k].p95, 2) + ' ms', tone: k === 'post' ? 'warn' : k === 'filtered' ? 'hl' : '' })),
+            },
+          ];
+        return [
+          {
+            type: 'bars',
+            title: t('Average match with the filtered exact top 10', '필터를 건 exact kNN 상위 10개와 평균 일치율'),
+            max: 1,
+            rows: rows.map(([k, label]) => ({ label, value: x[k].overlap10, text: pct(x[k].overlap10), tone: k === 'post' ? 'warn' : k === 'filtered' ? 'hl' : '' })),
+          },
+        ];
+      },
+      why: () => [
+        [
+          'docs',
+          t(
+            'A filter inside the knn clause, knn query or knn retriever runs during the search, so k matching documents come back. A filter outside runs afterwards and can leave fewer than k.',
+            'knn 절, knn query, knn retriever 안의 filter는 검색 중에 적용돼 조건에 맞는 문서 k개를 채웁니다. 밖에 둔 필터는 kNN이 끝난 뒤 적용돼 k개보다 적게 남을 수 있습니다.',
+          ),
+        ],
+        [
+          'docs',
+          t(
+            'Filtering afterwards is still reasonable when the filter matches most documents.',
+            '필터가 대부분의 문서를 통과시킨다면 나중에 거르는 방식도 합리적인 선택입니다.',
+          ),
+        ],
+      ],
+      scope: t(
+        'The filter keeps papers whose ID ends in 0. It does not model access control.',
+        '필터는 논문 번호 끝자리가 0인 문서만 남깁니다. 권한 제어를 재현한 실험은 아닙니다.',
+      ),
+    },
+    {
+      id: 'nori-enough',
+      topic: 'rag',
+      lab: '003',
+      route: 'native/?lab=003&id=4',
+      notes: '04-korean-analysis',
+      verdict: 'false',
+      claim: t(
+        'Short Korean questions only need Nori keyword search',
+        '짧은 한국어 문의는 Nori 키워드 검색만으로 충분하다',
+      ),
+      context: t(
+        'Some argue that with a well-tuned Korean analyzer, vectors are unnecessary.',
+        '한국어 형태소 분석만 잘 설정하면 벡터 검색은 필요 없다는 의견도 있습니다.',
+      ),
+      takeaway: (f) => {
+        const h = f.korean.hits['5'];
+        return t(
+          `Of 30 fictional tickets, the right article reached the top five for ${h.nori} with Nori BM25, ${h.large} with BGE-M3 vectors and ${h.rrf} with RRF. Customers rarely use the article's wording.`,
+          `가상 문의 30건 중 상위 5개 안에 맞는 안내문이 들어온 문의는 Nori BM25 ${h.nori}건, BGE-M3 벡터 ${h.large}건, RRF ${h.rrf}건이었습니다. 고객은 안내문과 다른 말로 묻는 경우가 많습니다.`,
+        );
+      },
+      controls: [{ key: 'k', label: t('Articles read', '확인할 안내문'), options: depthOptions, initial: '5' }],
+      chart: (f, s) => {
+        const h = f.korean.hits[s.k];
+        return [
+          {
+            type: 'bars',
+            title: t(`Tickets with the right article in the top ${s.k}`, `상위 ${s.k}개 안에 맞는 안내문이 있는 문의`),
+            max: f.korean.answerable,
+            rows: [
+              ['nori', 'Nori BM25'],
+              ['large', t('BGE-M3 vector', 'BGE-M3 벡터')],
+              ['rrf', 'RRF'],
+              ['linear', 'Linear'],
+            ].map(([k, label]) => ({ label, value: h[k], text: h[k] + ' / ' + f.korean.answerable, tone: k === 'nori' ? 'warn' : '' })),
+          },
+        ];
+      },
+      why: (f) => {
+        const h = f.korean.hits['1'];
+        return [
+          [
+            'measured',
+            t(
+              `At the first position, BGE-M3 alone (${h.large}) beat RRF (${h.rrf}). Combining helps the top five more than the top one here.`,
+              `1위만 보면 BGE-M3 단독(${h.large}건)이 RRF(${h.rrf}건)보다 많았습니다. 이 세트에서 결합의 효과는 1위보다 상위 5개에서 컸습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Keep keyword search for product codes and exact terms, and add vectors for paraphrased questions.',
+              '제품 코드나 정확한 용어는 키워드 검색이, 바꿔 말한 문의는 벡터 검색이 맡도록 함께 쓰는 편이 안전합니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        '30 authored articles and 30 tickets. The set is small and shares wording with its articles, so it does not describe Korean search in general.',
+        '직접 작성한 안내문 30건과 문의 30건입니다. 작은 세트이고 표현이 안내문과 비슷하게 작성돼 한국어 검색 전반으로 일반화할 수 없습니다.',
+      ),
+    },
+    {
+      id: 'no-space',
+      topic: 'rag',
+      lab: '003',
+      route: 'native/?lab=003',
+      notes: '04-korean-analysis',
+      verdict: 'false',
+      claim: t(
+        'Korean keyword search breaks when users skip spaces',
+        '띄어쓰기를 빼고 입력하면 Nori 검색 결과가 무너진다',
+      ),
+      context: t(
+        'Korean users often type without spaces, which sounds risky for a keyword index.',
+        '한국어 사용자는 띄어쓰기 없이 입력하는 경우가 많아 키워드 검색에 불리해 보입니다.',
+      ),
+      takeaway: (f) =>
+        t(
+          `Removing every space from the 30 tickets changed the Nori result list for ${f.korean.noSpaceChanged} ticket. The right article reached the top five for ${f.korean.hits['5'].joined} tickets, the same as with spaces.`,
+          `문의 30건의 공백을 모두 지워도 Nori 검색 목록이 바뀐 문의는 ${f.korean.noSpaceChanged}건이었습니다. 상위 5개 안에 맞는 안내문이 든 문의도 ${f.korean.hits['5'].joined}건으로 같았습니다.`,
+        ),
+      controls: [{ key: 'k', label: t('Articles read', '확인할 안내문'), options: depthOptions, initial: '5' }],
+      chart: (f, s) => {
+        const h = f.korean.hits[s.k];
+        return [
+          {
+            type: 'bars',
+            title: t(`Tickets with the right article in the top ${s.k}`, `상위 ${s.k}개 안에 맞는 안내문이 있는 문의`),
+            max: f.korean.answerable,
+            rows: [
+              { label: t('With spaces', '띄어쓰기 그대로'), value: h.nori, text: h.nori + ' / 30' },
+              { label: t('Spaces removed', '공백 모두 제거'), value: h.joined, text: h.joined + ' / 30', tone: 'hl' },
+            ],
+          },
+        ];
+      },
+      why: () => [
+        [
+          'note',
+          t(
+            'Nori splits text into morphemes using its dictionary, so it can find words even without spaces.',
+            'Nori는 사전을 바탕으로 문장을 형태소로 나누기 때문에 공백이 없어도 단어를 찾아낼 수 있습니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'The same experiment shows Nori missing paraphrased tickets. Spacing was not the weak point here; wording was.',
+            '같은 실험에서 Nori가 놓친 것은 띄어쓰기가 아니라 안내문과 다르게 표현한 문의였습니다.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Only the questions lost their spaces. The articles stayed unchanged. Small authored set.',
+        '질문에서만 공백을 지웠고 안내문은 그대로 두었습니다. 직접 만든 작은 세트입니다.',
+      ),
+    },
+    {
+      id: 'bigger-model',
+      topic: 'rag',
+      lab: '007',
+      route: 'native/?lab=007&id=4',
+      notes: '08-model-dependency',
+      verdict: 'depends',
+      claim: t(
+        'A larger embedding model always finds the right article first',
+        '큰 임베딩 모델이 항상 맞는 안내문을 먼저 찾는다',
+      ),
+      context: t(
+        'Choosing a bigger model feels like the safe way to improve retrieval.',
+        '검색 품질을 올리려면 더 큰 모델을 고르면 된다고 생각하기 쉽습니다.',
+      ),
+      takeaway: (f) => {
+        const h = f.korean.hits;
+        return t(
+          `At the first position, EmbeddingGemma 2 found ${h['1'].small} and BGE-M3 ${h['1'].large}. Within the top three, BGE-M3 found ${h['3'].large} and EmbeddingGemma 2 ${h['3'].small}. The winner depends on how many results you read.`,
+          `1위만 보면 EmbeddingGemma 2가 ${h['1'].small}건, BGE-M3가 ${h['1'].large}건이었습니다. 상위 3개까지 보면 BGE-M3 ${h['3'].large}건, EmbeddingGemma 2 ${h['3'].small}건으로 바뀝니다. 몇 개를 읽느냐에 따라 앞서는 모델이 다릅니다.`,
+        );
+      },
+      controls: [{ key: 'k', label: t('Articles read', '확인할 안내문'), options: depthOptions, initial: '1' }],
+      chart: (f, s) => {
+        const h = f.korean.hits[s.k];
+        const lead = h.small === h.large ? '' : h.small > h.large ? 'small' : 'large';
+        return [
+          {
+            type: 'bars',
+            title: t(`Tickets with the right article in the top ${s.k}`, `상위 ${s.k}개 안에 맞는 안내문이 있는 문의`),
+            max: f.korean.answerable,
+            rows: [
+              ['small', 'EmbeddingGemma 2 (270M)'],
+              ['large', 'BGE-M3'],
+            ].map(([k, label]) => ({ label, value: h[k], text: h[k] + ' / 30', tone: k === lead ? 'hl' : '' })),
+          },
+        ];
+      },
+      why: () => [
+        [
+          'note',
+          t(
+            'The two models differ in family, dimensions, quantization and size at once, so this is not a controlled test of size alone.',
+            '두 모델은 구조, 벡터 차원, 양자화, 크기가 모두 달라 크기만의 효과를 비교한 실험은 아닙니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Decide how many documents your application reads, then compare models at that depth.',
+            '애플리케이션이 몇 개의 문서를 읽는지부터 정하고 그 기준에서 모델을 비교하세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Ollama embeddinggemma-2:270m and bge-m3, exact cosine search over 30 Korean articles, raw inputs without prefixes.',
+        'Ollama의 embeddinggemma-2:270m과 bge-m3로 한국어 안내문 30건을 exact kNN으로 검색했습니다. 작업별 prefix 없이 원문을 그대로 넣었습니다.',
+      ),
+    },
+    {
+      id: 'retry',
+      topic: 'rag',
+      lab: '009',
+      route: 'native/?lab=009&id=16',
+      notes: '10-rag-evaluation',
+      verdict: 'true',
+      claim: t(
+        'Letting the model search again when it finds nothing solves more tickets',
+        '답을 못 찾았을 때 다시 검색하게 하면 더 많은 문의를 해결한다',
+      ),
+      context: t(
+        'Agentic RAG often adds a second search when the first answer is empty.',
+        'Agentic RAG에서는 첫 답이 비면 한 번 더 검색하게 하는 구성을 자주 씁니다.',
+      ),
+      takeaway: (f) => {
+        const r = f.korean.routing;
+        return t(
+          `Yes. Searching again with BGE-M3 when the answer was NONE raised correct routing from ${r.nori.correct} to ${r.retry.correct} of 30, at ${r.retry.calls - r.nori.calls} extra model calls. A single hybrid search from the start got ${r.rrf.correct} with no extra calls.`,
+          `맞습니다. 첫 응답이 NONE일 때 BGE-M3로 다시 검색하자 올바르게 분류한 문의가 30건 중 ${r.nori.correct}건에서 ${r.retry.correct}건으로 늘었습니다. 대신 모델 호출이 ${r.retry.calls - r.nori.calls}번 늘었습니다. 처음부터 하이브리드로 한 번 검색한 쪽은 추가 호출 없이 ${r.rrf.correct}건이었습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'metric',
+          label: t('Show', '보기'),
+          options: [
+            ['correct', t('Correctly routed', '올바른 분류')],
+            ['calls', t('Model calls', '모델 호출')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const r = f.korean.routing;
+        const rows = [
+          ['nori', t('Nori, one search', 'Nori 한 번')],
+          ['retry', t('Nori, retry on NONE', 'Nori + NONE이면 재검색')],
+          ['rrf', t('Hybrid, one search', '하이브리드 한 번')],
+        ];
+        return [
+          s.metric === 'calls'
+            ? {
+                type: 'bars',
+                title: t('Model calls for 36 tickets', '문의 36건 처리에 든 모델 호출'),
+                max: 60,
+                rows: rows.map(([k, label]) => ({ label, value: r[k].calls, text: String(r[k].calls), tone: k === 'retry' ? 'warn' : '' })),
+              }
+            : {
+                type: 'bars',
+                title: t('Tickets routed with the right code, out of 30', '맞는 코드로 분류한 문의 (30건 중)'),
+                max: 30,
+                rows: rows.map(([k, label]) => ({ label, value: r[k].correct, text: r[k].correct + ' / 30', tone: k === 'retry' ? 'hl' : k === 'rrf' ? 'good' : '' })),
+              },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `All three correctly declined the ${f.korean.unanswerable} tickets that had no matching article.`,
+            `맞는 안내문이 없는 문의 ${f.korean.unanswerable}건은 세 방식 모두 올바르게 NONE으로 답했습니다.`,
+          ),
+        ],
+        [
+          'measured',
+          t(
+            'The retry runs only on a literal NONE. When the first answer is a wrong code, no second search happens.',
+            '재검색은 응답이 정확히 NONE일 때만 실행됩니다. 첫 응답이 틀린 코드면 다시 검색하지 않습니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'A retry is a patch for weak first retrieval. Fix the first search before adding loops.',
+            '재검색은 약한 첫 검색을 보완하는 장치입니다. 반복 단계를 늘리기 전에 첫 검색부터 개선하는 편이 효율적입니다.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Gemma 4 picks one routing code or NONE from up to three articles. Each prompt ran once. A fixed policy replay, not an autonomous agent or an end-to-end latency test.',
+        'Gemma 4가 안내문 최대 3건을 읽고 접수 코드 하나나 NONE을 고릅니다. 조합마다 한 번 실행했습니다. 고정된 규칙을 재생한 실험이며 자율 에이전트나 전체 응답시간 측정이 아닙니다.',
+      ),
+    },
+  ];
+  return { topics, myths };
+};

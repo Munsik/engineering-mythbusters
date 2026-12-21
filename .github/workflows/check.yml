@@ -13,6 +13,8 @@ jobs:
       - run: node --check docs/lessons.js && node --check tests/learn.cjs
       - run: node --check docs/guide.js && node --check tests/guide.cjs && node --check tests/views.cjs
       - run: node --check docs/app.js
+      - run: node --check docs/myths/content.js && node --check docs/myths/board.js && node --check tests/myths.cjs
+      - run: python3 scripts/myth_facts.py --check && node tests/myths.mjs
       - run: node --check docs/locale.js && node --check docs/airline-ko.js && node --check docs/claims-ko.js
       - run: node tests/budget.mjs
       - run: node tests/fusion.mjs && node --check docs/native/lab.mjs
