@@ -156,7 +156,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
               () =>
                 `<div class="row"><span class="lab"></span><span class="track">${b.type === 'dots' ? '<s class="ci"></s><u class="zero"></u><i class="dot"></i>' : '<i></i>'}</span><b class="val"></b><small class="note"></small></div>`,
             )
-            .join('')}</div></figure>`;
+            .join('')}</div>${b.type === 'dots' ? '<div class="axis" aria-hidden="true"><span></span><span><em></em><em></em></span><span></span></div>' : ''}</figure>`;
         })
         .join('');
     }
@@ -179,6 +179,8 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
       const rows = fig.querySelectorAll('.row');
       const [lo, hi] = b.domain || [0, b.max];
       const at = (v) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+      const ends = fig.querySelectorAll('.axis em');
+      if (ends.length) [ends[0].textContent, ends[1].textContent] = [lo, hi];
       b.rows.forEach((r, j) => {
         const row = rows[j];
         row.className = 'row' + (r.tone ? ' tone-' + r.tone : '');

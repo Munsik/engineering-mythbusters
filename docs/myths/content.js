@@ -14,6 +14,9 @@ window.mythBoard = (t) => {
   const mb = (bytes) => fmt(bytes / 1e6, 1) + ' MB';
   const signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), 4);
   const range = (ci) => signed(ci[0]) + ' ~ ' + signed(ci[1]);
+  // Korean particles follow how the last digit is read: 0, 1, 3, 6, 7 and 8 end in a consonant.
+  const ro = (s) => s + (/[036]$/.test(s) ? '으로' : '로');
+  const was = (s) => s + (/[013678]$/.test(s) ? '이었습니다' : '였습니다');
   const depthOptions = [
     ['1', t('Top 1', '상위 1개')],
     ['3', t('Top 3', '상위 3개')],
@@ -59,7 +62,7 @@ window.mythBoard = (t) => {
         const d = f.rerankDepth;
         return t(
           `Across 300 SciFact queries, going from 30 to 50 candidates lowered nDCG@10 from ${n4(d.ndcg[2])} to ${n4(d.ndcg[3])} and raised p95 from ${fmt(d.p95[2], 1)} ms to ${fmt(d.p95[3], 1)} ms.`,
-          `SciFact 질문 300개에서 후보를 30개에서 50개로 늘리자 nDCG@10은 ${n4(d.ndcg[2])}에서 ${n4(d.ndcg[3])}로 내려가고 p95는 ${fmt(d.p95[2], 1)}ms에서 ${fmt(d.p95[3], 1)}ms로 늘었습니다.`,
+          `SciFact 질문 300개에서 후보를 30개에서 50개로 늘리자 nDCG@10은 ${n4(d.ndcg[2])}에서 ${ro(n4(d.ndcg[3]))} 내려가고 p95는 ${fmt(d.p95[2], 1)}ms에서 ${fmt(d.p95[3], 1)}ms로 늘었습니다.`,
         );
       },
       controls: [
@@ -117,7 +120,7 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `The mean change was ${signed(c.mean)}. Its 95% interval, ${range(c.ci)}, includes zero, so there is no evidence that 50 beats 30.`,
-              `평균 변화는 ${signed(c.mean)}이고 95% 구간은 ${range(c.ci)}로 0을 포함합니다. 50개가 30개보다 낫다는 근거는 없습니다.`,
+              `평균 변화는 ${signed(c.mean)}이고 95% 구간은 ${ro(range(c.ci))} 0을 포함합니다. 50개가 30개보다 낫다는 근거는 없습니다.`,
             ),
           ],
           [
@@ -240,7 +243,7 @@ window.mythBoard = (t) => {
         const r = f.recovery;
         return t(
           `On average, yes: hybrid nDCG@10 was ${n4(r.ndcg.hybrid)}, above BM25 ${n4(r.ndcg.bm25)} and vector ${n4(r.ndcg.dense)}. Per query, no: on ${r.hybridBelowBest} of ${r.queries} queries hybrid scored below the better of the two.`,
-          `평균으로는 맞습니다. 하이브리드 nDCG@10은 ${n4(r.ndcg.hybrid)}로 BM25 ${n4(r.ndcg.bm25)}, 벡터 ${n4(r.ndcg.dense)}보다 높았습니다. 질문별로는 다릅니다. ${r.queries}개 중 ${r.hybridBelowBest}개에서 둘 중 나은 쪽보다 낮았습니다.`,
+          `평균으로는 맞습니다. 하이브리드 nDCG@10은 ${ro(n4(r.ndcg.hybrid))} BM25 ${n4(r.ndcg.bm25)}, 벡터 ${n4(r.ndcg.dense)}보다 높았습니다. 질문별로는 다릅니다. ${r.queries}개 중 ${r.hybridBelowBest}개에서 둘 중 나은 쪽보다 낮았습니다.`,
         );
       },
       controls: [
@@ -410,7 +413,7 @@ window.mythBoard = (t) => {
         const p = f.native.selective;
         return t(
           `Reranking all ${p.calls.rerank} queries gave nDCG@10 ${n4(p.ndcg.rerank)}, below hybrid without reranking at ${n4(p.ndcg.hybrid)}. Reranking only when the first keyword and vector results disagreed took ${p.calls['1']} calls and scored ${n4(p.ndcg['1'])}.`,
-          `질문 ${p.calls.rerank}개를 모두 재정렬하자 nDCG@10은 ${n4(p.ndcg.rerank)}로 재정렬하지 않은 하이브리드 ${n4(p.ndcg.hybrid)}보다 낮았습니다. 키워드와 벡터의 1위가 다를 때만 재정렬하면 ${p.calls['1']}번 호출로 ${n4(p.ndcg['1'])}였습니다.`,
+          `질문 ${p.calls.rerank}개를 모두 재정렬하자 nDCG@10은 ${ro(n4(p.ndcg.rerank))} 재정렬하지 않은 하이브리드 ${n4(p.ndcg.hybrid)}보다 낮았습니다. 키워드와 벡터의 1위가 다를 때만 재정렬하면 ${p.calls['1']}번 호출로 ${was(n4(p.ndcg['1']))}.`,
         );
       },
       controls: [
@@ -504,7 +507,7 @@ window.mythBoard = (t) => {
         const b = f.basic;
         return t(
           `On Elasticsearch 9.6.0 Basic, query + knn and _msearch both returned 200. Combining the two lists in the application scored nDCG@10 ${n4(b.ndcg.basic.client_linear)}, the same as the built-in Linear retriever on Trial. The built-in RRF and Linear retrievers returned 403 on Basic.`,
-          `Elasticsearch 9.6.0 Basic에서 query + knn과 _msearch는 모두 200으로 응답했습니다. 두 결과를 앱에서 합친 Linear는 nDCG@10 ${n4(b.ndcg.basic.client_linear)}로 Trial의 내장 Linear와 같았습니다. 내장 RRF와 Linear retriever는 Basic에서 403을 반환했습니다.`,
+          `Elasticsearch 9.6.0 Basic에서 query + knn과 _msearch는 모두 200으로 응답했습니다. 두 결과를 앱에서 합친 Linear는 nDCG@10 ${ro(n4(b.ndcg.basic.client_linear))} Trial의 내장 Linear와 같았습니다. 내장 RRF와 Linear retriever는 Basic에서 403을 반환했습니다.`,
         );
       },
       controls: [
@@ -561,7 +564,7 @@ window.mythBoard = (t) => {
             'measured',
             t(
               `Adding raw scores (query + knn) scored ${n4(b.ndcg.basic.sum)}, below normalized Linear at ${n4(b.ndcg.basic.client_linear)}.`,
-              `원점수를 그대로 더한 query + knn은 ${n4(b.ndcg.basic.sum)}로 정규화한 Linear ${n4(b.ndcg.basic.client_linear)}보다 낮았습니다.`,
+              `원점수를 그대로 더한 query + knn은 ${ro(n4(b.ndcg.basic.sum))} 정규화한 Linear ${n4(b.ndcg.basic.client_linear)}보다 낮았습니다.`,
             ),
           ],
           [
@@ -682,7 +685,7 @@ window.mythBoard = (t) => {
         const x = f.native.fusion;
         return t(
           `Linear averaged ${n4(x.linear.ndcg)} and RRF ${n4(x.rrf.ndcg)}. Their 95% intervals of gain over BM25 overlap, this run never tested the two directly, and Linear used fixed 0.5 weights. Treat it as undecided.`,
-          `평균 nDCG@10은 Linear ${n4(x.linear.ndcg)}, RRF ${n4(x.rrf.ndcg)}였습니다. 하지만 BM25 대비 개선 폭의 95% 구간이 겹치고, 두 방식을 직접 비교한 검정도 없으며, Linear 가중치는 0.5로 고정했습니다. 이 데이터로는 판단할 수 없습니다.`,
+          `평균 nDCG@10은 Linear ${n4(x.linear.ndcg)}, RRF ${was(n4(x.rrf.ndcg))}. 하지만 BM25 대비 개선 폭의 95% 구간이 겹치고, 두 방식을 직접 비교한 검정도 없으며, Linear 가중치는 0.5로 고정했습니다. 이 데이터로는 판단할 수 없습니다.`,
         );
       },
       controls: [
@@ -758,7 +761,7 @@ window.mythBoard = (t) => {
         const v = f.native.vectors;
         return t(
           `For 5,183 vectors of 384 dimensions, the int8 HNSW top ten overlapped the exact top ten by ${pct(v.int8.overlap10)} (float HNSW ${pct(v.float.overlap10)}). nDCG@10 was ${n4(v.int8.ndcg)} versus ${n4(v.float.ndcg)}.`,
-          `384차원 벡터 5,183개에서 int8 HNSW 상위 10개는 정확 검색 상위 10개와 평균 ${pct(v.int8.overlap10)} 겹쳤습니다(float HNSW ${pct(v.float.overlap10)}). nDCG@10은 ${n4(v.int8.ndcg)}, float은 ${n4(v.float.ndcg)}였습니다.`,
+          `384차원 벡터 5,183개에서 int8 HNSW 상위 10개는 정확 검색 상위 10개와 평균 ${pct(v.int8.overlap10)} 겹쳤습니다(float HNSW ${pct(v.float.overlap10)}). nDCG@10은 ${n4(v.int8.ndcg)}, float은 ${was(n4(v.float.ndcg))}.`,
         );
       },
       controls: [

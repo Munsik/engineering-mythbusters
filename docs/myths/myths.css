@@ -73,7 +73,7 @@
   margin-left: 3px;
 }
 .mythFilters [aria-pressed='true'],
-.mythControls [aria-pressed='true'] {
+.mythControls .options [aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
@@ -370,6 +370,13 @@
   background: #cfd7e6;
   margin: 6px 0;
 }
+.dots .track > * {
+  display: block;
+  text-decoration: none;
+}
+.dots .track > [hidden] {
+  display: none;
+}
 .dots .dot {
   position: absolute;
   top: 50%;
@@ -423,6 +430,19 @@
 .row.tone-hl .val {
   color: #2440c4;
   font-weight: 680;
+}
+.dots .axis {
+  display: grid;
+  grid-template-columns: minmax(120px, 34%) 1fr minmax(64px, auto);
+  gap: 12px;
+  font-size: 11px;
+  color: var(--quiet);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.dots .axis span:nth-child(2) {
+  display: flex;
+  justify-content: space-between;
 }
 .split .stack {
   display: flex;
@@ -594,6 +614,12 @@
     grid-column: 1 / -1;
     margin-top: 0;
   }
+  .dots .axis {
+    grid-template-columns: 1fr;
+  }
+  .dots .axis span:first-child {
+    display: none;
+  }
   .mythActions .spacer {
     display: none;
   }
@@ -637,4 +663,7 @@
 }
 :lang(ko) .mythTeaser li a {
   word-break: keep-all;
+}
+.dots .axis em {
+  font-style: normal;
 }
