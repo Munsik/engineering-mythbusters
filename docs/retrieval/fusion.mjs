@@ -52,12 +52,12 @@ export function mountFusion(rows, topics, names, choose) {
   let c = constants.includes(+opts.get('rrf')) ? +opts.get('rrf') : 5;
   const select = (name, values, v) =>
     `<select id="${name}">${values.map((n) => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  root.innerHTML = `<div class="heading"><h2>${t('Compare two RRF settings', '순위 상수에 따른 검색 결과 비교')}</h2><button class="textlink" id="fusionCsv">${t('Download CSV', 'CSV 다운로드')}</button></div>
+  root.innerHTML = `<div class="heading"><h2>${t('Compare two RRF settings', 'RRF rank_constant별 검색 결과 비교')}</h2><button class="textlink" id="fusionCsv">${t('Download CSV', 'CSV 다운로드')}</button></div>
  <p>${t('The original search used a constant of 60. Compare it with the value you select.', '처음 실험한 상수 60과 지금 선택한 값을 비교합니다.')}</p>
  <div class="tune"><label>${t('Top results to check', '확인할 상위 문서 수')} ${select('fusionDepth', depths, k)}</label>
- <label>${t('RRF constant', '순위 상수')} ${select('constant', constants, c)}</label><button class="textlink" id="resetFusion">${t('Restore 60', '기존 상수 60 적용')}</button></div>
+ <label>${t('RRF constant', 'rank_constant')} ${select('constant', constants, c)}</label><button class="textlink" id="resetFusion">${t('Restore 60', '기본값 60으로 되돌리기')}</button></div>
  <div id="fusionOutcome" role="status"></div><details class="breakdown"><summary>${t('Full comparison and metrics', '검색 방식별 상세 지표')}</summary><div id="comparison"></div></details><div id="caseRanks"></div>
- <p class="hint">${t('Exploratory replay. Only the selected RRF setting changes. Reranking always uses the original 60. No new latency was measured. This test set was already used to explore these settings.', '비교할 RRF 설정만 다시 계산합니다. 재정렬은 기존 상수 60을 적용한 기록입니다. 같은 평가 데이터로 설정을 살펴본 결과이므로 별도 검증이 필요합니다. 시간은 새로 측정하지 않았습니다.')}</p>`;
+ <p class="hint">${t('Exploratory replay. Only the selected RRF setting changes. Reranking always uses the original 60. No new latency was measured. This test set was already used to explore these settings.', '비교할 RRF 설정만 다시 계산합니다. Reranking은 기존 상수 60을 적용한 기록입니다. 같은 평가 데이터로 설정을 살펴본 결과이므로 별도 검증이 필요합니다. 시간은 새로 측정하지 않았습니다.')}</p>`;
   let data;
   const params = (p) => {
     p.set('rrf', c);
