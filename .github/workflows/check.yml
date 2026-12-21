@@ -25,6 +25,8 @@ jobs:
           python3 scripts/notes_facts.py --notes "$RUNNER_TEMP/notes" --check
           test "$commit" = "$(python3 -c "import json; print(json.load(open('docs/security/practice-facts.json'))['source']['commit'])")"
           python3 scripts/security_facts.py --notes "$RUNNER_TEMP/notes" --check
+          node "$RUNNER_TEMP/notes/labs/security-detection/test.mjs"
+          (cd "$RUNNER_TEMP/notes/labs/security/architecture/01-control-placement" && python3 -B verify.py)
       - run: node --check docs/locale.js && node --check docs/airline-ko.js && node --check docs/claims-ko.js
       - run: node tests/budget.mjs
       - run: node tests/fusion.mjs && node --check docs/native/lab.mjs

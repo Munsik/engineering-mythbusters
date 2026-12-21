@@ -46,6 +46,24 @@ STATES = ('1', '0', '?')
 CRITERIA = 'public/labs/security-decisions/criteria.mjs'
 DECISIONS = 'labs/security/decisions'
 RECHECKS = 'labs/security/rechecks'
+# Browser labs that Notes runs inside two articles. Their modules are copied
+# byte for byte to docs/security/notes/, so the wording and logic stay identical.
+COPIES = {
+    'public/labs/control-placement/replay.mjs': 'control-placement/replay.mjs',
+    'public/labs/control-placement/replay.json': 'control-placement/replay.json',
+    'public/labs/security-detection/demo.mjs': 'security-detection/demo.mjs',
+    'public/labs/security-detection/cases.mjs': 'security-detection/cases.mjs',
+    'public/labs/security-detection/rules.mjs': 'security-detection/rules.mjs',
+}
+copies = root / 'docs' / 'security' / 'notes'
+PLACEMENT = 'labs/security/architecture/01-control-placement'
+DETECTION = 'labs/security-detection'
+# (id, area, article, anchor, module)
+TOOLS = [
+    ('placement', 'architecture', 'security/architecture/01-control-placement', 'placement-lab', 'control-placement/replay.mjs'),
+    ('triage', 'detection', 'security-detection/01-what-to-detect', 'triage-lab', 'security-detection/demo.mjs'),
+    ('rules', 'detection', 'security-detection/01-what-to-detect', 'rule-lab', 'security-detection/demo.mjs'),
+]
 
 
 class Notes:
@@ -189,6 +207,58 @@ def recheck(n, ident, ko_text, en_text):
     }
 
 
+def catalog(n):
+    """Title and one-line description of each lab from the Notes experiments page."""
+    text = n.text('src/site-assets.mjs')
+    out = {}
+    for ident, _, _, anchor, _ in TOOLS:
+        at = text.index("'#" + anchor + "'")
+        found = re.findall(r"koEn\(\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)',?\s*\)", text[at:at + 1200])
+        assert len(found) >= 2, anchor
+        out[ident] = found[:2]
+    return out
+
+
+def tools(n):
+    for path in COPIES:
+        n.text(path)
+    # The placement replay must be the export of two identical recorded runs.
+    run1 = {f: n.text(f'{PLACEMENT}/run1/{f}') for f in ('sender.csv', 'receiver.csv')}
+    run2 = {f: n.text(f'{PLACEMENT}/run2/{f}') for f in ('sender.csv', 'receiver.csv')}
+    assert run1 == run2, 'placement runs differ'
+    for name in ('cases.csv', 'verify.py', 'run.py', 'README.md'):
+        n.text(f'{PLACEMENT}/{name}')
+    replay = json.loads(n.text('public/labs/control-placement/replay.json'))
+    sender = list(csv.DictReader(io.StringIO(run1['sender.csv'])))
+    receipts = {r['number'] for r in csv.DictReader(io.StringIO(run1['receiver.csv']))}
+    for trial, rows in replay['trials'].items():
+        recorded = [r for r in sender if r['trial'] == trial]
+        assert [r['id'] for r in rows] == [r['id'] for r in recorded], trial
+        for got, want in zip(rows, recorded):
+            for key, value in want.items():
+                assert got[key] == value, f'{trial} {got["id"]} {key}'
+            assert not got['receipt'] or got['receipt'] in receipts, f'{trial} {got["id"]} receipt'
+    # The detection lab ships its own regression oracle; record what it was checked against.
+    for name in ('expected.json', 'test.mjs', 'export.py', 'check_detection.py', 'results.csv'):
+        n.text(f'{DETECTION}/{name}')
+    titles = catalog(n)
+    return [
+        {
+            'id': ident,
+            'area': area,
+            'title': list(titles[ident][0]),
+            'blurb': list(titles[ident][1]),
+            'url': pair(f'{SITE}{article}/#{anchor}', f'{SITE}en/{article}/#{anchor}'),
+            'takeaway': pair(f'{SITE}{article}/#key-takeaway', f'{SITE}en/{article}/#key-takeaway'),
+            'anchor': anchor,
+            'module': 'notes/' + module,
+            'source': f'{REPO}/tree/{COMMIT}/{PLACEMENT if ident == "placement" else DETECTION}',
+            'labels': replay['labels'] if ident == 'placement' else None,
+        }
+        for ident, area, article, anchor, module in TOOLS
+    ]
+
+
 def pair(ko, en):
     return [ko, en]
 
@@ -281,6 +351,7 @@ def build(base):
     return {
         'areas': areas,
         'exercises': exercises,
+        'tools': tools(n),
         'source': {'repo': REPO, 'commit': COMMIT, 'files': n.digests},
     }
 
@@ -291,6 +362,9 @@ def dump(facts):
 
 def well_formed(facts):
     assert facts['source']['commit'] == COMMIT
+    assert [t['id'] for t in facts['tools']] == [t[0] for t in TOOLS]
+    for src, dst in COPIES.items():
+        assert facts['source']['files'][src] == hashlib.sha256((copies / dst).read_bytes()).hexdigest(), dst
     assert sorted(e['id'] for e in facts['exercises']) == IDS
     for e in facts['exercises']:
         width = len(e['methods'][0])
@@ -313,18 +387,24 @@ def main():
         print('security practice facts are well formed; pass --notes to compare with the sources')
         return
     facts = build(base)
-    well_formed(facts)
     text = dump(facts)
+    stale = [dst for src, dst in COPIES.items() if not (copies / dst).exists() or (copies / dst).read_bytes() != (Path(base) / src).read_bytes()]
     if '--check' in args:
         published = json.loads(target.read_text(encoding='utf8'))
         for path, digest in published['source']['files'].items():
             assert facts['source']['files'].get(path) == digest, path + ' changed in engineering-notes'
+        assert not stale, 'copied Notes modules differ: ' + ', '.join(stale)
+        well_formed(facts)
         if target.read_text(encoding='utf8') != text:
             sys.exit('docs/security/practice-facts.json is out of date. Run python3 scripts/security_facts.py --notes PATH')
         print('security practice facts match engineering-notes at', COMMIT[:7])
         return
     target.parent.mkdir(exist_ok=True)
     target.write_text(text, encoding='utf8')
+    for src, dst in COPIES.items():
+        (copies / dst).parent.mkdir(parents=True, exist_ok=True)
+        (copies / dst).write_bytes((Path(base) / src).read_bytes())
+    well_formed(facts)
     print('wrote', target.relative_to(root))
 
 

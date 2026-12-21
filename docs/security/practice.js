@@ -20,7 +20,10 @@ window.mountSecurityPractice = async () => {
     main.innerHTML = `<p>${t('The exercise data could not be loaded.', '실습 데이터를 불러오지 못했습니다.')} <a href="practice-facts.json">practice-facts.json</a></p>`;
     return;
   }
-  const { areas, exercises } = data;
+  const { areas, exercises, tools } = data;
+  const isTool = (x) => Boolean(x.module);
+  // Notes opens each area with its interactive lab, then the numbered exercises.
+  const items = areas.flatMap((a) => [...tools.filter((x) => x.area === a.id), ...exercises.filter((e) => e.area === a.id)]);
   const states = ['1', '0', '?'];
   const areaName = (k) => areas.find((a) => a.id === k).title[L];
   let saved = {};
@@ -36,10 +39,10 @@ window.mountSecurityPractice = async () => {
   };
   const params = new URLSearchParams(location.search);
   let area = areas.some((a) => a.id === params.get('area')) ? params.get('area') : 'all';
-  const visible = () => exercises.filter((e) => area === 'all' || e.area === area);
-  let current = exercises.find((e) => e.id === params.get('ex')) || visible()[0];
+  const visible = () => items.filter((e) => area === 'all' || e.area === area);
+  let current = items.find((e) => e.id === params.get('ex')) || visible()[0];
   // The basic cases and the follow-up set ("more") are separate records. Never add them up.
-  let part = params.get('set') === 'more' && current.more ? 'more' : 'main';
+  let part = !isTool(current) && params.get('set') === 'more' && current.more ? 'more' : 'main';
   // One shape for both sets. frame: truth (alert vs confirmed outcome), block
   // (block vs required action), combined (each control vs both) or policy.
   const view = (e, which = part) => {
@@ -59,7 +62,7 @@ window.mountSecurityPractice = async () => {
       frame: e.id === '10' || e.id === '28' ? 'truth' : e.id === '21' ? 'combined' : 'policy',
     };
   };
-  let caseIndex = view(current).start;
+  let caseIndex = isTool(current) ? 0 : view(current).start;
   let showGrid = false;
 
   const truth = (e) => e.frame === 'truth';
@@ -96,14 +99,15 @@ window.mountSecurityPractice = async () => {
     return ['same', prediction(e) ? t('Same as the combined setup', '병행 예상과 같음') : t(`Same as ${ref(e)}`, `${ref(e)}과 같음`)];
   };
   const mismatches = (e, j) => e.cases.filter((c) => c.rules[j] !== c.policy);
-  const progress = (e) => Object.keys(saved[e.id] || {}).length + Object.keys(saved[e.id + '+'] || {}).length;
-  const total = (e) => e.cases.length + (e.more ? e.more.cases.length : 0);
+  const progress = (e) =>
+    isTool(e) ? (saved['tool:' + e.id] ? 1 : 0) : Object.keys(saved[e.id] || {}).length + Object.keys(saved[e.id + '+'] || {}).length;
+  const total = (e) => (isTool(e) ? 1 : e.cases.length + (e.more ? e.more.cases.length : 0));
 
   document.title = t('Security decision practice', '보안 판단 실습') + ' | Engineering Mythbusters';
   main.innerHTML = `<div class="mythHead"><div><div class="guideTag">${t('SECURITY DECISIONS', '보안 판단 실습')}</div>
 <h1>${t('Call each case first, then see how each rule judged it', '사례를 먼저 판단하고, 판정 기준별 결과와 비교하기')}</h1>
-<p>${t(`${exercises.length} security decision exercises with simulated cases. Read the policy, make your call on a case, then see how each rule decides the same record and which rule stays closest to the policy.`, `가상 사례로 만든 보안 판단 실습 ${exercises.length}개입니다. 정책을 읽고 사례마다 판정을 먼저 골라 보세요. 같은 기록에 여러 판정 기준을 적용했을 때 결과가 어떻게 갈리고, 어떤 기준이 정책에 가장 가까운지 확인할 수 있습니다.`)}</p>
-<p class="spNote">${t('These are not product measurements. The Engineering Notes author wrote the cases, the policy and the rules, and every result below is the recorded output of two identical runs published with the article.', '제품이나 서비스를 측정한 결과가 아닙니다. 사례와 정책, 판정 기준은 Engineering Notes 작성자가 정했고, 아래 결과는 글과 함께 공개한 실행 기록 두 번이 일치한 값입니다.')}</p></div>
+<p>${t(`${exercises.length} security decision exercises with simulated cases, plus ${tools.length} interactive labs. Read the policy, make your call on a case, then see how each rule decides the same record and which rule stays closest to the policy.`, `가상 사례로 만든 보안 판단 실습 ${exercises.length}개와 직접 조작 실습 ${tools.length}개입니다. 정책을 읽고 사례마다 판정을 먼저 골라 보세요. 같은 기록에 여러 판정 기준을 적용했을 때 결과가 어떻게 갈리고, 어떤 기준이 정책에 가장 가까운지 확인할 수 있습니다.`)}</p>
+<p class="spNote">${t('These are not product measurements. The Engineering Notes author wrote the cases, the policy and the rules. The results come unchanged from the run records and rule logic published with each article, and each recorded run was repeated with the same output.', '제품이나 서비스를 측정한 결과가 아닙니다. 사례와 정책, 판정 기준은 Engineering Notes 작성자가 정했습니다. 결과는 글과 함께 공개한 실행 기록과 판정 로직을 그대로 가져왔고, 기록마다 두 번 실행해 같은 결과를 확인했습니다.')}</p></div>
 <div class="mythScore" id="spScore" role="status"></div></div>
 <div class="mythFilters" role="group" aria-label="${t('Area', '분야')}" id="spFilters"></div>
 <div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Exercises', '실습 목록')}"><ol id="spList"></ol></div>
@@ -111,7 +115,7 @@ window.mountSecurityPractice = async () => {
   const $ = (id) => document.getElementById(id);
 
   function score() {
-    const tried = exercises.filter((e) => progress(e));
+    const tried = items.filter((e) => progress(e));
     let calls = 0,
       hits = 0;
     for (const e of exercises)
@@ -121,8 +125,8 @@ window.mountSecurityPractice = async () => {
           calls++;
           if (v.cases.find((c) => c.key === k)?.policy === g) hits++;
         }
-    $('spScore').innerHTML = `<div class="meter"><i style="width:${(tried.length / exercises.length) * 100}%"></i></div>
-<b>${t(`${tried.length} of ${exercises.length} exercises started`, `${exercises.length}개 중 ${tried.length}개 실습`)}</b>
+    $('spScore').innerHTML = `<div class="meter"><i style="width:${(tried.length / items.length) * 100}%"></i></div>
+<b>${t(`${tried.length} of ${items.length} exercises started`, `${items.length}개 중 ${tried.length}개 실습`)}</b>
 <span>${calls ? t(`Your calls matched the reference decision in ${hits} of ${calls} cases`, `판정 ${calls}건 중 ${hits}건이 기준 판정과 일치`) : t('Call a case to start scoring', '사례를 판정하면 일치한 수를 셉니다')}</span>
 ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start over', '처음부터 다시')}</button>` : ''}`;
     const reset = $('spReset');
@@ -131,7 +135,7 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
         saved = {};
         store();
         part = 'main';
-        caseIndex = current.start;
+        caseIndex = isTool(current) ? 0 : current.start;
         showGrid = false;
         render(true);
       };
@@ -141,7 +145,7 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
     const all = [['all', t('All', '전체')], ...areas.map((a) => [a.id, a.title[L]])];
     $('spFilters').innerHTML = all
       .map(([k, name]) => {
-        const count = k === 'all' ? exercises.length : exercises.filter((e) => e.area === k).length;
+        const count = k === 'all' ? items.length : items.filter((e) => e.area === k).length;
         return `<button type="button" data-area="${k}" aria-pressed="${area === k}">${esc(name)} <small>${count}</small></button>`;
       })
       .join('');
@@ -160,12 +164,12 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
         const state = !n ? 'open' : n === total(e) ? 'hit' : 'seen';
         const mark = { open: '', seen: '•', hit: '✓' }[state];
         return `<li><button type="button" data-ex="${e.id}" class="state-${state}" ${e === current ? 'aria-current="true"' : ''}>
-<span class="mark" aria-hidden="true">${mark}</span><span><small>${esc(areaName(e.area))}${n ? ` · ${t(`${n}/${total(e)} cases`, `사례 ${n}/${total(e)}`)}` : ''}</small>${esc(e.title[L])}</span></button></li>`;
+<span class="mark" aria-hidden="true">${mark}</span><span><small>${esc(areaName(e.area))}${isTool(e) ? ` · ${t('Interactive lab', '직접 조작 실습')}` : n ? ` · ${t(`${n}/${total(e)} cases`, `사례 ${n}/${total(e)}`)}` : ''}</small>${esc(e.title[L])}</span></button></li>`;
       })
       .join('');
     for (const b of $('spList').querySelectorAll('button'))
       b.onclick = () => {
-        open(exercises.find((e) => e.id === b.dataset.ex));
+        open(items.find((e) => e.id === b.dataset.ex));
         render(true);
       };
     const ol = $('spList'),
@@ -178,6 +182,12 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
 
   function open(e, which = 'main') {
     current = e;
+    if (isTool(e)) {
+      part = 'main';
+      caseIndex = 0;
+      showGrid = false;
+      return;
+    }
     part = which === 'more' && e.more ? 'more' : 'main';
     const v = view(e);
     const done = saved[v.key] || {};
@@ -213,7 +223,53 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
     return `<div class="spGridWrap"><table class="spGrid"><caption>${t(`Every case under every rule. Orange cells differ from ${ref(e)}. Yellow cells stay unresolved because evidence is missing. The totals count both.`, `모든 사례에 모든 기준을 적용한 결과입니다. 주황색 칸은 ${ref(e)}과 다른 판정이고, 노란색 칸은 기록이 없어 판단을 보류한 결과입니다. 합계에는 둘 다 들어갑니다.`)}</caption><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
   }
 
+  // Interactive labs run the Notes modules themselves, copied byte for byte.
+  let mounts = 0;
+  function toolCard(focus) {
+    const x = current;
+    const box = $('spCard');
+    const i = visible().indexOf(x);
+    saved['tool:' + x.id] = 1;
+    store();
+    window.securityTakeaway = { href: x.takeaway[L], text: t('Read the key takeaway in Engineering Notes', 'Notes 글에서 핵심 판단 읽기') };
+    const name = { D: t('screen', '화면 전송'), B: t('batch', '예약 전송'), P: t('direct', '직접 연동') };
+    // Fixture order: number first, then screen, batch, direct.
+    const jobs = (kind) =>
+      Object.keys(x.labels || {})
+        .filter((k) => x.labels[k] === kind)
+        .sort((a, b) => a.slice(1) - b.slice(1) || 'DBP'.indexOf(a[0]) - 'DBP'.indexOf(b[0]));
+    const list = (ids) => ids.join(', ');
+    const intro =
+      x.id === 'placement'
+        ? `<div class="spPolicy"><b>${t('Policy for the nine jobs', '기본 9건의 판정 기준')}</b><p>${esc(
+            t(
+              `Send the ${jobs('normal').length} valid jobs (${list(jobs('normal'))}). Deny the ${jobs('expired').length} jobs whose approval expired (${list(jobs('expired'))}). Hold the ${jobs('hold').length} jobs whose approval could not be looked up at dispatch (${list(jobs('hold'))}). D is ${name.D}, B is ${name.B} and P is ${name.P}.`,
+              `정상 승인 ${jobs('normal').length}건(${list(jobs('normal'))})은 보내고, 승인이 만료된 ${jobs('expired').length}건(${list(jobs('expired'))})은 거절하고, 전송할 때 승인을 조회할 수 없는 ${jobs('hold').length}건(${list(jobs('hold'))})은 보류해야 합니다. D는 ${name.D}, B는 ${name.B}, P는 ${name.P}입니다.`,
+            ),
+          )}</p><small>${t('Replays what a local sender and a local HTTP receiver exchanged. Both recorded runs match. Jobs, times and failures are fixed inputs.', '로컬의 송신 프로그램과 수신 서버가 HTTP로 주고받은 기록을 다시 보여 줍니다. 두 번 실행한 기록이 같았습니다. 작업과 시각, 장애는 미리 정한 입력값입니다.')}</small></div>`
+        : `<div class="spPolicy"><b>${t('How this lab works', '실습 방식')}</b><p>${t('The browser scores 20 simulated transfer attempts as you change the conditions. The cases and the rule logic are the same files Notes uses, and they match the expected results Notes computed in Python for all 32 rule combinations.', '가상 반출 시도 20건을 조건에 따라 브라우저에서 바로 계산합니다. 사례와 판정 로직은 Notes 글과 같은 파일이며, Notes가 Python으로 계산한 기대값과 32가지 조건 조합 모두에서 일치합니다.')}</p></div>`;
+    const stage =
+      x.id === 'placement'
+        ? `<section id="placement-lab" class="spTool"><div data-controls></div></section>`
+        : `<div id="triage-lab" class="sd-lab spTool"${x.id === 'triage' ? '' : ' hidden'}></div><div id="rule-lab" class="sd-lab spTool"${x.id === 'rules' ? '' : ' hidden'}></div>`;
+    box.innerHTML = `<div class="mythMeta"><span>${esc(areaName(x.area))}</span><span>${i >= 0 ? t(`Exercise ${i + 1} of ${visible().length}`, `${visible().length}개 중 ${i + 1}번째`) : ''}</span><span>${t('Interactive lab', '직접 조작 실습')}</span></div>
+<h2>${esc(x.title[L])}</h2><p class="mythContext">${esc(x.blurb[L])}</p>${intro}${stage}
+<div class="spMore"><p class="spLinks"><a class="textlink" href="${esc(x.takeaway[L])}" data-notes-takeaway>${t('Read the key takeaway in Engineering Notes', 'Notes 글에서 핵심 판단 읽기')} ${arrow}</a></p>
+<p class="spLinks"><a class="textlink" href="${esc(x.source)}" rel="noopener">${t('Code, inputs and recorded results', '코드, 입력값, 기록 보기')} ${arrow}</a></p></div>`;
+    const root = new URL(document.body.dataset.root, location.href);
+    const host = box.querySelector('.spTool:not([hidden])');
+    // A new query string re-runs the module, which mounts once on import.
+    import(new URL('security/' + x.module + '?mount=' + ++mounts, root).href).catch(() => {
+      if (host.isConnected) host.textContent = t('The lab could not be loaded.', '실습을 불러오지 못했습니다.');
+    });
+    if (focus) {
+      box.focus({ preventScroll: true });
+      if (innerWidth <= 960) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+
   function card(focus) {
+    if (isTool(current)) return toolCard(focus);
     const ex = current;
     const e = view(ex);
     const box = $('spCard');
