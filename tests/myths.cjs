@@ -31,6 +31,8 @@ const assert = require('node:assert/strict');
           assert.doesNotMatch(await p.innerText('#mythChart'), /undefined|NaN/);
         }
         assert.doesNotMatch(await p.innerText('#mythCard'), /undefined|NaN/);
+        // Bars and dots slide for about half a second; measure the settled layout.
+        await p.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
         const wide = await p.evaluate(() =>
           document.documentElement.scrollWidth <= innerWidth
             ? []
