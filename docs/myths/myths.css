@@ -675,3 +675,47 @@
 .dots .axis em {
   font-style: normal;
 }
+
+.mythSummary {
+  margin-top: 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(20px, 2.6vw, 34px);
+  scroll-margin-top: 12px;
+}
+.mythSummary:focus {
+  outline: none;
+}
+#guideContent .mythSummary h2 {
+  font-size: clamp(20px, 1.8vw, 25px);
+  margin: 0 0 6px;
+  letter-spacing: -0.03em;
+}
+.mythSummary h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.mythSummary ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.mythSummary li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.mythSummary li span {
+  color: var(--quiet);
+  font-size: 14px;
+}
+.mythSummary li .textlink[data-open] {
+  font-weight: 620;
+  text-align: left;
+}

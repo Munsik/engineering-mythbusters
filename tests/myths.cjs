@@ -35,6 +35,10 @@ const assert = require('node:assert/strict');
         );
       }
       assert.match(await p.innerText('#mythScore'), /15/);
+      await p.click('#mythJump');
+      await p.waitForSelector('#mythSummary:not([hidden]) h2');
+      assert.doesNotMatch(await p.innerText('#mythSummary'), /undefined|NaN/);
+      assert(await p.locator('#mythSummary [data-open]').count() > 0);
       await p.reload();
       await p.waitForSelector('.verdict');
       await p.click('[data-topic="rag"]');

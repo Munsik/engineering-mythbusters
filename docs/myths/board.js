@@ -67,7 +67,8 @@ window.mountMythBoard = () => {
 <div class="mythScore" id="mythScore" role="status"></div></div>
 <div class="mythFilters" role="group" aria-label="${t('Topic', '주제')}" id="mythFilters"></div>
 <div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Claims', '항목 목록')}"><ol id="mythList"></ol></div>
-<section class="mythCard" id="mythCard" tabindex="-1" aria-live="polite"></section></div>`;
+<section class="mythCard" id="mythCard" tabindex="-1" aria-live="polite"></section></div>
+<section class="mythSummary" id="mythSummary" tabindex="-1" hidden></section>`;
   const $ = (id) => document.getElementById(id);
 
   function score() {
@@ -77,7 +78,15 @@ window.mountMythBoard = () => {
     $('mythScore').innerHTML = `<div class="meter"><i style="width:${(seen / myths.length) * 100}%"></i></div>
 <b>${t(`${seen} of ${myths.length} checked`, `${myths.length}개 중 ${seen}개 확인`)}</b>
 <span>${judged.length ? t(`Your calls matched ${hits} of ${judged.length}`, `예측 ${judged.length}개 중 ${hits}개 일치`) : t('Make a call to start scoring', '예측을 고르면 점수가 쌓입니다')}</span>
+${seen === myths.length ? `<button type="button" class="textlink" id="mythJump">${t('See the summary', '결과 요약 보기')}</button>` : ''}
 ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over', '처음부터 다시')}</button>` : ''}`;
+    const jump = $('mythJump');
+    if (jump)
+      jump.onclick = () => {
+        const box = $('mythSummary');
+        box.focus({ preventScroll: true });
+        box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      };
     const reset = $('mythReset');
     if (reset)
       reset.onclick = () => {
@@ -298,6 +307,37 @@ ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next c
     }
   }
 
+  // Once every claim is checked, gather the ones the reader called differently, with the article to read next.
+  function summary() {
+    const box = $('mythSummary');
+    const done = myths.every((m) => saved[m.id]);
+    box.hidden = !done;
+    if (!done) {
+      box.innerHTML = '';
+      return;
+    }
+    const judged = myths.filter((m) => ['hit', 'miss'].includes(outcome(m)));
+    const missed = myths.filter((m) => outcome(m) === 'miss');
+    const skipped = myths.filter((m) => saved[m.id] === 'skip');
+    const item = (m) => {
+      const [label] = verdicts[m.verdict];
+      const mine = guesses.find(([k]) => k === saved[m.id])?.[1];
+      return `<li><button type="button" class="textlink" data-open="${m.id}">${esc(m.claim)}</button>
+<span>${mine ? t(`You said “${mine}”, the data says “${label}”.`, `내 예측 “${mine}”, 결과 “${label}”`) : t(`The data says “${label}”.`, `결과 “${label}”`)}</span>
+${m.notes ? `<a class="textlink" href="${notesRoot}search/${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}</li>`;
+    };
+    box.innerHTML = `<h2>${t(`All ${myths.length} claims checked`, `${myths.length}개를 모두 확인했습니다`)}</h2>
+<p>${judged.length ? t(`Your calls matched ${judged.length - missed.length} of ${judged.length}.`, `예측 ${judged.length}개 중 ${judged.length - missed.length}개가 결과와 같았습니다.`) : t('You looked at every result without making a call.', '예측 없이 모든 결과를 봤습니다.')}</p>
+${missed.length ? `<h3>${t('Where your call differed', '예측과 결과가 달랐던 항목')}</h3><ul>${missed.map(item).join('')}</ul>` : judged.length ? `<p>${t('Every call matched the data.', '모든 예측이 결과와 같았습니다.')}</p>` : ''}
+${skipped.length ? `<h3>${t('Checked without a call', '예측 없이 결과만 본 항목')}</h3><ul>${skipped.map(item).join('')}</ul>` : ''}`;
+    for (const b of box.querySelectorAll('[data-open]'))
+      b.onclick = () => {
+        current = myths.find((m) => m.id === b.dataset.open);
+        topic = 'all';
+        render(true);
+      };
+  }
+
   function render(focus = false) {
     if (!visible().includes(current)) current = visible()[0];
     sync();
@@ -305,6 +345,7 @@ ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next c
     filters();
     list();
     card(focus);
+    summary();
   }
 
   fetch(new URL('myths/facts.json', root))
