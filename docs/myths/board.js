@@ -12,7 +12,7 @@ window.mountMythBoard = () => {
   const num = (x) => Number(x).toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-US');
   const works = [
     ['search', t('Search service', '검색 서비스')],
-    ['rag', t('RAG or support bot', 'RAG·상담 봇')],
+    ['rag', t('RAG or support bot', 'RAG·챗봇')],
     ['ingest', t('Log ingest', '로그 수집')],
     ['alerting', t('Alerting', '알림 운영')],
   ];
@@ -30,18 +30,18 @@ window.mountMythBoard = () => {
     '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
   const guesses = [
     ['yes', t('True', '맞다')],
-    ['no', t('False', '아니다')],
+    ['no', t('False', '틀리다')],
     ['depends', t('It depends', '조건에 따라 다르다')],
   ];
   const verdicts = {
-    true: [t('Holds up', '사실'), 'yes'],
-    false: [t('Busted', '사실 아님'), 'no'],
+    true: [t('Holds up', '맞음'), 'yes'],
+    false: [t('Busted', '틀림'), 'no'],
     depends: [t('It depends', '조건에 따라 다름'), 'depends'],
     partly: [t('Partly true', '일부만 맞음'), 'depends'],
     unproven: [t('Not proven', '근거 부족'), null],
   };
   const tags = {
-    measured: t('Measured', '실측'),
+    measured: t('Measured', '측정'),
     docs: t('Elastic docs', 'Elastic 문서'),
     estimate: t('Estimate', '추정'),
     note: t('Reading', '해석'),
@@ -94,14 +94,14 @@ window.mountMythBoard = () => {
     const v = Number(raw);
     const u = (x) => num(x) + (cfg.unit ? ' ' + cfg.unit : '');
     const list = vals.map(u).join(', ');
-    if (!Number.isFinite(v) || v <= 0) return { msg: t('Enter a positive number.', '0보다 큰 숫자를 넣어 주세요.') };
+    if (!Number.isFinite(v) || v <= 0) return { msg: t('Enter a positive number.', '0보다 큰 숫자를 입력해 주세요.') };
     if (cfg.mode === 'exact') {
       if (vals.includes(v)) return { value: String(v), msg: t(`${u(v)}: a measured value.`, `${u(v)}: 측정한 값입니다.`), ok: true };
-      return { msg: t(`${u(v)}: not measured, so nothing is estimated for it. Measured values: ${list}.`, `${u(v)}: 측정하지 않은 값이라 추정하지 않습니다. 측정한 값: ${list}.`) };
+      return { msg: t(`${u(v)}: not measured, so nothing is estimated for it. Measured values: ${list}.`, `${u(v)}: 측정하지 않은 값이라 추정하지 않습니다. 측정한 값은 ${list}입니다.`) };
     }
     const below = vals.filter((x) => x <= v);
     if (!below.length)
-      return { msg: t(`Nothing was measured at or below ${u(v)}. Measured values: ${list}.`, `${u(v)} 이하로는 측정하지 않았습니다. 측정한 값: ${list}.`) };
+      return { msg: t(`Nothing was measured at or below ${u(v)}. Measured values: ${list}.`, `${u(v)} 이하로는 측정하지 않았습니다. 측정한 값은 ${list}입니다.`) };
     const pickV = below[below.length - 1];
     if (pickV === v) return { value: String(pickV), msg: t(`${u(v)}: a measured value.`, `${u(v)}: 측정한 값입니다.`), ok: true };
     return {
@@ -109,8 +109,8 @@ window.mountMythBoard = () => {
       ok: true,
       msg:
         v > vals[vals.length - 1]
-          ? t(`Nothing above ${u(pickV)} was measured. Showing ${u(pickV)}, which fits inside ${u(v)}.`, `${u(pickV)}보다 큰 값은 측정하지 않았습니다. ${u(v)} 안에 들어가는 ${u(pickV)} 결과를 보여 줍니다.`)
-          : t(`${u(v)} itself was not measured. Showing ${u(pickV)}, the largest measured value inside it.`, `${u(v)} 자체는 측정하지 않았습니다. 그 안에 들어가는 가장 큰 측정값 ${u(pickV)} 결과를 보여 줍니다.`),
+          ? t(`Nothing above ${u(pickV)} was measured. Showing ${u(pickV)}, which fits inside ${u(v)}.`, `${u(pickV)}보다 큰 값은 측정하지 않았습니다. ${u(v)} 이내인 ${u(pickV)}의 결과를 보여 줍니다.`)
+          : t(`${u(v)} itself was not measured. Showing ${u(pickV)}, the largest measured value inside it.`, `${u(v)}는 측정하지 않았습니다. ${u(v)} 이내에서 가장 큰 측정값인 ${u(pickV)}의 결과를 보여 줍니다.`),
     };
   };
   // How a claim's measured conditions line up with the reader's environment.
@@ -124,14 +124,14 @@ window.mountMythBoard = () => {
       same.push(t(`Same kind of work: ${works.filter(([k]) => profile.work.includes(k) && f.work.includes(k)).map(([, l]) => l).join(', ')}`, `같은 업무: ${works.filter(([k]) => profile.work.includes(k) && f.work.includes(k)).map(([, l]) => l).join(', ')}`));
     if (profile.lang && f.lang)
       (f.lang === profile.lang ? same : diffs).push(
-        f.lang === 'en' ? t('Measured on English data (SciFact papers)', '영어 데이터(SciFact 논문)로 측정했습니다') : t('Measured on Korean data', '한국어 데이터로 측정했습니다'),
+        f.lang === 'en' ? t('Measured on English data (SciFact papers)', '영어 데이터(SciFact)로 측정했습니다') : t('Measured on Korean data', '한국어 데이터로 측정했습니다'),
       );
     if (profile.license === 'basic' && f.paid) diffs.push(t('Measured with a feature that Basic does not include', 'Basic에 없는 기능으로 측정했습니다'));
     if (profile.license === 'basic' && f.basic) same.push(t('Measured on Basic too', 'Basic에서도 측정했습니다'));
     if (profile.eps && f.eps) {
       const e = String(Number(profile.eps));
       if (f.eps.includes(e)) same.push(t(`Measured at ${num(e)} EPS`, `${num(e)} EPS에서 측정했습니다`));
-      else diffs.push(t(`${num(e)} EPS was not measured (measured: ${f.eps.map((x) => num(x)).join(', ')} EPS)`, `${num(e)} EPS는 측정하지 않았습니다(측정: ${f.eps.map((x) => num(x)).join(', ')} EPS)`));
+      else diffs.push(t(`${num(e)} EPS was not measured (measured: ${f.eps.map((x) => num(x)).join(', ')} EPS)`, `${num(e)} EPS는 측정하지 않았습니다(측정한 값: ${f.eps.map((x) => num(x)).join(', ')} EPS)`));
     }
     if (profile.budget && f.budget) {
       const cfg = (m.mine || []).find((c) => c.from === 'budget');
@@ -178,7 +178,7 @@ window.mountMythBoard = () => {
   document.title = t('Elastic myths, tested', 'Elastic 검색·운영의 오해와 진실') + ' | Engineering Mythbusters';
   main.innerHTML = `<div class="mythHead"><div><div class="guideTag">${t('MYTH CHECK', '오해와 진실')}</div>
 <h1>${t('Heard it before? Call it, then check the data', '자주 듣는 말, 먼저 판단하고 측정 결과로 확인하기')}</h1>
-<p>${t('Pick a claim people repeat about Elasticsearch search and operations. Decide whether it holds, then compare your call with recorded runs and open the experiment that produced them.', 'Elasticsearch로 검색하고 운영할 때 자주 듣는 말을 고르세요. 맞는지 먼저 판단한 뒤 측정 결과와 비교하고, 그 결과를 만든 실험으로 바로 이동할 수 있습니다.')}</p></div>
+<p>${t('Pick a claim people repeat about Elasticsearch search and operations. Decide whether it holds, then compare your call with recorded runs and open the experiment that produced them.', 'Elasticsearch로 검색 서비스를 만들고 운영하면서 자주 듣는 말을 골라 보세요. 맞는지 먼저 판단하고 측정 결과와 비교한 뒤, 그 결과를 낸 실험으로 바로 이동할 수 있습니다.')}</p></div>
 <div class="mythScore" id="mythScore" role="status"></div></div>
 <section class="mythEnv" id="mythEnv" aria-label="${t('My environment', '내 환경')}"></section>
 <div class="mythFilters" role="group" aria-label="${t('Topic', '주제')}" id="mythFilters"></div>
@@ -194,9 +194,9 @@ window.mountMythBoard = () => {
     const hits = judged.filter((m) => outcome(m) === 'hit').length;
     $('mythScore').innerHTML = `<div class="meter"><i style="width:${(seen / myths.length) * 100}%"></i></div>
 <b>${t(`${seen} of ${myths.length} checked`, `${myths.length}개 중 ${seen}개 확인`)}</b>
-<span>${judged.length ? t(`Your calls matched ${hits} of ${judged.length}`, `예측 ${judged.length}개 중 ${hits}개 일치`) : t('Make a call to start scoring', '예측을 고르면 점수가 쌓입니다')}</span>
+<span>${judged.length ? t(`Your calls matched ${hits} of ${judged.length}`, `예측 ${judged.length}개 중 ${hits}개 일치`) : t('Make a call to start scoring', '예측을 고르면 일치한 수를 셉니다')}</span>
 ${seen === myths.length ? `<button type="button" class="textlink" id="mythJump">${t('See the summary', '결과 요약 보기')}</button>` : ''}
-${hasProfile() ? `<button type="button" class="textlink" id="mythMineOpen">${t(`My environment: ${myths.filter((m) => ['match', 'partial'].includes(fitOf(m).status)).length} claims apply`, `내 환경 기준 정리 (${myths.filter((m) => ['match', 'partial'].includes(fitOf(m).status)).length}개 해당)`)}</button>` : ''}
+${hasProfile() ? `<button type="button" class="textlink" id="mythMineOpen">${t(`My environment: ${myths.filter((m) => ['match', 'partial'].includes(fitOf(m).status)).length} claims apply`, `내 환경 기준 요약 (${myths.filter((m) => ['match', 'partial'].includes(fitOf(m).status)).length}개 해당)`)}</button>` : ''}
 ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over', '처음부터 다시')}</button>` : ''}`;
     const mineOpen = $('mythMineOpen');
     if (mineOpen)
@@ -240,8 +240,8 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
       box.className = 'mythEnv closed';
       box.innerHTML = hasProfile()
         ? `<p><b>${t('My environment', '내 환경')}</b><span>${parts.map(esc).join(' · ')}</span></p>
-<p class="envNote">${t('Claims that fit come first, and each one shows where its measurement matches yours.', '내 환경에 맞는 항목이 먼저 나오고, 항목마다 측정 조건이 내 환경과 어디가 같고 다른지 보여 줍니다.')}</p>
-<button type="button" class="textlink" id="envEdit">${t('Change', '바꾸기')}</button><button type="button" class="textlink" id="envClear">${t('Clear', '지우기')}</button>`
+<p class="envNote">${t('Claims that fit come first, and each one shows where its measurement matches yours.', '내 환경에 맞는 항목을 먼저 보여 주고, 항목마다 측정 조건이 내 환경과 어떻게 같고 다른지 표시합니다.')}</p>
+<button type="button" class="textlink" id="envEdit">${t('Change', '바꾸기')}</button><button type="button" class="textlink" id="envClear">${t('Clear', '초기화')}</button>`
         : `<p><b>${t('My environment', '내 환경')}</b><span>${t('Not set', '설정 안 함')}</span></p><button type="button" class="textlink" id="envEdit">${t('Set it up', '설정하기')}</button>`;
       $('envEdit').onclick = () => {
         envOpen = true;
@@ -264,14 +264,14 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
         .map(([k, l]) => `<button type="button" data-prof="${multi ? 'work' : name === t('Data language', '데이터 언어') ? 'lang' : 'license'}" data-v="${k}">${l}</button>`)
         .join('')}</div></div>`;
     box.className = 'mythEnv open';
-    box.innerHTML = `<h2>${t('Start from your own environment', '내 환경부터 고르기')}</h2>
-<p class="envNote">${t('Answer what you know and skip the rest. Claims that fit you move to the front and each one says whether it was measured under your conditions. The numbers themselves never change: nothing is estimated beyond what was measured.', '아는 것만 고르고 나머지는 건너뛰어도 됩니다. 내 환경에 맞는 항목이 앞으로 오고, 항목마다 내 조건으로 측정한 결과인지 알려 줍니다. 수치는 바뀌지 않습니다. 측정하지 않은 조건은 추정하지 않습니다.')}</p>
-${group(t('What I run (pick any)', '하는 일 (여러 개 선택)'), works, true)}
+    box.innerHTML = `<h2>${t('Start from your own environment', '내 환경 설정')}</h2>
+<p class="envNote">${t('Answer what you know and skip the rest. Claims that fit you move to the front and each one says whether it was measured under your conditions. The numbers themselves never change: nothing is estimated beyond what was measured.', '아는 항목만 고르고 나머지는 건너뛰어도 됩니다. 내 환경에 맞는 항목이 앞으로 오고, 항목마다 내 조건과 같은 조건에서 측정했는지 알려 줍니다. 수치 자체는 바뀌지 않으며, 측정하지 않은 조건을 추정하지도 않습니다.')}</p>
+${group(t('What I run (pick any)', '담당 업무 (복수 선택)'), works, true)}
 ${group(t('Data language', '데이터 언어'), dataLangs)}
 ${group(t('License', '라이선스'), licenses)}
-<div class="envRow"><label for="envBudget">${t('Search response-time budget (ms)', '검색 응답시간 예산(ms)')}</label><input id="envBudget" type="number" min="1" inputmode="numeric" placeholder="50" value="${esc(draft.budget)}"></div>
-<div class="envRow"><label for="envEps">${t('Peak ingest rate (events per second)', '최대 수집량(초당 건수, EPS)')}</label><input id="envEps" type="number" min="1" inputmode="numeric" placeholder="8000" value="${esc(draft.eps)}"></div>
-<p class="envNote">${t('Saved only in this browser.', '이 브라우저에만 저장합니다.')}</p>
+<div class="envRow"><label for="envBudget">${t('Search latency budget (ms)', '목표 검색 응답 시간(ms)')}</label><input id="envBudget" type="number" min="1" inputmode="numeric" placeholder="50" value="${esc(draft.budget)}"></div>
+<div class="envRow"><label for="envEps">${t('Peak ingest rate (events per second)', '최대 수집량(EPS, 초당 이벤트 수)')}</label><input id="envEps" type="number" min="1" inputmode="numeric" placeholder="8000" value="${esc(draft.eps)}"></div>
+<p class="envNote">${t('Saved only in this browser.', '이 브라우저에만 저장됩니다.')}</p>
 <div class="envActions"><button type="button" class="guideAction" id="envApply">${t('Show claims for my environment', '내 환경 기준으로 보기')}</button>
 ${hasProfile() ? `<button type="button" class="textlink" id="envCancel">${t('Cancel', '취소')}</button>` : `<button type="button" class="textlink" id="envSkip">${t('Skip for now', '지금은 건너뛰기')}</button>`}</div>`;
     const paint = () => {
@@ -334,9 +334,9 @@ ${hasProfile() ? `<button type="button" class="textlink" id="envCancel">${t('Can
       .map((m) => {
         const o = outcome(m);
         const fit = fitOf(m).status;
-        const badge = { match: t('My conditions', '내 조건'), partial: t('Some conditions differ', '조건 일부 다름'), other: t('Outside my work', '내 업무 밖') }[fit];
+        const badge = { match: t('My conditions', '내 조건'), partial: t('Some conditions differ', '조건 일부 다름'), other: t('Outside my work', '내 업무와 무관') }[fit];
         return `<li><button type="button" data-myth="${m.id}" class="state-${o} fit-${fit}" ${m === current ? 'aria-current="true"' : ''}>
-<span class="mark" aria-hidden="true">${marks[o][0]}</span><span><small>${topicName(m.topic)}${badge ? ` · <em>${badge}</em>` : ''}${checkDone[m.id] ? ` · ${t('checked on my cluster', '내 클러스터 확인')}` : ''}</small>${esc(m.claim)}</span>
+<span class="mark" aria-hidden="true">${marks[o][0]}</span><span><small>${topicName(m.topic)}${badge ? ` · <em>${badge}</em>` : ''}${checkDone[m.id] ? ` · ${t('checked on my cluster', '내 클러스터에서 확인함')}` : ''}</small>${esc(m.claim)}</span>
 <span class="sr">${marks[o][1]}</span></button></li>`;
       })
       .join('');
@@ -439,9 +439,9 @@ ${hasProfile() ? `<button type="button" class="textlink" id="envCancel">${t('Can
     const f = fitOf(m);
     if (f.status === 'none') return '';
     const head = {
-      match: t('Measured under conditions like yours', '내 환경과 같은 조건의 측정'),
+      match: t('Measured under conditions like yours', '내 환경과 같은 조건에서 측정'),
       partial: t('Some measured conditions differ from yours', '측정 조건 일부가 내 환경과 다름'),
-      other: t('Outside the work you picked', '고른 업무와 거리가 있는 항목'),
+      other: t('Outside the work you picked', '선택한 업무와 관련이 적은 항목'),
     }[f.status];
     const items = [...f.diffs.map((x) => ['diff', x]), ...f.same.map((x) => ['same', x])];
     return `<div class="fitBox fit-${f.status}"><b>${head}</b>${items.length ? `<ul>${items.map(([k, x]) => `<li class="${k}">${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
@@ -458,7 +458,7 @@ ${hasProfile() ? `<button type="button" class="textlink" id="envCancel">${t('Can
         ? `<label>${esc(i.label)}<textarea data-in="${i.id}" rows="${i.rows}" spellcheck="false" placeholder="${esc(i.placeholder || '')}">${esc(v[i.id] || '')}</textarea></label>`
         : `<label>${esc(i.label)}<input data-in="${i.id}" type="text" inputmode="decimal" placeholder="${esc(i.placeholder || '')}" value="${esc(v[i.id] || '')}"></label>`;
     return `<details class="mythCheck" id="mythCheck"${v.__open ? ' open' : ''}><summary>${t('Check it on my cluster', '내 클러스터로 확인')}</summary>
-<p class="envNote">${t('Run these on your own cluster and paste what comes back. The comparison runs in this browser; nothing you paste is stored or sent.', '내 클러스터에서 아래 요청을 실행하고 결과를 붙여 넣으세요. 비교는 이 브라우저 안에서만 하며, 붙여 넣은 내용은 저장하거나 보내지 않습니다.')}</p>
+<p class="envNote">${t('Run these on your own cluster and paste what comes back. The comparison runs in this browser; nothing you paste is stored or sent.', '내 클러스터에서 아래 요청을 실행하고 응답을 붙여 넣으세요. 비교는 이 브라우저 안에서만 하며, 붙여 넣은 내용은 저장하거나 전송하지 않습니다.')}</p>
 ${c.word ? `<label class="word">${t('Word to analyze', '분석할 단어')}<input data-word type="text" value="${esc(v.__word || (lang === 'ko' ? '휴대폰케이스' : '휴대폰케이스'))}"></label>` : ''}
 ${(c.steps || []).length ? `<ol class="steps">${c.steps.map(([label, code], i) => `<li><span>${esc(label)}</span><pre><code data-code="${i}">${esc(c.word ? code.replace('<word>', v.__word || '휴대폰케이스') : code)}</code></pre><button type="button" class="textlink" data-copy="${i}">${t('Copy', '복사')}</button></li>`).join('')}</ol>` : ''}
 ${c.hint ? `<p class="envNote">${esc(c.hint)}</p>` : ''}
@@ -495,8 +495,8 @@ ${c.hint ? `<p class="envNote">${esc(c.hint)}</p>` : ''}
         const r = c.run(v);
         out.className = 'checkOut tone-' + (r.tone || 'info');
         out.innerHTML = `${r.table ? `<table><thead><tr>${r.table.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.table.rows.map((row) => `<tr>${row.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
-<ul>${(r.lines || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${r.ours ? `<p class="ours"><b>${t('Published result', '공개 실측')}</b>${esc(r.ours.replace(/^(Published run|Published replay|공개 실측|공개 재생 결과): /, ''))}</p>` : ''}
-<p class="envNote">${t('This compares your run with the published one side by side. It is not a sizing or tuning recommendation.', '내 결과와 공개 실측을 나란히 놓은 것일 뿐, 사이징이나 튜닝 권고가 아닙니다.')}</p>`;
+<ul>${(r.lines || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${r.ours ? `<p class="ours"><b>${t('Published result', '공개된 측정 결과')}</b>${esc(r.ours.replace(/^(Published run|Published replay|공개된 측정 결과|공개된 재계산 결과): /, ''))}</p>` : ''}
+<p class="envNote">${t('This compares your run with the published one side by side. It is not a sizing or tuning recommendation.', '내 결과와 공개된 측정 결과를 나란히 비교한 것일 뿐, 사이징이나 튜닝 권장 사항은 아닙니다.')}</p>`;
         checkDone[m.id] = r.tone || 'info';
         try {
           localStorage.setItem(checkKey, JSON.stringify(checkDone));
@@ -527,8 +527,8 @@ ${c.hint ? `<p class="envNote">${esc(c.hint)}</p>` : ''}
 ${saved[m.id] && m.action ? `<span class="act">${esc(m.action)}</span>` : ''}</li>`;
     };
     const opened = rows.filter((m) => saved[m.id]).length;
-    box.innerHTML = `<h2>${t('For my environment', '내 환경 기준 정리')}</h2>
-<p>${t(`${rows.length} claims apply to your environment, and you have opened ${opened}. Recommendations appear once you open a claim.`, `내 환경에 해당하는 항목은 ${rows.length}개이고 그중 ${opened}개를 확인했습니다. 실무 권장은 결과를 연 항목에만 표시합니다.`)}</p>
+    box.innerHTML = `<h2>${t('For my environment', '내 환경 기준 요약')}</h2>
+<p>${t(`${rows.length} claims apply to your environment, and you have opened ${opened}. Recommendations appear once you open a claim.`, `내 환경에 해당하는 항목은 ${rows.length}개이고, 그중 ${opened}개의 결과를 확인했습니다. 실무 권장 사항은 결과를 확인한 항목에만 표시합니다.`)}</p>
 <ul>${rows.map(item).join('')}</ul>
 <div class="mythActions"><button type="button" class="textlink" id="mineCopy">${t('Copy as a checklist', '체크리스트로 복사')}</button></div>`;
     for (const b of box.querySelectorAll('[data-open]'))
@@ -571,7 +571,7 @@ ${saved[m.id] && m.action ? `<span class="act">${esc(m.action)}</span>` : ''}</l
     if (!guess) {
       box.innerHTML = `${head}<p class="mythAsk">${t('Does it hold? Make your call first.', '이 말, 맞을까요? 먼저 골라 보세요.')}</p>
 <div class="mythGuess">${guesses.map(([k, label]) => `<button type="button" data-guess="${k}">${label}</button>`).join('')}</div>
-<button type="button" class="textlink mythSkip" data-guess="skip">${t('Show the result without guessing', '예측 없이 결과 보기')}</button>`;
+<button type="button" class="textlink mythSkip" data-guess="skip">${t('Show the result without guessing', '예측하지 않고 결과 보기')}</button>`;
       for (const b of box.querySelectorAll('[data-guess]'))
         b.onclick = () => {
           saved[m.id] = b.dataset.guess;
@@ -586,16 +586,16 @@ ${saved[m.id] && m.action ? `<span class="act">${esc(m.action)}</span>` : ''}</l
         guess === 'skip'
           ? ''
           : !expected
-            ? t(`You said “${mine}”. This data cannot settle it either way.`, `내 예측은 “${mine}”였습니다. 이 데이터로는 어느 쪽도 확정할 수 없습니다.`)
+            ? t(`You said “${mine}”. This data cannot settle it either way.`, `내 예측은 “${mine}”였습니다. 이 데이터로는 어느 쪽인지 확정할 수 없습니다.`)
             : o === 'hit'
-              ? t(`You said “${mine}”. Your call matches.`, `내 예측 “${mine}”, 결과와 같습니다.`)
+              ? t(`You said “${mine}”. Your call matches.`, `내 예측 “${mine}”, 결과와 일치합니다.`)
               : t(`You said “${mine}”. The data points elsewhere.`, `내 예측 “${mine}”, 결과와 다릅니다.`);
       const lab = new URL(m.route, root);
       const external = lab.origin !== root.origin;
       if (!external) lab.searchParams.set('lang', lang);
       const next = nextMyth();
       const sample = m.sample
-        ? `<small class="sample${m.sample.small ? ' small' : ''}"${m.sample.small ? ` title="${esc(t('A small sample. Read it as one case, not a general rule.', '표본이 작습니다. 일반 규칙이 아니라 하나의 사례로 읽어 주세요.'))}"` : ''}>${t('Sample', '표본')}: ${esc(m.sample.text)}${m.sample.small ? ' · ' + t('small', '작음') : ''}</small>`
+        ? `<small class="sample${m.sample.small ? ' small' : ''}"${m.sample.small ? ` title="${esc(t('A small sample. Read it as one case, not a general rule.', '표본이 작습니다. 일반적인 결론이 아니라 하나의 사례로 봐 주세요.'))}"` : ''}>${t('Sample', '표본')}: ${esc(m.sample.text)}${m.sample.small ? ' · ' + t('small', '작은 표본') : ''}</small>`
         : '';
       box.innerHTML = `${head}<div class="verdict v-${m.verdict}" role="status"><b>${label}</b>${line ? `<span>${line}</span>` : ''}${sample}</div>
 <p class="takeaway">${esc(m.takeaway(facts))}</p>
@@ -619,9 +619,9 @@ ${(m.mine || [])
 <ul class="why">${m.why(facts).map(([k, text]) => `<li><span class="tag tag-${k}">${tags[k]}</span>${esc(text)}</li>`).join('')}</ul>
 <p class="scope"><b>${t('Measured under', '측정 조건')}</b>${esc(m.scope)}</p>
 ${checkBlock(m)}
-<div class="mythActions"><a class="guideAction" href="${lab.href}">${external ? t('Recorded run and how to repeat it', '실측 기록과 재현 방법') : t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
+<div class="mythActions"><a class="guideAction" href="${lab.href}">${external ? t('Recorded run and how to repeat it', '측정 기록과 재현 방법') : t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
 ${m.notes ? `<a class="textlink" href="${notesRoot}${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}
-<span class="spacer"></span><button type="button" class="textlink" id="mythShare">${t('Copy link', '링크 복사')}</button><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측')}</button>
+<span class="spacer"></span><button type="button" class="textlink" id="mythShare">${t('Copy link', '링크 복사')}</button><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측하기')}</button>
 ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next claim', '다음 항목')} ${arrow}</button>` : ''}</div>`;
       const s = stateOf(m);
       const draw = () => {
@@ -712,10 +712,10 @@ ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next c
 <span>${mine ? t(`You said “${mine}”, the data says “${label}”.`, `내 예측 “${mine}”, 결과 “${label}”`) : t(`The data says “${label}”.`, `결과 “${label}”`)}</span>
 ${m.notes ? `<a class="textlink" href="${notesRoot}${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}</li>`;
     };
-    box.innerHTML = `<h2>${t(`All ${myths.length} claims checked`, `${myths.length}개를 모두 확인했습니다`)}</h2>
-<p>${judged.length ? t(`Your calls matched ${judged.length - missed.length} of ${judged.length}.`, `예측 ${judged.length}개 중 ${judged.length - missed.length}개가 결과와 같았습니다.`) : t('You looked at every result without making a call.', '예측 없이 모든 결과를 봤습니다.')}</p>
-${missed.length ? `<h3>${t('Where your call differed', '예측과 결과가 달랐던 항목')}</h3><ul>${missed.map(item).join('')}</ul>` : judged.length ? `<p>${t('Every call matched the data.', '모든 예측이 결과와 같았습니다.')}</p>` : ''}
-${skipped.length ? `<h3>${t('Checked without a call', '예측 없이 결과만 본 항목')}</h3><ul>${skipped.map(item).join('')}</ul>` : ''}`;
+    box.innerHTML = `<h2>${t(`All ${myths.length} claims checked`, `${myths.length}개 항목을 모두 확인했습니다`)}</h2>
+<p>${judged.length ? t(`Your calls matched ${judged.length - missed.length} of ${judged.length}.`, `예측 ${judged.length}개 중 ${judged.length - missed.length}개가 결과와 같았습니다.`) : t('You looked at every result without making a call.', '예측하지 않고 모든 결과를 확인했습니다.')}</p>
+${missed.length ? `<h3>${t('Where your call differed', '예측과 결과가 달랐던 항목')}</h3><ul>${missed.map(item).join('')}</ul>` : judged.length ? `<p>${t('Every call matched the data.', '모든 예측이 결과와 일치했습니다.')}</p>` : ''}
+${skipped.length ? `<h3>${t('Checked without a call', '예측하지 않고 결과만 본 항목')}</h3><ul>${skipped.map(item).join('')}</ul>` : ''}`;
     for (const b of box.querySelectorAll('[data-open]'))
       b.onclick = () => {
         current = myths.find((m) => m.id === b.dataset.open);
