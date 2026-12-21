@@ -261,7 +261,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
     const draft = { ...profile, work: [...profile.work] };
     const group = (name, list, multi) =>
       `<div class="envRow"><span>${name}</span><div class="options" role="group" aria-label="${esc(name)}">${list
-        .map(([k, l]) => `<button type="button" data-env="${multi ? 'work' : name === t('Data language', '데이터 언어') ? 'lang' : 'license'}" data-v="${k}">${l}</button>`)
+        .map(([k, l]) => `<button type="button" data-prof="${multi ? 'work' : name === t('Data language', '데이터 언어') ? 'lang' : 'license'}" data-v="${k}">${l}</button>`)
         .join('')}</div></div>`;
     box.className = 'mythEnv open';
     box.innerHTML = `<h2>${t('Start from your own environment', '내 환경부터 고르기')}</h2>
@@ -275,14 +275,14 @@ ${group(t('License', '라이선스'), licenses)}
 <div class="envActions"><button type="button" class="guideAction" id="envApply">${t('Show claims for my environment', '내 환경 기준으로 보기')}</button>
 ${hasProfile() ? `<button type="button" class="textlink" id="envCancel">${t('Cancel', '취소')}</button>` : `<button type="button" class="textlink" id="envSkip">${t('Skip for now', '지금은 건너뛰기')}</button>`}</div>`;
     const paint = () => {
-      for (const b of box.querySelectorAll('[data-env]')) {
-        const k = b.dataset.env;
+      for (const b of box.querySelectorAll('[data-prof]')) {
+        const k = b.dataset.prof;
         b.setAttribute('aria-pressed', String(k === 'work' ? draft.work.includes(b.dataset.v) : draft[k] === b.dataset.v));
       }
     };
-    for (const b of box.querySelectorAll('[data-env]'))
+    for (const b of box.querySelectorAll('[data-prof]'))
       b.onclick = () => {
-        const k = b.dataset.env,
+        const k = b.dataset.prof,
           v = b.dataset.v;
         if (k === 'work') draft.work = draft.work.includes(v) ? draft.work.filter((x) => x !== v) : [...draft.work, v];
         else draft[k] = draft[k] === v ? '' : v;
