@@ -8,7 +8,7 @@
 
 ## 실험을 고르는 법
 
-- 시간이 짧다면 [**오해와 진실**](https://munsik.github.io/engineering-mythbusters/myths/?lang=ko)부터 여세요. Elasticsearch 검색과 운영에서 흔한 오해 24가지 중 하나를 고르고 맞다, 아니다, 조건에 따라 다르다 중에서 먼저 판단합니다. 그다음 측정 결과와 비교합니다. 판정마다 조건을 바꿔 볼 수 있는 차트가 있고, 근거는 실측·Elastic 문서·추정·해석으로 구분해 표시합니다. 결과를 만든 실험으로 바로 이동할 수 있습니다. 15가지는 이 저장소의 실험 파일에서 [`scripts/myth_facts.py`](scripts/myth_facts.py)가 수치를 가져옵니다. 9가지는 [Engineering Notes](https://munsik.github.io/engineering-notes/)가 공개한 원본 결과를 [`scripts/notes_facts.py`](scripts/notes_facts.py)가 고정된 커밋에서 읽고 파일마다 대조합니다.
+- 시간이 짧다면 [**오해와 진실**](https://munsik.github.io/engineering-mythbusters/myths/?lang=ko)부터 여세요. Elasticsearch 검색과 운영에서 흔한 오해 24가지 중 하나를 고르고 맞다, 아니다, 조건에 따라 다르다 중에서 먼저 판단합니다. 그다음 측정 결과와 비교합니다. 판정마다 조건을 바꿔 볼 수 있는 차트가 있고, 근거는 실측·Elastic 문서·추정·해석으로 구분해 표시합니다. 결과를 만든 실험으로 바로 이동할 수 있습니다. 15가지는 이 저장소의 실험 파일에서 [`scripts/myth_facts.py`](scripts/myth_facts.py)가 수치를 가져옵니다. 9가지는 [Engineering Notes](https://munsik.github.io/engineering-notes/)가 공개한 원본 결과를 [`scripts/notes_facts.py`](scripts/notes_facts.py)가 고정된 커밋에서 읽고 파일마다 대조합니다. 2026년 12월 21일에는 Notes 글을 다시 실측하고 검수하는 engineering-notes #100의 최신 커밋(44d8138)에서도 같은 파일이 바이트 단위로 같았고, 판정과 실무 권장도 그 검수 내용에 맞췄습니다.
 - **검색 품질 개선**에서는 후보 목록을, **Elasticsearch 구성**에서는 라이선스와 색인 설정을 비교합니다. **한국어 상담과 RAG**에서는 안내문 검색부터 문의 분류까지 따라갑니다. **실험 환경**을 열면 각각 어디서 측정했는지 나옵니다.
 - 따라 해보기와 직접 실험하기는 저장된 실측 결과를 사용합니다. 단계별 문제를 풀고 다음으로 넘어가면 진도가 기록됩니다. 과정별로 이어서 하거나 초기화할 수 있습니다. 한 과정은 약 10분입니다. 발표 모드에서는 옆 메뉴가 숨겨지고 Esc로 돌아옵니다.
 - 001과 002에서는 영어 검색어를 직접 입력할 수 있습니다. 계정 없이 브라우저에서 BM25와 양자화된 ONNX 모델을 실행합니다. 001에서 처음 rerank할 때 문서 외에 모델과 실행 파일 약 33MB를 받습니다. Off를 선택하면 키워드로만 검색합니다. 새 질문에는 관련성 정답이 없습니다.

@@ -1154,8 +1154,8 @@ window.mythBoard = (t) => {
       version: "Elastic Cloud Hosted 9.5.5",
       sample: { text: t("1 test index", "시험용 index 1개"), small: true },
       action: t(
-        "If a screen reads counts or facets with size: 0, clear the request cache of that index after a synonym change: POST <index>/_cache/clear?request=true",
-        "건수나 facet을 size 0 요청으로 받는 화면이라면, 동의어를 바꾼 뒤 그 index의 request cache를 지우세요: POST <index>/_cache/clear?request=true",
+        "After a synonym change, send the same size: 0 request again with request_cache=false. If the counts differ, clear the request cache of that index: POST <index>/_cache/clear?request=true",
+        "동의어를 바꾼 뒤 같은 size 0 요청을 request_cache=false로 다시 보내 비교하세요. 건수가 다르면 그 index의 request cache를 지우세요: POST <index>/_cache/clear?request=true",
       ),
       claim: t(
         'A Synonyms API update shows up in every search right away',
@@ -1220,8 +1220,8 @@ window.mythBoard = (t) => {
       version: "Elasticsearch 9.5.7",
       sample: { text: t("1 test index", "시험용 index 1개"), small: true },
       action: t(
-        "Keep production at lenient: true and validate each rule on a separate index before adding it to the live set.",
-        "운영 index는 lenient: true로 두고, rule은 별도 index에서 먼저 검증한 뒤 운영 set에 넣으세요.",
+        "Validate a new set with lenient: false on an isolated index, then keep production at lenient: true and check the must-match queries after reload.",
+        "새 rule set은 격리한 index에서 lenient: false로 먼저 검증하세요. 운영 index는 lenient: true로 두고, reload 뒤 꼭 찾아야 하는 검색어를 확인하세요.",
       ),
       claim: t(
         'With lenient: false, a synonym rule the analyzer cannot handle is rejected',
