@@ -15,6 +15,13 @@ jobs:
       - run: node --check docs/app.js
       - run: node --check docs/myths/content.js && node --check docs/myths/board.js && node --check tests/myths.cjs
       - run: python3 scripts/myth_facts.py --check && node tests/myths.mjs
+      - name: Check the Engineering Notes numbers behind the myth board
+        run: |
+          commit=$(python3 -c "import json; print(json.load(open('docs/myths/notes-facts.json'))['source']['commit'])")
+          git init -q "$RUNNER_TEMP/notes"
+          git -C "$RUNNER_TEMP/notes" fetch -q --depth 1 https://github.com/Munsik/engineering-notes "$commit"
+          git -C "$RUNNER_TEMP/notes" checkout -q FETCH_HEAD
+          python3 scripts/notes_facts.py --notes "$RUNNER_TEMP/notes" --check
       - run: node --check docs/locale.js && node --check docs/airline-ko.js && node --check docs/claims-ko.js
       - run: node tests/budget.mjs
       - run: node tests/fusion.mjs && node --check docs/native/lab.mjs
@@ -46,3 +53,18 @@ jobs:
                   for key, expected in values.items():
                       np.testing.assert_allclose(actual[section][method][key], expected, rtol=0, atol=1e-10)
           PY
+  myth-board-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.66.1
+      - name: Run the myth board in Chrome at desktop and phone widths
+        run: |
+          python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 20); do curl -sf http://127.0.0.1:8000/ > /dev/null && break; sleep 0.5; done
+          node tests/myths.cjs http://127.0.0.1:8000/

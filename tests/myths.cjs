@@ -18,23 +18,32 @@ const assert = require('node:assert/strict');
       await p.click('#mythTeaser li:first-child a');
       await p.waitForSelector('.mythGuess button');
       assert.match(p.url(), /myth=rerank-depth/);
-      assert.equal(await p.locator('#mythList li').count(), 15);
+      assert.equal(await p.locator('#mythList li').count(), 24);
       const ids = await p.$$eval('#mythList button', (bs) => bs.map((x) => x.dataset.myth));
       for (const id of ids) {
         await p.click(`#mythList [data-myth="${id}"]`);
         await p.click('.mythGuess button >> nth=1');
         await p.waitForSelector('.verdict');
+        assert.ok(await p.locator('#mythCard .action').count(), 'practical line ' + id);
+        assert.ok(await p.locator('#mythShare').count(), 'share link ' + id);
         for (const button of await p.$$('#mythCard [data-key]')) {
           await button.click();
           assert.doesNotMatch(await p.innerText('#mythChart'), /undefined|NaN/);
         }
         assert.doesNotMatch(await p.innerText('#mythCard'), /undefined|NaN/);
-        assert(
-          await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-          'overflow ' + id,
+        // Bars and dots slide for about half a second; measure the settled layout.
+        await p.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+        const wide = await p.evaluate(() =>
+          document.documentElement.scrollWidth <= innerWidth
+            ? []
+            : [...document.querySelectorAll('#mythCard *')]
+                .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+                .slice(-3)
+                .map((e) => e.tagName + '.' + e.className + ' ' + (e.textContent || '').slice(0, 60)),
         );
+        assert.deepEqual(wide, [], 'overflow ' + id + ' ' + lang);
       }
-      assert.match(await p.innerText('#mythScore'), /15/);
+      assert.match(await p.innerText('#mythScore'), /24/);
       await p.click('#mythJump');
       await p.waitForSelector('#mythSummary:not([hidden]) h2');
       assert.doesNotMatch(await p.innerText('#mythSummary'), /undefined|NaN/);
@@ -42,7 +51,7 @@ const assert = require('node:assert/strict');
       await p.reload();
       await p.waitForSelector('.verdict');
       await p.click('[data-topic="rag"]');
-      assert.equal(await p.locator('#mythList li').count(), 4);
+      assert.equal(await p.locator('#mythList li').count(), 5);
       const lab = await p.getAttribute('.mythActions .guideAction', 'href');
       assert.match(lab, new RegExp('native/\\?lab=00[379].*lang=' + lang));
       await p.click('#mythReset');

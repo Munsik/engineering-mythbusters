@@ -60,10 +60,10 @@ window.mountMythBoard = () => {
   };
   const topicName = (k) => topics.find(([id]) => id === k)[1];
 
-  document.title = t('Search myths, tested', '검색의 오해와 진실') + ' | Engineering Mythbusters';
+  document.title = t('Elastic myths, tested', 'Elastic 검색·운영의 오해와 진실') + ' | Engineering Mythbusters';
   main.innerHTML = `<div class="mythHead"><div><div class="guideTag">${t('MYTH CHECK', '오해와 진실')}</div>
 <h1>${t('Heard it before? Call it, then check the data', '자주 듣는 말, 먼저 판단하고 측정 결과로 확인하기')}</h1>
-<p>${t('Pick a claim people repeat about search. Decide whether it holds, then compare your call with recorded Elasticsearch runs and open the lab that produced them.', '검색을 이야기할 때 자주 듣는 말을 고르세요. 맞는지 먼저 판단한 뒤 Elasticsearch로 측정한 결과와 비교하고, 그 결과를 만든 실험으로 바로 이동할 수 있습니다.')}</p></div>
+<p>${t('Pick a claim people repeat about Elasticsearch search and operations. Decide whether it holds, then compare your call with recorded runs and open the experiment that produced them.', 'Elasticsearch로 검색하고 운영할 때 자주 듣는 말을 고르세요. 맞는지 먼저 판단한 뒤 측정 결과와 비교하고, 그 결과를 만든 실험으로 바로 이동할 수 있습니다.')}</p></div>
 <div class="mythScore" id="mythScore" role="status"></div></div>
 <div class="mythFilters" role="group" aria-label="${t('Topic', '주제')}" id="mythFilters"></div>
 <div class="mythLayout"><div class="mythList" role="navigation" aria-label="${t('Claims', '항목 목록')}"><ol id="mythList"></ol></div>
@@ -230,7 +230,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
     const box = $('mythCard');
     const i = visible().indexOf(m);
     const guess = saved[m.id];
-    const head = `<div class="mythMeta"><span>${topicName(m.topic)}</span><span>${t(`Claim ${i + 1} of ${visible().length}`, `${visible().length}개 중 ${i + 1}번째`)}</span></div>
+    const head = `<div class="mythMeta"><span>${topicName(m.topic)}</span><span>${t(`Claim ${i + 1} of ${visible().length}`, `${visible().length}개 중 ${i + 1}번째`)}</span>${m.version ? `<span class="ver">${esc(m.version)}</span>` : ''}</div>
 <h2>${esc(m.claim)}</h2><p class="mythContext">${esc(m.context)}</p>`;
     if (!guess) {
       box.innerHTML = `${head}<p class="mythAsk">${t('Does it hold? Make your call first.', '이 말, 맞을까요? 먼저 골라 보세요.')}</p>
@@ -255,10 +255,15 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
               ? t(`You said “${mine}”. Your call matches.`, `내 예측 “${mine}”, 결과와 같습니다.`)
               : t(`You said “${mine}”. The data points elsewhere.`, `내 예측 “${mine}”, 결과와 다릅니다.`);
       const lab = new URL(m.route, root);
-      lab.searchParams.set('lang', lang);
+      const external = lab.origin !== root.origin;
+      if (!external) lab.searchParams.set('lang', lang);
       const next = nextMyth();
-      box.innerHTML = `${head}<div class="verdict v-${m.verdict}" role="status"><b>${label}</b>${line ? `<span>${line}</span>` : ''}</div>
+      const sample = m.sample
+        ? `<small class="sample${m.sample.small ? ' small' : ''}"${m.sample.small ? ` title="${esc(t('A small sample. Read it as one case, not a general rule.', '표본이 작습니다. 일반 규칙이 아니라 하나의 사례로 읽어 주세요.'))}"` : ''}>${t('Sample', '표본')}: ${esc(m.sample.text)}${m.sample.small ? ' · ' + t('small', '작음') : ''}</small>`
+        : '';
+      box.innerHTML = `${head}<div class="verdict v-${m.verdict}" role="status"><b>${label}</b>${line ? `<span>${line}</span>` : ''}${sample}</div>
 <p class="takeaway">${esc(m.takeaway(facts))}</p>
+${m.action ? `<p class="action"><b>${t('In practice', '실무에서는')}</b>${esc(m.action)}</p>` : ''}
 <div class="mythControls">${(m.controls || [])
         .map(
           (c) =>
@@ -271,9 +276,9 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
 <h3>${t('Why', '왜 그럴까요')}</h3>
 <ul class="why">${m.why(facts).map(([k, text]) => `<li><span class="tag tag-${k}">${tags[k]}</span>${esc(text)}</li>`).join('')}</ul>
 <p class="scope"><b>${t('Measured under', '측정 조건')}</b>${esc(m.scope)}</p>
-<div class="mythActions"><a class="guideAction" href="${lab.href}">${t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
-${m.notes ? `<a class="textlink" href="${notesRoot}search/${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}
-<span class="spacer"></span><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측')}</button>
+<div class="mythActions"><a class="guideAction" href="${lab.href}">${external ? t('Recorded run and how to repeat it', '실측 기록과 재현 방법') : t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
+${m.notes ? `<a class="textlink" href="${notesRoot}${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}
+<span class="spacer"></span><button type="button" class="textlink" id="mythShare">${t('Copy link', '링크 복사')}</button><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측')}</button>
 ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next claim', '다음 항목')} ${arrow}</button>` : ''}</div>`;
       const s = stateOf(m);
       const draw = () => {
@@ -287,6 +292,17 @@ ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next c
           draw();
         };
       draw();
+      $('mythShare').onclick = async () => {
+        const b = $('mythShare');
+        const url = new URL(location.href);
+        url.searchParams.set('lang', lang);
+        try {
+          await navigator.clipboard.writeText(url.href);
+          b.textContent = t('Link copied', '링크를 복사했습니다');
+        } catch {
+          window.prompt(t('Copy this link', '이 링크를 복사하세요'), url.href);
+        }
+      };
       $('mythAgain').onclick = () => {
         delete saved[m.id];
         store();
@@ -324,7 +340,7 @@ ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next c
       const mine = guesses.find(([k]) => k === saved[m.id])?.[1];
       return `<li><button type="button" class="textlink" data-open="${m.id}">${esc(m.claim)}</button>
 <span>${mine ? t(`You said “${mine}”, the data says “${label}”.`, `내 예측 “${mine}”, 결과 “${label}”`) : t(`The data says “${label}”.`, `결과 “${label}”`)}</span>
-${m.notes ? `<a class="textlink" href="${notesRoot}search/${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}</li>`;
+${m.notes ? `<a class="textlink" href="${notesRoot}${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}</li>`;
     };
     box.innerHTML = `<h2>${t(`All ${myths.length} claims checked`, `${myths.length}개를 모두 확인했습니다`)}</h2>
 <p>${judged.length ? t(`Your calls matched ${judged.length - missed.length} of ${judged.length}.`, `예측 ${judged.length}개 중 ${judged.length - missed.length}개가 결과와 같았습니다.`) : t('You looked at every result without making a call.', '예측 없이 모든 결과를 봤습니다.')}</p>
@@ -348,13 +364,14 @@ ${skipped.length ? `<h3>${t('Checked without a call', '예측 없이 결과만 �
     summary();
   }
 
-  fetch(new URL('myths/facts.json', root))
-    .then((r) => {
+  const get = (name) =>
+    fetch(new URL('myths/' + name, root)).then((r) => {
       if (!r.ok) throw new Error(r.status);
       return r.json();
-    })
-    .then((data) => {
-      facts = data;
+    });
+  Promise.all([get('facts.json'), get('notes-facts.json')])
+    .then(([data, notesRuns]) => {
+      facts = { ...data, notesRuns };
       render();
     })
     .catch(() => {
