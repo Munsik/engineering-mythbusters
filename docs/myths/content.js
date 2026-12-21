@@ -1288,10 +1288,17 @@ window.mythBoard = (t) => {
           ),
         ],
         [
+          'measured',
+          t(
+            `match_phrase on 휴대폰 returned ${fmt(f.notesRuns.nori.phrase['휴대폰'].discard)} in discard, the same as the category.`,
+            `같은 휴대폰을 match_phrase로 찾으면 discard에서도 해당 분류와 같은 ${fmt(f.notesRuns.nori.phrase['휴대폰'].discard)}건이었습니다.`,
+          ),
+        ],
+        [
           'note',
           t(
-            'discard splits 휴대폰 into 휴대 and 폰, so a match query also seems to find other products that contain 폰. A phrase query returned the category count in every mode.',
-            'discard는 휴대폰을 휴대와 폰으로 나누기 때문에 match 질의가 폰이 들어간 다른 상품까지 찾은 것으로 보입니다. match_phrase는 모든 모드에서 해당 분류 건수와 같았습니다.',
+            'discard splits 휴대폰 into 휴대 and 폰, so the match query seems to also find other products that contain 폰.',
+            'discard는 휴대폰을 휴대와 폰으로 나누기 때문에 match 질의가 폰이 들어간 다른 상품까지 찾은 것으로 보입니다.',
           ),
         ],
         [
@@ -1894,7 +1901,7 @@ window.mythBoard = (t) => {
         const [v] = f.notesRuns.windows.filter((w) => w.kind === 'v2');
         return t(
           `With no scope set, all ${u.fire} notifications inside the window went out to Universal Alerting rules. With alerting_v2 named in the scope, ${v.suppress} were suppressed, but ${v.notified} still went out about ${fmt(v.firstFire)} seconds after the window started.`,
-          `scope를 생략한 maintenance window에서는 구간 안의 Universal Alerting 알림 ${u.fire}건이 모두 발송됐습니다. scope에 alerting_v2를 명시하자 ${v.suppress}건이 억제됐지만, 구간이 시작되고 약 ${fmt(v.firstFire)}초 뒤 ${v.notified}건은 그대로 발송됐습니다.`,
+          `scope를 생략한 maintenance window에서는 구간 안의 Universal Alerting 알림 ${u.fire}건이 모두 발송됐습니다. scope에 alerting_v2를 명시하자 ${v.suppress}건이 억제됐지만, 구간이 시작되고 약 ${fmt(v.firstFire)}초 뒤에 ${v.notified}건이 그대로 발송됐습니다.`,
         );
       },
       controls: [

@@ -96,11 +96,13 @@ def nori(n):
     first = runs[0]
     for run in runs[1:]:
         assert run['match'] == first['match'], 'match counts differ between runs'
+        assert run['match_phrase'] == first['match_phrase'], 'phrase counts differ between runs'
     return {
         'modes': modes,
         'titleBytes': [{m: run['size'][m]['title'] for m in modes} for run in runs],
         'queries': list(first['match']),
         'match': first['match'],
+        'phrase': first['match_phrase'],
         'truth': first['truth_by_category'],
     }
 

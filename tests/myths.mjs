@@ -116,6 +116,7 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
   assert.ok(n.modelSwap.sameDimsAccepted && n.modelSwap.otherDimsRejected);
   for (const q of n.nori.queries) if (q !== '휴대폰') for (const m of ['discard', 'mixed', 'none']) assert.equal(n.nori.match[q][m], n.nori.truth[q], q + ' ' + m);
   assert.ok(n.nori.match['휴대폰'].discard > n.nori.truth['휴대폰']);
+  assert.equal(n.nori.phrase['휴대폰'].discard, n.nori.truth['휴대폰']);
   assert.ok(Object.values(n.buffers).every((x) => x.filebeatDrops === 0 && x.kernelErrors === x.sent - x.unique));
   assert.ok(Object.values(n.ack).every((x) => x.acked === x.received && x.received === x.unique));
   for (const k of ['1-stop-500', '2-stop-500']) assert.equal(n.ack[k].unique, n.ack[k].sent);
