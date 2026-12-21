@@ -23,6 +23,11 @@ const articles = [
   'ingest/04-syslog-udp',
   'ingest/06-flow-dashboard',
   'detection/03-silencing',
+  'data/03-storage-footprint',
+  'data/06-mappings-and-fields',
+  'change/11-upgrade-95-96',
+  'search/03-esql',
+  'ml/anomaly-detection/06-operations',
 ];
 const pinned = 'https://github.com/Munsik/engineering-notes/tree/' + facts.notesRuns.source.commit + '/';
 const verdicts = ['true', 'false', 'depends', 'partly', 'unproven'];
@@ -37,7 +42,7 @@ const combos = (controls = []) =>
 for (const lang of ['en', 'ko']) {
   const t = (en, ko) => (lang === 'ko' ? ko : en);
   const { myths, topics } = sandbox.window.mythBoard(t);
-  assert.equal(myths.length, 24);
+  assert.equal(myths.length, 29);
   assert.equal(new Set(myths.map((m) => m.id)).size, myths.length);
   for (const m of myths) {
     assert.ok(topics.some(([k]) => k === m.topic), m.id);
@@ -126,6 +131,32 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
   assert.equal(n.context[0]['1'].questions, 8);
   assert.ok(n.windows.filter((w) => w.kind === 'unscoped').every((w) => w.suppress === 0 && w.scope === null));
   assert.equal(n.windows.length, 4);
+  // Storage, field limit, upgrade, ES|QL and Alert delay, as the claims and checks state them.
+  const st = n.storage.datasets;
+  const cut = (d, from) => Math.round((1 - st[d].bytes.logsdb / st[d].bytes[from]) * 1000) / 10;
+  assert.deepEqual([cut('base', 'std'), cut('base', 'std-bc')], [64.8, 44.8]);
+  const range = (from) => Object.keys(st).map((d) => cut(d, from)).sort((a, b) => a - b);
+  assert.deepEqual([range('std-bc')[0], range('std-bc').at(-1), range('std')[0], range('std').at(-1)], [34.2, 52.4, 59.1, 72.7]);
+  assert.ok(n.storage.runGap < 0.01);
+  assert.deepEqual([n.fieldLimit.standard.status, n.fieldLimit.logsdb.status, n.fieldLimit.failureStore.status], [400, 201, 201]);
+  assert.equal(n.fieldLimit.logsdb.mapped + n.fieldLimit.logsdb.ignored, n.fieldLimit.logsdb.sent);
+  assert.equal(n.fieldLimit.logsdb.ignored, 702);
+  const u = n.upgrade;
+  assert.deepEqual(u.deprecationWarnings, { '9.5.7': 0, '9.6.0': 0 });
+  assert.ok(u.lookup.deletedByIlmOn957 && u.lookup.lookupKept && u.lookup.plainDeleted && u.lookup.retryStatus === 400 && u.lookup.moveStatus === 400);
+  assert.ok(u.pipeline.put957 === 200 && u.pipeline.put960.every((x) => x === 400) && u.pipeline.kb > 1024);
+  assert.deepEqual(u.vector, { '9.5.7': { 1: 'string', 2: 'array' }, '9.6.0': { 1: 'array', 2: 'array' }, binary: { 1: 'string', 2: 'string' } });
+  assert.notEqual(u.tsds.unmanaged['9.6.0'], u.tsds.unmanaged['9.5.7']);
+  assert.notEqual(u.tsds.preferFalse['9.6.0'], u.tsds.preferFalse['9.5.7']);
+  for (const f of ['match_only_text', 'text']) {
+    const e = n.esql[f];
+    assert.ok(e.like.count === e.match.count && e.match.count === e.match_phrase.count);
+    assert.ok(e.like.ms.every((x, i) => x > e.match.ms[i] * 10), f);
+  }
+  const ad = n.alertDelay;
+  assert.ok(ad.buckets.filter((b) => b.at === '12:20' || b.at === '12:25').every((b) => b.score >= 25));
+  assert.deepEqual(ad.fiveMinute.map((e) => e.state), ['new', 'recovered']);
+  assert.equal(ad.oneMinute.filter((e) => e.state === 'new' && e.at >= '12:25').length, 0);
 }
 // My environment: every claim says which work, data language and license it was measured with.
 // "Enter my value" may only point at a control whose options are numbers that were measured.
@@ -152,6 +183,13 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
       none: '{"tokens":[{"token":"휴대폰","position":0}]}',
     }),
     counts: (c) => Object.fromEntries(c.inputs.map((i) => [i.id, i.placeholder])),
+    indexResponse: () => ({ res: '{"_index":".ds-x","_id":"1","result":"created","failure_store":"used"}' }),
+    upgrade: () => ({
+      dep: '{"cluster_settings":[],"node_settings":[],"index_settings":{},"data_streams":{},"ilm_policies":{},"templates":{}}',
+      idx: '{"lk":{"settings":{"index":{"mode":"lookup","lifecycle":{"name":"p"}}}},"logs":{"settings":{"index":{"mode":"logsdb"}}}}',
+      pipe: '{"small":{"processors":[]}}',
+    }),
+    adRule: () => ({ rule: '{"id":"r","schedule":{"interval":"1m"},"alert_delay":{"active":2}}', job: '{"jobs":[{"job_id":"j","analysis_config":{"bucket_span":"5m"}}]}' }),
     window: () => ({ mw: '{"title":"db patch","enabled":true,"schedule":{},"scope":{"alerting":{"enabled":false,"query":{"kql":""}},"alerting_v2":{"enabled":true}}}' }),
   };
   for (const lang of ['en', 'ko']) {
@@ -195,6 +233,11 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
     assert.equal(checks['udp-buffer'].run({ sent: '64000', stored: '51706', before: '0', after: '12294' }).tone, 'info');
     assert.equal(checks['udp-buffer'].run({ sent: '64000', stored: '38520', before: '0', after: '0' }).tone, 'warn');
     assert.equal(checks['failure-store'].run({ old: '60', new: '0', created: '60', total: '60' }).tone, 'good');
+    assert.equal(checks['ad-alert-delay'].run(samples.adRule()).tone, 'warn');
+    assert.equal(checks['ad-alert-delay'].run({ ...samples.adRule(), rule: '{"schedule":{"interval":"5m"},"alert_delay":{"active":2}}' }).tone, 'info');
+    assert.equal(checks['upgrade-deprecations'].run(samples.upgrade()).tone, 'warn');
+    assert.equal(checks['field-limit'].run({ res: '{"error":{"type":"document_parsing_exception","reason":"Limit of total fields [1000] has been exceeded"},"status":400}' }).tone, 'warn');
+    assert.match(checks['logsdb-savings'].run({ curBytes: '64029970', curDocs: '300000', newBytes: '35369642', newDocs: '300000' }).lines[0], /44[.,]8/);
   }
 }
-console.log('myths: 24 claims, every control state and the deadline grid check out');
+console.log('myths: 29 claims, every control state and the deadline grid check out');

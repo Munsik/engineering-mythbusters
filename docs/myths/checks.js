@@ -690,6 +690,189 @@ window.mythChecks = (t) => {
         return { lines, tone: v2 ? 'info' : 'warn' };
       },
     },
+    'logsdb-savings': {
+      kind: 'counts',
+      inputs: [
+        { id: 'curBytes', label: t('Current index: primary store bytes', '현재 index: primary 저장 바이트'), placeholder: '64029970' },
+        { id: 'curDocs', label: t('Current index: documents', '현재 index: 문서 수'), placeholder: '300000' },
+        { id: 'newBytes', label: t('LogsDB test index: primary store bytes', 'LogsDB 시험 index: primary 저장 바이트'), placeholder: '35369642' },
+        { id: 'newDocs', label: t('LogsDB test index: documents', 'LogsDB 시험 index: 문서 수'), placeholder: '300000' },
+      ],
+      steps: [
+        [t('Which codec and source mode the current index uses', '현재 index의 codec과 source 모드'), 'GET <index>/_settings?include_defaults=true&filter_path=**.codec,**.mode,**.source'],
+        [t('Size and document count after force merge, for both indices', '두 index를 force merge한 뒤 크기와 문서 수'), 'GET _cat/indices/<index>,<logsdb test index>?h=index,docs.count,pri.store.size&bytes=b&v'],
+      ],
+      hint: t('Load the same input into both indices and stop writing before the force merge.', '두 index에 같은 입력을 넣고, force merge 전에 쓰기를 멈추세요.'),
+      run(v) {
+        const cur = num(v.curBytes, t('current bytes', '현재 바이트')) / num(v.curDocs, t('current documents', '현재 문서 수'));
+        const neu = num(v.newBytes, t('LogsDB bytes', 'LogsDB 바이트')) / num(v.newDocs, t('LogsDB documents', 'LogsDB 문서 수'));
+        if (!(cur > 0 && neu > 0)) throw new Error(t('Sizes and document counts must be above zero.', '크기와 문서 수는 0보다 커야 합니다.'));
+        const cut = 1 - neu / cur;
+        return {
+          lines: [
+            t(`Current index ${fmt(cur, 1)} B per document, LogsDB ${fmt(neu, 1)} B: ${cut >= 0 ? pct(cut) + ' smaller' : pct(-cut) + ' larger'}.`, `현재 index는 문서당 ${fmt(cur, 1)}바이트, LogsDB는 ${fmt(neu, 1)}바이트로 ${cut >= 0 ? pct(cut) + ' 작습니다' : pct(-cut) + ' 큽니다'}.`),
+            t('In the published run on 9.6.0, LogsDB was 34.2% to 52.4% smaller than standard + best_compression and 59.1% to 72.7% smaller than standard with the default codec. Compare against the row that matches your current codec.', '공개된 측정 결과(9.6.0)에서 LogsDB는 standard + best_compression보다 34.2~52.4%, 기본 codec의 standard보다 59.1~72.7% 작았습니다. 지금 쓰는 codec과 같은 기준의 값과 비교하세요.'),
+          ],
+          tone: cut > 0 ? 'info' : 'warn',
+        };
+      },
+    },
+    'field-limit': {
+      kind: 'indexResponse',
+      inputs: [{ id: 'res', label: t('Response of the index request (or one bulk item)', 'index 요청 응답 (또는 bulk 항목 하나)'), rows: 5 }],
+      steps: [
+        [t('Field limit and what happens beyond it', '필드 한도와 한도를 넘었을 때의 처리'), 'GET <index>/_settings?include_defaults=true&filter_path=**.total_fields'],
+        [t('Documents whose fields were dropped from the mapping', '매핑에서 빠진 필드가 있는 문서 수'), `GET <index>/_count
+{ "query": { "exists": { "field": "_ignored" } } }`],
+      ],
+      hint: t('_ignored also counts values dropped by ignore_above or ignore_malformed.', '_ignored에는 ignore_above나 ignore_malformed로 빠진 값도 들어갑니다.'),
+      run(v) {
+        let d = json(v.res);
+        if (d && Array.isArray(d.items)) d = d.items[0];
+        if (d && typeof d === 'object' && !('result' in d || 'error' in d || 'failure_store' in d)) d = Object.values(d)[0];
+        if (!d || typeof d !== 'object' || !('result' in d || 'error' in d || 'failure_store' in d))
+          throw new Error(t('That does not look like an index or bulk response.', 'index 요청이나 bulk 응답 형식이 아닙니다.'));
+        const reason = typeof d.error === 'object' ? d.error.reason || d.error.type : d.error;
+        if (reason)
+          return {
+            lines: [
+              t(`Rejected: ${reason}`, `거부됨: ${reason}`),
+              /total fields/.test(String(reason))
+                ? t('The field limit rejected it, as on the standard index in the published run.', '공개된 측정 결과의 standard index처럼 필드 한도 때문에 거부됐습니다.')
+                : t('This is not the field limit. Check the reason above.', '필드 한도가 원인이 아닙니다. 위 사유를 확인하세요.'),
+            ],
+            tone: 'warn',
+          };
+        if (d.failure_store === 'used')
+          return {
+            lines: [t('Accepted with failure_store: used. The document is in the failure store, not in the data stream.', 'failure_store: used로 받아들였습니다. 문서는 data stream이 아니라 failure store에 있습니다.'), t('Read the reason in <data stream>::failures, fix it, then reprocess.', '<data stream>::failures에서 원인을 확인하고 고친 뒤 재처리하세요.')],
+            tone: 'warn',
+          };
+        return {
+          lines: [
+            t(`Stored (${d.result}). If the index skips fields beyond the limit, some of them may not be searchable.`, `저장됐습니다(${d.result}). 한도를 넘는 필드를 건너뛰는 index라면 일부 필드는 검색되지 않을 수 있습니다.`),
+            t('Run the _ignored count above. In the published LogsDB run, 702 of 1,200 keys were left out of the mapping.', '위의 _ignored 건수를 확인하세요. 공개된 측정 결과의 LogsDB에서는 키 1,200개 중 702개가 매핑에서 빠졌습니다.'),
+          ],
+          tone: 'info',
+        };
+      },
+    },
+    'upgrade-deprecations': {
+      kind: 'upgrade',
+      inputs: [
+        { id: 'dep', label: t('Response of _migration/deprecations', '_migration/deprecations 응답'), rows: 4 },
+        { id: 'idx', label: t('Index mode and lifecycle settings', 'index mode와 lifecycle 설정 응답'), rows: 4 },
+        { id: 'pipe', label: t('Ingest pipelines (optional)', 'ingest pipeline 목록 (선택)'), rows: 3 },
+      ],
+      steps: [
+        [t('Deprecation warnings', 'deprecation 경고'), 'GET _migration/deprecations'],
+        [t('Lookup indices with a lifecycle policy', 'lifecycle policy가 붙은 lookup index'), 'GET _all/_settings/index.mode,index.lifecycle.name?filter_path=*.settings'],
+        [t('Pipeline definitions, to check their size', 'pipeline 정의 (크기 확인용)'), 'GET _ingest/pipeline'],
+      ],
+      hint: t('These requests only read. The pipeline size here is the length of the JSON you paste, which is close to but not the same as what Elasticsearch checks.', '모두 읽기 요청입니다. pipeline 크기는 붙여 넣은 JSON 길이로 재므로 Elasticsearch가 검사하는 크기와 조금 다를 수 있습니다.'),
+      run(v) {
+        // UTF-8 byte length without TextEncoder, so the same code runs in the test sandbox.
+        const utf8Length = (str) => [...str].reduce((n, ch) => n + (ch.codePointAt(0) < 0x80 ? 1 : ch.codePointAt(0) < 0x800 ? 2 : ch.codePointAt(0) < 0x10000 ? 3 : 4), 0);
+        const dep = json(v.dep);
+        const idx = json(v.idx);
+        if (!dep || typeof dep !== 'object') throw new Error(t('Paste the _migration/deprecations response.', '_migration/deprecations 응답을 붙여 넣어 주세요.'));
+        if (!idx || typeof idx !== 'object') throw new Error(t('Paste the index settings response.', 'index 설정 응답을 붙여 넣어 주세요.'));
+        const count = (x) => (Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.values(x).reduce((s, y) => s + count(y), 0) : 0);
+        const warnings = count(dep);
+        const lookups = Object.entries(idx)
+          .filter(([, s]) => (s?.settings?.index?.mode ?? s?.settings?.['index.mode']) === 'lookup' && (s?.settings?.index?.lifecycle?.name ?? s?.settings?.['index.lifecycle.name']))
+          .map(([name]) => name);
+        const lines = [
+          t(`Deprecation warnings: ${fmt(warnings)}. In the published run there were none, and four 9.6.0 changes still showed up.`, `deprecation 경고는 ${fmt(warnings)}건입니다. 공개된 측정 결과에서도 경고는 없었지만 9.6.0 변경 네 가지가 나타났습니다.`),
+          lookups.length
+            ? t(`Lookup indices with an ILM policy: ${lookups.join(', ')}. On 9.6.0 ILM skips them, so anything the policy deletes stays.`, `ILM policy가 붙은 lookup index: ${lookups.join(', ')}. 9.6.0부터 ILM이 건너뛰므로 policy로 지우던 데이터가 남습니다.`)
+            : t('No lookup index has a lifecycle policy.', 'lifecycle policy가 붙은 lookup index는 없습니다.'),
+        ];
+        let big = [];
+        if (v.pipe && v.pipe.trim()) {
+          const p = json(v.pipe);
+          big = Object.entries(p || {})
+            .map(([name, body]) => [name, utf8Length(JSON.stringify(body))])
+            .filter(([, n]) => n > 0.9 * 1024 * 1024);
+          lines.push(
+            big.length
+              ? t(`Pipelines near or over 1 MB: ${big.map(([nm, n]) => `${nm} (${fmt(n / 1024)} KB)`).join(', ')}. On 9.6.0, sending the same definition again failed with 400 in the published run.`, `1MB에 가깝거나 넘는 pipeline: ${big.map(([nm, n]) => `${nm} (${fmt(n / 1024)}KB)`).join(', ')}. 공개된 측정 결과의 9.6.0에서는 같은 정의를 다시 PUT하면 400이었습니다.`)
+              : t('No pipeline is near 1 MB.', '1MB에 가까운 pipeline은 없습니다.'),
+          );
+        }
+        lines.push(t('Also check TSDS templates for prefer_ilm and lifecycle, and code that reads dense_vector through the fields API.', 'TSDS template의 prefer_ilm과 lifecycle 설정, fields API로 dense_vector를 읽는 코드도 함께 확인하세요.'));
+        return { lines, tone: lookups.length || big.length ? 'warn' : 'info' };
+      },
+    },
+    'esql-like': {
+      kind: 'counts',
+      inputs: [
+        { id: 'likeMs', label: t('LIKE: took (ms)', 'LIKE: took (ms)'), placeholder: '6323' },
+        { id: 'likeRows', label: t('LIKE: rows', 'LIKE: 건수'), placeholder: '100110' },
+        { id: 'matchMs', label: t('MATCH: took (ms)', 'MATCH: took (ms)'), placeholder: '23' },
+        { id: 'matchRows', label: t('MATCH: rows', 'MATCH: 건수'), placeholder: '100110' },
+      ],
+      steps: [
+        [t('LIKE', 'LIKE'), `POST _query
+{ "query": "FROM <index> | WHERE message LIKE \\"*pool exhausted*\\" | STATS c = COUNT(*)" }`],
+        [t('MATCH with AND', 'AND로 쓴 MATCH'), `POST _query
+{ "query": "FROM <index> | WHERE MATCH(message, \\"pool exhausted\\", {\\"operator\\": \\"AND\\"}) | STATS c = COUNT(*)" }`],
+      ],
+      hint: t('Run each a few times and use a typical value. Add "profile": true to see which operators handle the condition.', '여러 번 실행해 대표값을 쓰세요. "profile": true를 붙이면 조건을 처리한 operator를 볼 수 있습니다.'),
+      run(v) {
+        const lm = num(v.likeMs, 'LIKE took'),
+          mm = num(v.matchMs, 'MATCH took'),
+          lr = num(v.likeRows, t('LIKE rows', 'LIKE 건수')),
+          mr = num(v.matchRows, t('MATCH rows', 'MATCH 건수'));
+        return {
+          lines: [
+            t(`LIKE ${fmt(lm)} ms, MATCH ${fmt(mm)} ms${mm > 0 ? `: LIKE took ${fmt(lm / mm, 1)}×` : ''}.`, `LIKE ${fmt(lm)}ms, MATCH ${fmt(mm)}ms${mm > 0 ? `로 LIKE가 ${fmt(lm / mm, 1)}배 걸렸습니다` : ''}.`),
+            lr === mr
+              ? t('Same row count here, but the two conditions do not mean the same thing: check that MATCH finds what you need.', '건수는 같지만 두 조건의 뜻은 다릅니다. MATCH가 원하는 결과를 찾는지 확인하세요.')
+              : t(`Row counts differ (${fmt(lr)} vs ${fmt(mr)}): LIKE matches a character pattern, MATCH matches analyzed words.`, `건수가 다릅니다(${fmt(lr)} 대 ${fmt(mr)}). LIKE는 문자열 패턴, MATCH는 분석한 단어를 찾습니다.`),
+          ],
+          tone: lm > mm * 2 ? 'warn' : 'info',
+        };
+      },
+    },
+    'ad-alert-delay': {
+      kind: 'adRule',
+      inputs: [
+        { id: 'rule', label: t('Response of the rule API', 'rule API 응답'), rows: 5 },
+        { id: 'job', label: t('Response of the job API', 'job API 응답'), rows: 4 },
+      ],
+      steps: [
+        [t('The anomaly detection rule, in Kibana Dev Tools', '이상 탐지 rule 조회 (Kibana Dev Tools)'), 'GET kbn:/api/alerting/rule/<rule id>'],
+        [t('The job it watches', 'rule이 보는 job'), 'GET _ml/anomaly_detectors/<job id>?filter_path=jobs.job_id,jobs.analysis_config.bucket_span'],
+      ],
+      run(v) {
+        const r = json(v.rule);
+        const j = json(v.job);
+        if (!r || typeof r !== 'object' || !r.schedule) throw new Error(t('That does not look like a rule response.', 'rule API 응답 형식이 아닙니다.'));
+        const span = j?.jobs?.[0]?.analysis_config?.bucket_span;
+        if (!span) throw new Error(t('The job response needs analysis_config.bucket_span.', 'job 응답에 analysis_config.bucket_span이 있어야 합니다.'));
+        const secs = (s) => {
+          const m = /^(\d+)(ms|s|m|h|d)$/.exec(String(s).trim());
+          if (!m) throw new Error(t(`Cannot read the interval “${s}”.`, `“${s}” 주기를 읽을 수 없습니다.`));
+          return Number(m[1]) * { ms: 0.001, s: 1, m: 60, h: 3600, d: 86400 }[m[2]];
+        };
+        const every = secs(r.schedule.interval),
+          bucket = secs(span),
+          delay = r.alert_delay?.active ?? 1;
+        const short = every < bucket;
+        return {
+          lines: [
+            t(`Check interval ${r.schedule.interval}, bucket span ${span}, Alert delay ${delay}.`, `check interval ${r.schedule.interval}, bucket span ${span}, Alert delay ${delay}입니다.`),
+            delay > 1 && short
+              ? t('The rule checks more often than buckets are written. In the published 9.6.0 run, a rule like this opened no alert for two anomalous buckets in a row. Set the check interval to the bucket span.', 'bucket이 기록되는 주기보다 rule이 자주 실행됩니다. 공개된 측정 결과(9.6.0)에서 이런 rule은 이상 bucket이 두 번 이어져도 alert를 열지 않았습니다. check interval을 bucket span과 같게 두세요.')
+              : delay > 1
+                ? t('The check interval is not shorter than the bucket span, which is the setting that opened the alert in the published run.', 'check interval이 bucket span보다 짧지 않습니다. 공개된 측정 결과에서 alert가 열린 설정과 같은 조건입니다.')
+                : t('Alert delay is not set, so one anomalous result is enough to open an alert.', 'Alert delay가 없어 이상 결과 한 번으로 alert가 열립니다.'),
+          ],
+          tone: delay > 1 && short ? 'warn' : 'info',
+        };
+      },
+    },
   };
   return checks;
 };

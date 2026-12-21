@@ -45,6 +45,7 @@ window.mythBoard = (t) => {
     ['analysis', t('Nori & synonyms', 'Nori와 동의어')],
     ['rag', t('Korean support & RAG', '한국어 고객 문의와 RAG')],
     ['ops', t('Ingest & alerting', '데이터 수집과 알림')],
+    ['data', t('Storage & upgrades', '저장과 업그레이드')],
   ];
 
   const myths = [
@@ -2071,6 +2072,521 @@ window.mythBoard = (t) => {
       scope: t(
         'Local Kibana 9.6.0, one rule on a 1-minute schedule and an action policy that runs every time. A workflow wrote a document instead of sending mail. Windows without scope ran 120 seconds and the alerting_v2 windows 90 seconds.',
         '로컬 Kibana 9.6.0에서 1분 주기 rule 하나와 매번 실행되는 action policy를 썼습니다. 실제 메일 대신 workflow가 기록한 문서를 셌습니다. scope 생략 window는 120초, alerting_v2 명시 window는 90초였습니다.',
+      ),
+    },
+    {
+      id: 'logsdb-savings',
+      topic: 'data',
+      lab: 'notes',
+      route: notesLab('labs/data/storage-footprint'),
+      notes: 'data/03-storage-footprint',
+      verdict: 'depends',
+      version: 'Elasticsearch 9.6.0',
+      fit: { work: ['ingest'], lang: null, paid: true },
+      sample: { text: t('4 datasets, 100,000 to 300,000 documents each', '데이터셋 4종, 각 10만~30만 건'), small: false },
+      action: t(
+        'Measure the saving against the codec and source mode you run today, not against the default settings.',
+        '절감률은 기본 설정이 아니라 지금 쓰는 codec과 source 모드를 기준으로 다시 재세요.',
+      ),
+      claim: t('Switching to LogsDB cuts log storage by about 60%', 'LogsDB로 바꾸면 로그 저장 용량이 60% 정도 줄어든다'),
+      context: t(
+        "Elastic's documentation says LogsDB can reduce storage by up to 60%, and that figure often goes straight into capacity plans.",
+        'Elastic 문서에 LogsDB로 저장 용량을 최대 60%까지 줄일 수 있다고 나와 있어, 이 수치를 용량 계획에 그대로 쓰는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const s = f.notesRuns.storage.datasets.base;
+        const cut = (from, to) => pct(1 - s.bytes[to] / s.bytes[from]);
+        return t(
+          `On the same 300,000 log documents, LogsDB was ${cut('std', 'logsdb')} smaller than a standard index with the default codec, but only ${cut('std-bc', 'logsdb')} smaller than a standard index that already used best_compression.`,
+          `같은 로그 30만 건에서 LogsDB는 기본 codec의 standard index보다 ${cut('std', 'logsdb')} 작았지만, 이미 best_compression을 쓰는 standard index와 비교하면 ${cut('std-bc', 'logsdb')} 작았습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'data',
+          label: t('Dataset', '데이터셋'),
+          options: [
+            ['base', t('50 hosts', 'host 50개')],
+            ['hicard', t('50,000 hosts', 'host 5만 개')],
+            ['fields200', t('200 fields', '필드 200개')],
+            ['longmsg', t('2 KB messages', 'message 2KB')],
+          ],
+        },
+        {
+          key: 'base',
+          label: t('Compare against', '비교 기준'),
+          options: [
+            ['std-bc', t('standard + best_compression', 'standard + best_compression')],
+            ['std', t('standard, default codec', 'standard, 기본 codec')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const d = f.notesRuns.storage.datasets[s.data];
+        const per = (c) => d.bytes[c] / d.docs;
+        const names = {
+          std: t('standard, default codec', 'standard, 기본 codec'),
+          'std-bc': t('standard + best_compression', 'standard + best_compression'),
+          'std-syn': t('standard + synthetic _source', 'standard + synthetic _source'),
+          logsdb: 'LogsDB',
+          columnar: t('logsdb_columnar (tech preview)', 'logsdb_columnar (tech preview)'),
+        };
+        const base = per(s.base);
+        return [
+          {
+            type: 'bars',
+            title: t('Bytes per document after force merge', 'force merge 뒤 문서당 바이트'),
+            max: per('std'),
+            rows: Object.keys(names).map((c) => {
+              const r = per(c) / base;
+              return {
+                label: names[c],
+                value: per(c),
+                text: fmt(per(c), 2) + ' B',
+                tone: c === s.base ? 'hl' : c === 'logsdb' ? 'good' : undefined,
+                note:
+                  c === s.base
+                    ? t('baseline', '비교 기준')
+                    : r < 1
+                      ? t(`${pct(1 - r)} smaller than the baseline`, `기준보다 ${pct(1 - r)} 작음`)
+                      : t(`${pct(r - 1)} larger than the baseline`, `기준보다 ${pct(r - 1)} 큼`),
+              };
+            }),
+          },
+        ];
+      },
+      why: (f) => {
+        const g = f.notesRuns.storage;
+        return [
+          [
+            'measured',
+            t(
+              `In this run, best_compression alone made a standard index ${pct(1 - g.datasets.base.bytes['std-bc'] / g.datasets.base.bytes.std)} smaller on the 50-host data. The two runs differed by at most ${pct(g.runGap, 2)} per document.`,
+              `이 측정에서는 best_compression만 켜도 host 50개 데이터에서 standard index가 ${pct(1 - g.datasets.base.bytes['std-bc'] / g.datasets.base.bytes.std)} 작아졌습니다. 두 회차의 문서당 바이트 차이는 최대 ${pct(g.runGap, 2)}였습니다.`,
+            ),
+          ],
+          [
+            'docs',
+            t(
+              "Elastic's own figures use different baselines: the logs data stream page says up to 60%, and the index.codec setting says best_compression alone saves up to about 28%. The built-in logs@settings template already sets best_compression.",
+              'Elastic의 공개 수치도 비교 기준이 서로 다릅니다. logs data stream 문서는 최대 60%, index.codec 설정 문서는 best_compression만으로 최대 약 28%를 말합니다. 내장 logs@settings template은 이미 best_compression을 설정합니다.',
+            ),
+          ],
+          [
+            'docs',
+            t(
+              'Synthetic _source is an Enterprise feature in the self-managed subscription table, so sizes were measured with a trial license. logsdb_columnar is a tech preview in 9.5 and 9.6.',
+              '자체 관리형 구독표에서 synthetic _source는 Enterprise 기능이라 크기는 trial 라이선스로 쟀습니다. logsdb_columnar는 9.5와 9.6에서 tech preview입니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'A saving quoted against the default codec overstates what a team already on best_compression will get.',
+              '기본 codec 기준의 절감률을 이미 best_compression을 쓰는 환경에 그대로 쓰면 효과를 크게 잡게 됩니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Local Elasticsearch 9.6.0 single node (4 vCPU, 1 GB heap), trial license, 2026-12-14. Primary store size after force merge divided by the document count, run 2 of 2.',
+        '로컬 Elasticsearch 9.6.0 단일 노드(vCPU 4, JVM heap 1GB), trial 라이선스, 2026년 12월 14일 측정입니다. force merge 뒤 primary 저장 크기를 문서 수로 나눈 값이며 두 회차 중 2회차 결과입니다.',
+      ),
+    },
+    {
+      id: 'field-limit',
+      topic: 'data',
+      lab: 'notes',
+      route: notesLab('labs/data/mappings-and-fields'),
+      notes: 'data/06-mappings-and-fields',
+      verdict: 'partly',
+      version: 'Elasticsearch 9.5.5',
+      fit: { work: ['ingest'], lang: null, basic: true },
+      sample: { text: t('1 document with 1,200 keys, written to 3 targets', '키 1,200개짜리 문서 1건, 대상 3곳'), small: true },
+      action: t(
+        'A 201 does not mean every field is searchable. Check each bulk item for failure_store, and count documents with _ignored.',
+        '201을 받아도 모든 필드가 검색되는 것은 아닙니다. bulk 항목마다 failure_store 값을 보고, _ignored가 있는 문서 수를 확인하세요.',
+      ),
+      claim: t(
+        'A document that goes over the field limit is rejected with an error',
+        '필드 수 한도를 넘는 문서는 오류와 함께 거부된다',
+      ),
+      context: t(
+        'When a document would push the mapping past index.mapping.total_fields.limit (1,000 by default), the client is usually expected to get an error.',
+        '문서 때문에 매핑이 index.mapping.total_fields.limit(기본 1,000)를 넘으면 클라이언트가 오류를 받는다고 보는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const d = f.notesRuns.fieldLimit;
+        return t(
+          `Only the standard index rejected it (${d.standard.status}). The LogsDB index answered ${d.logsdb.status}, mapped ${fmt(d.logsdb.mapped)} of the ${fmt(d.logsdb.sent)} keys and left ${fmt(d.logsdb.ignored)} names in _ignored. The data stream with a failure store also answered ${d.failureStore.status} and kept the document in the failure store.`,
+          `오류로 거부한 것은 standard index(${d.standard.status})뿐이었습니다. LogsDB index는 ${d.logsdb.status}을 돌려주고 키 ${fmt(d.logsdb.sent)}개 중 ${fmt(d.logsdb.mapped)}개만 매핑했으며, 나머지 ${fmt(d.logsdb.ignored)}개는 이름만 _ignored에 남겼습니다. failure store를 켠 data stream도 ${d.failureStore.status}을 돌려주고 문서를 failure store에 보관했습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'target',
+          label: t('Written to', '쓴 대상'),
+          options: [
+            ['standard', t('standard index', 'standard index')],
+            ['logsdb', t('LogsDB index', 'LogsDB index')],
+            ['fs', t('data stream + failure store', 'data stream + failure store')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const d = f.notesRuns.fieldLimit;
+        const sent = d.logsdb.sent;
+        const parts = {
+          standard: [{ label: t(`Rejected with ${d.standard.status}`, `${d.standard.status}으로 거부`), value: sent, tone: 'warn' }],
+          logsdb: [
+            { label: t('Mapped and searchable', '매핑돼 검색 가능'), value: d.logsdb.mapped, tone: 'good' },
+            { label: t('Name only in _ignored', '_ignored에 이름만 남음'), value: d.logsdb.ignored, tone: 'warn' },
+          ],
+          fs: [{ label: t(`Kept in the failure store (${d.failureStore.error})`, `failure store에 보관 (${d.failureStore.error})`), value: sent, tone: 'warn' }],
+        }[s.target];
+        const status = { standard: d.standard.status, logsdb: d.logsdb.status, fs: d.failureStore.status }[s.target];
+        return [
+          {
+            type: 'split',
+            title: t(`Where the ${fmt(sent)} keys went (response ${status})`, `키 ${fmt(sent)}개가 간 곳 (응답 ${status})`),
+            total: sent,
+            parts,
+          },
+        ];
+      },
+      why: (f) => {
+        const d = f.notesRuns.fieldLimit;
+        return [
+          [
+            'measured',
+            t(
+              `The LogsDB index reported ignore_dynamic_beyond_limit = ${d.logsdb.ignoreBeyondLimit} by default. An exists query on a key past the limit returned ${d.logsdb.existsOnUnmapped} documents.`,
+              `LogsDB index의 ignore_dynamic_beyond_limit 기본값은 ${d.logsdb.ignoreBeyondLimit}였습니다. 한도를 넘어 매핑되지 않은 키로 exists 쿼리를 하자 ${d.logsdb.existsOnUnmapped}건이 나왔습니다.`,
+            ),
+          ],
+          [
+            'docs',
+            t(
+              'The limit counts object mappers, multi-fields, aliases and runtime fields, not only leaf fields. ignore_dynamic_beyond_limit defaults to true for logsdb and logsdb_columnar and to false for other modes.',
+              '한도에는 leaf 필드뿐 아니라 object mapping, multi-field, field alias, runtime field도 들어갑니다. ignore_dynamic_beyond_limit은 logsdb와 logsdb_columnar에서 true, 다른 모드에서 false가 기본값입니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'With string keys mapped as text plus keyword, each key takes two fields, which is why fewer than 500 keys fit.',
+              '문자열 키가 text와 keyword 두 필드로 매핑되면 키 하나가 필드 두 개를 쓰므로, 500개 남짓만 들어갔다고 봅니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Local Elasticsearch 9.5.5 single node (1 vCPU, 1 GB heap), Basic license. One document with @timestamp, message and keys attr.k0000 to attr.k1199, written once to each target.',
+        '로컬 Elasticsearch 9.5.5 단일 노드(vCPU 1, JVM heap 1GB), Basic 라이선스입니다. @timestamp, message와 attr.k0000부터 attr.k1199까지 키를 담은 문서 1건을 대상마다 한 번씩 썼습니다.',
+      ),
+    },
+    {
+      id: 'upgrade-deprecations',
+      topic: 'data',
+      lab: 'notes',
+      route: notesLab('labs/change/upgrade-95-96'),
+      notes: 'change/11-upgrade-95-96',
+      verdict: 'false',
+      version: 'Elasticsearch 9.5.7 → 9.6.0',
+      fit: { work: ['search', 'ingest'], lang: null },
+      sample: { text: t('1 node, 1 upgrade', '단일 노드, 업그레이드 1회'), small: true },
+      action: t(
+        'Read the 9.6.0 breaking changes, then roll over and re-PUT your real templates and pipelines on a 9.6.0 test cluster before the production upgrade.',
+        '9.6.0 breaking changes를 읽고, 운영 업그레이드 전에 검증용 9.6.0 클러스터에서 실제 template과 pipeline으로 rollover와 PUT을 해 보세요.',
+      ),
+      claim: t(
+        'If the deprecations API shows no warnings, the upgrade will not change behavior',
+        'deprecations API에 경고가 없으면 업그레이드해도 동작은 바뀌지 않는다',
+      ),
+      context: t(
+        'Before a minor upgrade, teams often run GET _migration/deprecations or open Upgrade Assistant, and go ahead when it is empty.',
+        '마이너 업그레이드 전에 GET _migration/deprecations나 Upgrade Assistant를 확인하고, 경고가 없으면 진행하는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const u = f.notesRuns.upgrade;
+        return t(
+          `The deprecations API returned ${u.deprecationWarnings['9.5.7']} warnings on 9.5.7 and ${u.deprecationWarnings['9.6.0']} on 9.6.0. After the upgrade, ILM stopped managing the lookup index (retry and move returned ${u.lookup.retryStatus}), re-sending a pipeline of about ${fmt(u.pipeline.kb)} KB returned ${u.pipeline.put960[0]}, dense_vector values came back from the fields API in a different form, and two TSDS moved to data stream lifecycle.`,
+          `deprecations API의 경고는 9.5.7에서 ${u.deprecationWarnings['9.5.7']}건, 9.6.0에서도 ${u.deprecationWarnings['9.6.0']}건이었습니다. 그런데 업그레이드 뒤 ILM은 lookup index를 관리하지 않았고(retry와 move 모두 ${u.lookup.retryStatus}), 약 ${fmt(u.pipeline.kb)}KB pipeline을 같은 내용으로 다시 PUT하자 ${u.pipeline.put960[0]}이 돌아왔습니다. dense_vector를 fields API로 읽은 형식도 바뀌었고, TSDS 두 개는 data stream lifecycle로 넘어갔습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'change',
+          label: t('Change', '변경'),
+          options: [
+            ['lookup', t('Lookup index and ILM', 'lookup index와 ILM')],
+            ['pipeline', t('Pipeline over 1 MB', '1MB 넘는 pipeline')],
+            ['vector', t('dense_vector in fields', 'fields의 dense_vector')],
+            ['tsds', t('TSDS lifecycle', 'TSDS lifecycle')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const u = f.notesRuns.upgrade;
+        const kind = (k) => (k === 'string' ? t('string', '문자열') : t('array', '배열'));
+        const vec = (v) => kind(v['1']) + ' / ' + kind(v['2']);
+        const same = (v) => (JSON.stringify(v) === JSON.stringify(u.vector['9.5.7']) ? 1 : 0);
+        const who = (m) => ({ 'Index Lifecycle Management': 'ILM', 'Data stream lifecycle': 'data stream', Unmanaged: t('none', '없음') })[m] || m;
+        const rows = {
+          lookup: [
+            { label: '9.5.7', value: 1, text: u.lookup.deletedByIlmOn957 ? t('ILM deleted it', 'ILM이 삭제') : t('kept', '남음'), note: t('delete phase reached through ILM move', 'ILM move로 delete phase 실행') },
+            { label: '9.6.0', value: 0, tone: 'warn', text: u.lookup.lookupKept ? t('ILM skips it', 'ILM 대상 아님') : t('deleted', '삭제'), note: t(`retry ${u.lookup.retryStatus}, move ${u.lookup.moveStatus}; a plain index with the same policy was ${u.lookup.plainDeleted ? 'deleted' : 'kept'}`, `retry ${u.lookup.retryStatus}, move ${u.lookup.moveStatus}. 같은 policy의 일반 index는 ${u.lookup.plainDeleted ? '삭제됨' : '남음'}`) },
+          ],
+          pipeline: [
+            { label: '9.5.7', value: 1, text: 'PUT ' + u.pipeline.put957, note: t(`about ${fmt(u.pipeline.kb)} KB`, `약 ${fmt(u.pipeline.kb)}KB`) },
+            { label: '9.6.0', value: 0, tone: 'warn', text: 'PUT ' + u.pipeline.put960[0], note: t(`the existing pipeline still ran in _simulate (${u.pipeline.simulate960})`, `기존 pipeline의 _simulate는 정상(${u.pipeline.simulate960})`) },
+          ],
+          vector: [
+            { label: '9.5.7', value: 1, text: vec(u.vector['9.5.7']), note: t('documents 1 / 2: a base64 string or a number array', '문서 1 / 2: base64 문자열 또는 숫자 배열') },
+            { label: '9.6.0', value: same(u.vector['9.6.0']), tone: 'warn', text: vec(u.vector['9.6.0']) },
+            { label: t('9.6.0, format: binary', '9.6.0, format: binary'), value: same(u.vector.binary), text: vec(u.vector.binary) },
+          ],
+          tsds: [
+            { label: t('No lifecycle, 9.5.7', 'lifecycle 없음, 9.5.7'), value: 1, text: who(u.tsds.unmanaged['9.5.7']) },
+            { label: t('No lifecycle, 9.6.0', 'lifecycle 없음, 9.6.0'), value: u.tsds.unmanaged['9.6.0'] === u.tsds.unmanaged['9.5.7'] ? 1 : 0, tone: 'warn', text: who(u.tsds.unmanaged['9.6.0']), note: 'managed_by: ' + u.tsds.unmanaged['9.6.0'] },
+            { label: t('prefer_ilm false, 9.5.7', 'prefer_ilm false, 9.5.7'), value: 1, text: who(u.tsds.preferFalse['9.5.7']) },
+            { label: t('prefer_ilm false, 9.6.0', 'prefer_ilm false, 9.6.0'), value: u.tsds.preferFalse['9.6.0'] === u.tsds.preferFalse['9.5.7'] ? 1 : 0, tone: 'warn', text: who(u.tsds.preferFalse['9.6.0']), note: 'managed_by: ' + u.tsds.preferFalse['9.6.0'] },
+          ],
+        }[s.change];
+        return [
+          {
+            type: 'bars',
+            title: t('Deprecation warnings', 'deprecations API 경고 수'),
+            max: 1,
+            rows: ['9.5.7', '9.6.0'].map((v) => ({ label: v, value: u.deprecationWarnings[v], text: t(`${u.deprecationWarnings[v]}`, `${u.deprecationWarnings[v]}건`) })),
+          },
+          {
+            type: 'bars',
+            title: t('Same behavior as 9.5.7? (full bar = same)', '9.5.7과 같은 동작인가 (막대가 차면 같음)'),
+            max: 1,
+            rows,
+          },
+        ];
+      },
+      why: (f) => {
+        const u = f.notesRuns.upgrade;
+        return [
+          [
+            'measured',
+            t(
+              'On 9.6.0, a TSDS whose template set prefer_ilm to false without a lifecycle moved from its ILM policy, which had a delete phase, to data stream lifecycle.',
+              '9.6.0에서는 template에 prefer_ilm false만 두고 lifecycle을 정하지 않은 TSDS가, delete phase가 있는 ILM policy에서 data stream lifecycle로 넘어갔습니다.',
+            ),
+          ],
+          [
+            'docs',
+            t(
+              'All four are listed under 9.6.0 in the Elasticsearch breaking changes. TSDS lifecycle and pipeline size have settings that restore the old behavior; lookup indices do not. The changelog says the minimum lifecycle only rolls over and merges, with no retention.',
+              '네 가지 모두 Elasticsearch breaking changes의 9.6.0 항목에 있습니다. TSDS lifecycle과 pipeline 크기는 예전 동작으로 되돌리는 설정이 있지만, lookup index는 없습니다. changelog에 따르면 minimum lifecycle은 rollover와 merge만 하고 retention은 하지 않습니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'An empty deprecations response only says that no deprecated settings or usage were found. It is not a list of behavior changes.',
+              'deprecations API가 비어 있다는 것은 deprecated 설정이나 사용을 찾지 못했다는 뜻일 뿐, 동작 변경 목록이 아닙니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Local self-managed single node, 2026-12-14. Elasticsearch 9.5.7 was stopped and 9.6.0 started on the same data path, with security and ML off. The format: binary result is from a rerun of the same steps. No rolling upgrade, multiple nodes, Kibana or integrations.',
+        '2026년 12월 14일 로컬 self-managed 단일 노드에서 9.5.7을 멈추고 같은 data path로 9.6.0을 띄웠습니다. security와 ML은 껐습니다. format: binary 결과는 같은 절차를 다시 실행한 기록입니다. rolling upgrade, 여러 노드, Kibana와 integration은 다루지 않았습니다.',
+      ),
+    },
+    {
+      id: 'esql-like',
+      topic: 'es',
+      lab: 'notes',
+      route: notesLab('labs/search/esql'),
+      notes: 'search/03-esql',
+      verdict: 'false',
+      version: 'Elasticsearch 9.5.7',
+      fit: { work: ['search', 'ingest'], lang: null, basic: true },
+      sample: { text: t('10 runs per query, 2 rounds', '쿼리마다 10회, 2회차'), small: false },
+      action: t(
+        'To find words in a text field, use MATCH or MATCH_PHRASE, and check with profile which operators the condition runs in.',
+        'text 필드에서 단어를 찾을 때는 MATCH나 MATCH_PHRASE를 쓰고, profile로 조건이 어떤 operator에서 처리되는지 확인하세요.',
+      ),
+      claim: t(
+        'In ES|QL, LIKE and MATCH take about the same time when they return the same rows',
+        'ES|QL에서 같은 건수를 돌려준다면 LIKE와 MATCH의 속도도 비슷하다',
+      ),
+      context: t(
+        'LIKE "*phrase*" in a WHERE clause is a common way to look for text in log messages with ES|QL.',
+        'ES|QL로 로그 메시지에서 문구를 찾을 때 WHERE 절에 LIKE "*문구*"를 쓰는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const d = f.notesRuns.esql.match_only_text;
+        return t(
+          `All three conditions returned ${fmt(d.like.count)} rows on the match_only_text index. The median was ${fmt(d.like.ms[0])} ms for LIKE "*pool exhausted*" and ${fmt(d.match.ms[0])} ms for MATCH with AND.`,
+          `match_only_text index에서 세 조건 모두 ${fmt(d.like.count)}건을 돌려줬습니다. 중앙값은 LIKE "*pool exhausted*"가 ${fmt(d.like.ms[0])}ms, AND로 쓴 MATCH가 ${fmt(d.match.ms[0])}ms였습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'field',
+          label: t('Field type', '필드 타입'),
+          options: [
+            ['match_only_text', 'match_only_text'],
+            ['text', 'text'],
+          ],
+        },
+        { key: 'run', label: t('Round', '회차'), options: [['1', t('Round 1', '1회차')], ['2', t('Round 2', '2회차')]] },
+      ],
+      chart: (f, s) => {
+        const d = f.notesRuns.esql[s.field];
+        const i = Number(s.run) - 1;
+        const names = {
+          like: 'LIKE "*pool exhausted*"',
+          match: t('MATCH, operator AND', 'MATCH, operator AND'),
+          match_phrase: 'MATCH_PHRASE',
+        };
+        return [
+          {
+            type: 'bars',
+            title: t(`Median time over ${d.like.runs} runs (ms)`, `${d.like.runs}회 측정 중앙값 (ms)`),
+            max: Math.max(...Object.keys(names).map((k) => d[k].ms[i])),
+            rows: Object.keys(names).map((k) => ({
+              label: names[k],
+              value: d[k].ms[i],
+              text: fmt(d[k].ms[i], d[k].ms[i] % 1 ? 1 : 0) + ' ms',
+              tone: k === 'like' ? 'warn' : 'good',
+              note: t(`${fmt(d[k].count)} rows`, `${fmt(d[k].count)}건`),
+            })),
+          },
+        ];
+      },
+      why: () => [
+        [
+          'docs',
+          t(
+            'Since 8.18 and 9.0, LIKE can be pushed down to Lucene, but a leading wildcard can still be expensive. match_only_text stores no positions, so a phrase check reads _source.',
+            '8.18과 9.0부터 LIKE도 Lucene으로 넘길 수 있지만, 앞에 와일드카드가 붙으면 비용이 클 수 있습니다. match_only_text는 위치 정보를 저장하지 않아 구를 확인할 때 _source를 읽습니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'The same row count does not mean the same result. LIKE matches a character pattern, MATCH with AND matches both words in any order, and MATCH_PHRASE matches the analyzed phrase. "exhausted pool" would match only MATCH with AND.',
+            '건수가 같다고 결과가 같은 것은 아닙니다. LIKE는 문자열 패턴, AND로 쓴 MATCH는 순서와 관계없이 두 단어, MATCH_PHRASE는 분석한 구를 찾습니다. "exhausted pool"은 이 중 AND로 쓴 MATCH에만 맞습니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'The two indices differ in document count as well as field type, so do not read the gap between the rows as the effect of the field type alone.',
+            '두 index는 필드 타입뿐 아니라 문서 수도 달라서, 두 필드 타입 사이의 차이를 필드 타입만의 효과로 보면 안 됩니다.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Local Elasticsearch 9.5.7 single node (1 vCPU, 1 GB heap), Basic license, security off. Median of 10 runs after 2 warm-ups, in two rounds. The match_only_text index lab-logs holds 1 million log documents and the text index lab-map-dynamic 300,000.',
+        '로컬 Elasticsearch 9.5.7 단일 노드(vCPU 1, JVM heap 1GB), Basic 라이선스, 보안 끔 환경입니다. 2회 예열 뒤 10회 잰 중앙값을 두 회차로 남겼습니다. match_only_text index lab-logs는 로그 100만 건, text index lab-map-dynamic은 30만 건입니다.',
+      ),
+    },
+    {
+      id: 'ad-alert-delay',
+      topic: 'ops',
+      lab: 'notes',
+      route: notesLab('labs/anomaly-detection/alert-ingested'),
+      notes: 'ml/anomaly-detection/06-operations',
+      verdict: 'depends',
+      version: 'Elastic Cloud Hosted 9.6.0',
+      fit: { work: ['alerting'], lang: null, paid: true },
+      sample: { text: t('2 rules, 1 pair of anomalous buckets', 'rule 2개, 이어진 이상 bucket 1쌍'), small: true },
+      action: t(
+        'On a rule with Alert delay, set the check interval to the job’s bucket span and confirm in the rule’s run history that an alert opens.',
+        'Alert delay를 쓰는 rule은 check interval을 job의 bucket span과 같게 두고, rule 실행 기록에서 alert가 실제로 열리는지 확인하세요.',
+      ),
+      claim: t(
+        'With Alert delay set to 2, two anomalous buckets in a row raise an alert',
+        'Alert delay를 2로 두면 이상 bucket이 두 번 이어질 때 알림이 온다',
+      ),
+      context: t(
+        'Alert delay is a common setting on anomaly detection rules for skipping one-off spikes.',
+        '한 번 튀고 마는 spike를 거르려고 이상 탐지 rule에 Alert delay를 거는 경우가 많습니다.',
+      ),
+      takeaway: (f) => {
+        const a = f.notesRuns.alertDelay;
+        const [b1, b2] = a.buckets.filter((b) => b.at === '12:20' || b.at === '12:25');
+        const five = a.fiveMinute.find((e) => e.state === 'new');
+        const late = a.oneMinute.filter((e) => e.state === 'new' && e.at >= b1.ingested);
+        return t(
+          `The ${b1.at} and ${b2.at} buckets scored ${b1.score} and ${b2.score}, both above severity 25. The rule checking every 5 minutes opened an alert at ${five.at}. The rule checking every minute opened ${late.length ? late.length : 'none'} for them.`,
+          `${b1.at}, ${b2.at} bucket의 score는 ${b1.score}, ${b2.score}로 둘 다 severity 25를 넘었습니다. 5분마다 실행한 rule은 ${five.at}에 alert를 열었지만, 1분마다 실행한 rule은 ${late.length ? late.length + '건 열었습니다' : '열지 않았습니다'}.`,
+        );
+      },
+      controls: [
+        {
+          key: 'every',
+          label: t('Check interval', 'check interval'),
+          options: [
+            ['5', t('5 minutes (= bucket span)', '5분 (= bucket span)')],
+            ['1', t('1 minute', '1분')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const a = f.notesRuns.alertDelay;
+        const events = s.every === '5' ? a.fiveMinute : a.oneMinute;
+        const from = a.buckets.find((b) => b.at === '12:20').ingested;
+        const after = events.filter((e) => e.at >= from);
+        const state = (e) => (e.state === 'new' ? t('alert opened', 'alert 열림') : t('recovered', 'recovered'));
+        return [
+          {
+            type: 'bars',
+            title: t('Bucket score (severity 25 or more counts as anomalous)', 'bucket score (severity 25 이상이 이상)'),
+            max: 60,
+            rows: a.buckets
+              .filter((b) => b.at >= '12:15' && b.at <= '12:35')
+              .map((b) => ({
+                label: b.at,
+                value: b.score,
+                text: fmt(b.score, 1),
+                tone: b.score >= 25 ? 'warn' : undefined,
+                note: t(`result written at ${b.ingested}`, `결과 기록 ${b.ingested}`),
+              })),
+          },
+          {
+            type: 'bars',
+            title: t(`Alerts from the rule checking every ${s.every} minute${s.every === '1' ? '' : 's'}, after the 12:20 result was written (${from})`, `${s.every}분 주기 rule의 alert (12:20 결과가 기록된 ${from} 이후)`),
+            max: 1,
+            rows: after.length
+              ? after.map((e) => ({ label: e.at, value: 1, text: state(e), tone: e.state === 'new' ? 'warn' : 'good' }))
+              : [{ label: t('Until 12:36', '12:36까지'), value: 0, text: t('none', '없음') }],
+          },
+        ];
+      },
+      why: (f) => {
+        const a = f.notesRuns.alertDelay;
+        const r = a.renormalized[0];
+        const first = a.oneMinute.find((e) => e.state === 'new');
+        return [
+          [
+            'measured',
+            t(
+              `The 1-minute rule opened one alert, at ${first.at}, right after it was created. When renormalization lowered the ${r.at} bucket from ${r.first} to ${r.later}, its event.ingested stayed at the time it was first written.`,
+              `1분 주기 rule이 연 alert는 만든 직후 ${first.at}의 한 건뿐이었습니다. renormalization으로 ${r.at} bucket의 score가 ${r.first}에서 ${r.later}로 내려가도 event.ingested는 처음 기록된 시각 그대로였습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'From 9.6, the rule evaluates only results written after its previous run, while Alert delay counts consecutive runs that found an anomaly. With a 1-minute check on a 5-minute bucket, the runs in between find nothing and the count starts over.',
+              '9.6부터 rule은 지난 실행 뒤에 새로 기록된 결과만 평가하고, Alert delay는 이상을 찾은 실행이 몇 번 이어졌는지 셉니다. 5분 bucket을 1분마다 확인하면 그 사이 실행은 아무것도 찾지 못해 횟수가 처음부터 다시 시작된다고 봅니다.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Elastic Cloud Hosted 9.6.0, 2026-12-14. One high_mean job with a 5-minute bucket span and two Bucket rules with severity 25 and Alert delay 2, checking every 1 and 5 minutes. The 5-minute rule was created at 12:15, after the earlier pair of anomalous buckets.',
+        '2026년 12월 14일 Elastic Cloud Hosted 9.6.0입니다. bucket span 5분인 high_mean job 하나에 severity 25, Alert delay 2인 Bucket rule을 check interval 1분과 5분으로 걸었습니다. 5분 rule은 앞선 이상 bucket 쌍이 지나간 12:15에 만들었습니다.',
       ),
     },
   ];
