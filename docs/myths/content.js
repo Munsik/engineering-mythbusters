@@ -338,7 +338,7 @@ window.mythBoard = (t) => {
       notes: 'search/07-context-assembly',
       verdict: 'depends',
       version: "Elasticsearch 9.6.0",
-      fit: { work: ['search', 'rag'], lang: 'en' },
+      fit: { work: ['search', 'rag'], lang: 'en', budget: true },
       mine: [
         { key: 'ms', mode: 'floor', unit: 'ms', label: t('My response-time budget', '내 응답시간 예산'), from: 'budget' },
         { key: 'k', mode: 'exact', unit: '', label: t('Results my app shows or passes on', '앱이 보여 주거나 넘기는 결과 수') },

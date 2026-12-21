@@ -163,6 +163,7 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
       assert.ok(Array.isArray(m.fit?.work) && m.fit.work.length, m.id + ' fit.work');
       for (const w of m.fit.work) assert.ok(['search', 'rag', 'ingest', 'alerting'].includes(w), m.id + ' work ' + w);
       assert.ok([null, 'en', 'ko'].includes(m.fit.lang), m.id + ' fit.lang');
+      if ((m.mine || []).some((c) => c.from === 'budget')) assert.equal(m.fit.budget, true, m.id + ' budget fit');
       for (const e of m.fit.eps || []) assert.ok(m.controls.find((c) => c.key === 'rate')?.options.some(([v]) => v === e) || m.id === 'udp-buffer', m.id + ' eps ' + e);
       for (const cfg of m.mine || []) {
         const c = m.controls.find((x) => x.key === cfg.key);

@@ -73,6 +73,8 @@ const assert = require('node:assert/strict');
       await p.click('[data-myth="deadline"]');
       await p.click('.mythGuess button >> nth=0');
       assert.equal(await p.getAttribute('[data-key="ms"][data-value="50"]', 'aria-pressed'), 'true', 'budget snaps to 50 ms');
+      assert.equal(await p.inputValue('[data-mine="ms"]'), '300', 'budget prefilled');
+      assert.match(await p.innerText('.fitBox'), /300/, 'fit box explains the budget');
       await p.fill('[data-mine="ms"]', '3');
       await p.click('[data-mine-go="ms"]');
       assert.equal(await p.getAttribute('[data-key="ms"][data-value="50"]', 'aria-pressed'), 'true', 'out of range keeps the view');

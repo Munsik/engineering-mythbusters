@@ -562,6 +562,7 @@ ${saved[m.id] && m.action ? `<span class="act">${esc(m.action)}</span>` : ''}</l
   let facts;
   function card(focus) {
     const m = current;
+    stateOf(m);
     const box = $('mythCard');
     const i = visible().indexOf(m);
     const guess = saved[m.id];
