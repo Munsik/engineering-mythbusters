@@ -322,7 +322,7 @@ window.mountGuide = () => {
     if (window.mythBoard) {
       // One claim per topic, plus the deadline question that cuts across all of them.
       const { myths, topics } = window.mythBoard(t);
-      const picks = ['rerank-depth', 'deadline', 'int8-disk', 'nori-enough'];
+      const picks = ['rerank-depth', 'int8-disk', 'synonym-live', 'ack-complete'];
       const box = $('mythTeaser');
       box.querySelector('ul').innerHTML = picks
         .map((id) => {

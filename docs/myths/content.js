@@ -36,10 +36,15 @@ window.mythBoard = (t) => {
     rerank: t('hybrid plus reranker', '하이브리드 + reranking'),
   };
 
+  // Experiments recorded in Engineering Notes, pinned to the commit notes-facts.json was built from.
+  const notesLab = (path) => 'https://github.com/Munsik/engineering-notes/tree/8261b4abce6278db30227b168e53723195e7247f/' + path;
+
   const topics = [
     ['quality', t('Search quality', '검색 품질')],
     ['es', t('Elasticsearch setup', 'Elasticsearch 구성')],
+    ['analysis', t('Nori & synonyms', 'Nori와 동의어')],
     ['rag', t('Korean support & RAG', '한국어 상담과 RAG')],
+    ['ops', t('Ingest & alerting', '수집과 알림')],
   ];
 
   const myths = [
@@ -48,7 +53,7 @@ window.mythBoard = (t) => {
       topic: 'quality',
       lab: '001',
       route: 'reranking.html?base=30&window=50',
-      notes: '12-context-metrics',
+      notes: 'search/12-context-metrics',
       verdict: 'false',
       claim: t(
         'Reranking more candidates always gives better results',
@@ -142,7 +147,7 @@ window.mythBoard = (t) => {
       topic: 'quality',
       lab: '002',
       route: 'retrieval/?id=800',
-      notes: '06-retrieval-layer',
+      notes: 'search/06-retrieval-layer',
       verdict: 'false',
       claim: t(
         'A reranker can find documents that keyword search missed',
@@ -229,7 +234,7 @@ window.mythBoard = (t) => {
       topic: 'quality',
       lab: '002',
       route: 'retrieval/?id=834#explorer',
-      notes: '06-retrieval-layer',
+      notes: 'search/06-retrieval-layer',
       verdict: 'partly',
       claim: t(
         'Hybrid search is at least as good as the better of keyword and vector search',
@@ -309,7 +314,7 @@ window.mythBoard = (t) => {
       topic: 'quality',
       lab: 'budget',
       route: 'retrieval/?view=scenario&k=5&ms=10',
-      notes: '07-context-assembly',
+      notes: 'search/07-context-assembly',
       verdict: 'depends',
       claim: t(
         'Just pick the search method with the best average score',
@@ -399,7 +404,7 @@ window.mythBoard = (t) => {
       topic: 'quality',
       lab: '010',
       route: 'native/?lab=010',
-      notes: '12-context-metrics',
+      notes: 'search/12-context-metrics',
       verdict: 'false',
       claim: t(
         'Reranking only pays off if you apply it to every query',
@@ -493,7 +498,7 @@ window.mythBoard = (t) => {
       topic: 'es',
       lab: '011',
       route: 'hybrid/',
-      notes: '06-retrieval-layer',
+      notes: 'search/06-retrieval-layer',
       verdict: 'partly',
       claim: t(
         'Hybrid search does not work on a Basic license',
@@ -586,6 +591,7 @@ window.mythBoard = (t) => {
       topic: 'es',
       lab: '011',
       route: 'hybrid/?q=507#detail',
+      notes: 'search/06-retrieval-layer',
       verdict: 'false',
       claim: t(
         'If your app and Elasticsearch rank RRF results differently, one of them is wrong',
@@ -674,7 +680,7 @@ window.mythBoard = (t) => {
       topic: 'es',
       lab: 'es',
       route: 'native/',
-      notes: '06-retrieval-layer',
+      notes: 'search/06-retrieval-layer',
       verdict: 'unproven',
       claim: t('Linear fusion beats RRF', '하이브리드 검색에서는 Linear가 RRF보다 낫다'),
       context: t(
@@ -747,7 +753,7 @@ window.mythBoard = (t) => {
       topic: 'es',
       lab: '005',
       route: 'native/?lab=005&id=198',
-      notes: '08-model-dependency',
+      notes: 'search/06-retrieval-layer',
       verdict: 'true',
       claim: t(
         'Compressing vectors to int8 barely changes the results',
@@ -842,7 +848,7 @@ window.mythBoard = (t) => {
       topic: 'es',
       lab: '005',
       route: 'native/?lab=005',
-      notes: '08-model-dependency',
+      notes: 'search/06-retrieval-layer',
       verdict: 'false',
       claim: t(
         'int8 quantization cuts vector disk usage to a quarter',
@@ -923,7 +929,7 @@ window.mythBoard = (t) => {
       topic: 'es',
       lab: '006',
       route: 'native/?lab=006&id=1',
-      notes: '02-query-dsl',
+      notes: 'search/06-retrieval-layer',
       verdict: 'false',
       claim: t(
         'Filtering after a vector search gives the same results',
@@ -997,11 +1003,316 @@ window.mythBoard = (t) => {
       ),
     },
     {
+      id: 'model-swap',
+      topic: 'es',
+      lab: 'notes',
+      route: notesLab('labs/search/model-dependency'),
+      notes: 'search/08-model-dependency',
+      verdict: 'false',
+      claim: t(
+        'If the dimensions match, you can point inference_id at a new model',
+        '차원이 같은 임베딩 모델이면 inference_id만 바꿔 써도 된다',
+      ),
+      context: t(
+        'From 9.3 the inference_id of a semantic_text field can be changed with a mapping update, which makes a model swap without reindexing tempting.',
+        '9.3부터 semantic_text의 inference_id를 mapping 수정으로 바꿀 수 있어서, 재색인 없이 모델만 바꾸고 싶어집니다.',
+      ),
+      takeaway: (f) => {
+        const m = f.notesRuns.modelSwap;
+        return t(
+          `The mapping update from jina-embeddings-v3 to v5 small, both 1024 dimensions, was accepted. The right section ranked first for ${pct(m.before.section)} of questions before and ${pct(m.swapped.section)} after. Reindexing into a new index with v5 small gave ${pct(m.reindexed.section)}.`,
+          `jina-embeddings-v3로 색인한 index의 inference_id를 같은 1024차원인 v5 small로 바꾸는 요청은 성공했습니다. 정답 절이 1위인 질문 비율은 ${pct(m.before.section)}에서 ${pct(m.swapped.section)}로 떨어졌습니다. 새 index에 v5 small로 다시 색인하면 ${pct(m.reindexed.section)}였습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'unit',
+          label: t('Ranked first', '1위 기준'),
+          options: [
+            ['section', t('Right section', '정답 절')],
+            ['document', t('Right document', '정답 문서')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const m = f.notesRuns.modelSwap;
+        return [
+          {
+            type: 'bars',
+            title: s.unit === 'section'
+              ? t('Questions with the right section first', '정답 절이 1위인 질문 비율')
+              : t('Questions with the right document first', '정답 문서가 1위인 질문 비율'),
+            max: 1,
+            rows: [
+              ['before', t('Indexed and searched with v3', 'v3로 색인하고 v3로 검색'), ''],
+              ['swapped', t('inference_id switched to v5 small', 'inference_id만 v5 small로 변경'), 'warn'],
+              ['reindexed', t('New index built with v5 small', '새 index에 v5 small로 재색인'), 'good'],
+            ].map(([k, label, tone]) => ({ label, value: m[k][s.unit], text: pct(m[k][s.unit]), tone })),
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            'No error or warning appeared. Switching a 768-dimension index to the 1024-dimension model was rejected, so only a dimension mismatch is caught.',
+            '오류나 경고는 없었습니다. 768차원 index를 1024차원 모델로 바꾸려 했을 때만 요청이 거부됐습니다. 차원이 다를 때만 막힙니다.',
+          ),
+        ],
+        [
+          'docs',
+          t(
+            'Elastic documents that the new endpoint must be compatible with the embeddings already indexed, which usually means the same model.',
+            'Elastic 문서는 이미 색인된 embedding과 호환되는 endpoint, 보통은 같은 모델일 때만 바꾸라고 안내합니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Two models with the same dimensions still map text into different vector spaces. To change models, build a new index and switch an alias.',
+            '차원이 같아도 모델이 다르면 벡터 공간이 다릅니다. 모델을 바꿀 때는 새 index에 다시 색인하고 alias를 전환하세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Elastic Cloud Hosted 9.5.5 with Jina models on EIS. 65 sections of a fictional internal IT manual.',
+        'Elastic Cloud Hosted 9.5.5, EIS의 Jina 모델, 가상의 사내 IT 운영 매뉴얼 65개 절로 측정했습니다.',
+      ),
+    },
+    {
+      id: 'synonym-live',
+      topic: 'analysis',
+      lab: 'notes',
+      route: notesLab('labs/search/synonyms'),
+      notes: 'search/05-synonyms',
+      verdict: 'partly',
+      claim: t(
+        'A Synonyms API update shows up in every search right away',
+        'Synonyms API로 rule을 바꾸면 모든 검색에 바로 반영된다',
+      ),
+      context: t(
+        'Synonym sets reload without a reindex, so the change feels instant.',
+        '동의어 set은 재색인 없이 다시 읽히기 때문에 바꾸면 바로 끝난다고 생각하기 쉽습니다.',
+      ),
+      takeaway: (f) => {
+        const l = f.notesRuns.synonyms.live;
+        return t(
+          `Right after adding galaxy ↔ 갤럭시, a _search with size 10 found ${l.searchAfter} document, but the same _count request as before still returned ${l.countAfter}. After clearing the request cache, _count returned ${l.countAfterClear}.`,
+          `갤럭시 ↔ galaxy rule을 추가한 직후 size 10인 _search는 ${l.searchAfter}건을 찾았습니다. 그런데 추가 전과 같은 본문의 _count는 계속 ${l.countAfter}건이었습니다. request cache를 지우자 _count도 ${l.countAfterClear}건이 됐습니다.`,
+        );
+      },
+      chart: (f) => {
+        const l = f.notesRuns.synonyms.live;
+        const n = (v) => t(v + (v === 1 ? ' doc' : ' docs'), v + '건');
+        return [
+          {
+            type: 'bars',
+            title: t('Documents found for galaxy', 'galaxy로 찾은 문서 수'),
+            max: 1,
+            rows: [
+              { label: t('_count, before the rule', '_count, rule 추가 전'), value: l.countBefore, text: n(l.countBefore) },
+              { label: t('_search size 10, after the rule', '_search size 10, 추가 직후'), value: l.searchAfter, text: n(l.searchAfter), tone: 'good' },
+              { label: t('_count, after the rule', '_count, 추가 직후'), value: l.countAfter, text: n(l.countAfter), tone: 'warn' },
+              { label: t('_count, cache cleared', '_count, cache 삭제 후'), value: l.countAfterClear, text: n(l.countAfterClear), tone: 'good' },
+            ],
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `The index request cache hit count went from ${f.notesRuns.synonyms.live.cacheHitsBefore} to ${f.notesRuns.synonyms.live.cacheHitsAfter} when that _count ran again, so the old answer came from the cache.`,
+            `추가 직후 같은 _count를 보내자 index의 request cache hit_count가 ${f.notesRuns.synonyms.live.cacheHitsBefore}에서 ${f.notesRuns.synonyms.live.cacheHitsAfter}로 올랐습니다. 예전 결과를 cache에서 돌려준 것입니다.`,
+          ),
+        ],
+        [
+          'docs',
+          t(
+            'The shard request cache keys on the request body and is invalidated on refresh. Reloading a search analyzer changes neither.',
+            'shard request cache는 요청 본문을 키로 쓰고 refresh로 내용이 바뀔 때 무효화됩니다. search analyzer를 다시 읽어도 둘 다 그대로입니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Screens that read counts or facets with size: 0 should clear the request cache of that index after a synonym change.',
+            '결과 건수나 facet을 size 0 요청으로 받는 화면이라면, 동의어를 바꾼 뒤 그 index의 request cache를 지우세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Elastic Cloud Hosted 9.5.5 through the Kibana console, on a small test index with one synonym set.',
+        'Elastic Cloud Hosted 9.5.5에서 Kibana console로 실행했습니다. 동의어 set 하나를 쓰는 작은 시험용 index입니다.',
+      ),
+    },
+    {
+      id: 'synonym-strict',
+      topic: 'analysis',
+      lab: 'notes',
+      route: notesLab('labs/search/synonyms'),
+      notes: 'search/05-synonyms',
+      verdict: 'false',
+      claim: t(
+        'With lenient: false, a synonym rule the analyzer cannot handle is rejected',
+        'lenient: false로 두면 처리할 수 없는 synonym rule은 저장되지 않는다',
+      ),
+      context: t(
+        'lenient: true drops bad rules silently, so false sounds like the safe setting.',
+        'lenient: true는 처리하지 못한 rule을 조용히 버리니, false로 두면 안전할 것 같습니다.',
+      ),
+      takeaway: (f) => {
+        const s = f.notesRuns.synonyms.strict;
+        return t(
+          `Adding 그리고, 그러나, which Nori removes entirely, returned "${s.putResult}" and the set kept ${s.rulesStored} rules. Search kept working on the old analyzer. After closing and reopening the index it went ${s.healthAfterReopen}, stayed ${s.healthAfterDelete} after deleting the rule, and only came back after another close and open.`,
+          `Nori가 통째로 지우는 "그리고, 그러나" rule을 넣어도 응답은 "${s.putResult}"였고 set에는 rule ${s.rulesStored}개가 저장됐습니다. 검색은 이전 analyzer로 계속 동작했습니다. index를 닫았다 열자 ${s.healthAfterReopen.toUpperCase()}가 됐고, 잘못된 rule을 지워도 ${s.healthAfterDelete.toUpperCase()}였습니다. 한 번 더 닫았다 열어야 돌아왔습니다.`,
+        );
+      },
+      chart: (f) => {
+        const s = f.notesRuns.synonyms.strict;
+        const state = (h) => ({ text: h.toUpperCase(), value: h === 'green' ? 1 : 0, tone: h === 'green' ? 'good' : 'warn' });
+        return [
+          {
+            type: 'bars',
+            title: t('Index state at each step (a full bar means searchable)', '단계별 index 상태 (막대가 차면 검색 가능)'),
+            max: 1,
+            rows: [
+              { label: t('Bad rule saved', '잘못된 rule 저장 직후'), value: 1, text: t('searchable, old analyzer', '검색됨, 이전 analyzer'), tone: 'good' },
+              { label: t('Index closed and reopened', 'index를 닫았다 다시 열기'), ...state(s.healthAfterReopen) },
+              { label: t('Bad rule deleted', '잘못된 rule 삭제'), ...state(s.healthAfterDelete) },
+              { label: t('Closed and reopened again', '한 번 더 닫았다 열기'), ...state(s.healthAfterSecondReopen) },
+            ],
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `The response only reported the problem inside reload_analyzers_details, as ${f.notesRuns.synonyms.strict.reloadFailed} failed shard.`,
+            `문제는 응답의 reload_analyzers_details 안에 실패 shard ${f.notesRuns.synonyms.strict.reloadFailed}개로만 표시됐습니다.`,
+          ),
+        ],
+        [
+          'measured',
+          t(
+            `A node restart or shard relocation reopens the index the same way. With decompound_mode mixed and lenient: false, the index was ${f.notesRuns.synonyms.mixedStrict.toUpperCase()} right after creation.`,
+            `노드 재시작이나 shard 재배치도 index를 다시 여는 것과 같습니다. decompound_mode가 mixed이고 lenient가 false인 index는 만들자마자 ${f.notesRuns.synonyms.mixedStrict.toUpperCase()}였습니다.`,
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Keep production at lenient: true and validate each rule on a separate index before adding it to the live set.',
+            '운영 index는 lenient: true로 두고, rule을 운영 set에 넣기 전에 별도 index에서 먼저 검증하세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Local Elasticsearch 9.5.7 single node with analysis-nori. Closing and reopening the index stands in for a restart.',
+        '로컬 Elasticsearch 9.5.7 단일 노드, analysis-nori. index를 닫았다 여는 것으로 재시작 상황을 재현했습니다.',
+      ),
+    },
+    {
+      id: 'nori-modes',
+      topic: 'analysis',
+      lab: 'notes',
+      route: notesLab('labs/replay'),
+      notes: 'search/04-korean-analysis',
+      verdict: 'partly',
+      claim: t(
+        'Nori decompound_mode does not change what search finds',
+        'Nori decompound_mode는 무엇을 골라도 검색 결과가 같다',
+      ),
+      context: t(
+        'The modes only seem to change how tokens look, so the choice gets little attention.',
+        '모드 차이는 토큰 모양 정도라서 결과에는 영향이 없다고 넘기기 쉽습니다.',
+      ),
+      takeaway: (f) => {
+        const n = f.notesRuns.nori;
+        const same = n.queries.filter((q) => new Set(['discard', 'mixed', 'none'].map((m) => n.match[q][m])).size === 1).length;
+        const p = n.match['휴대폰'];
+        const grow = n.titleBytes[0].mixed / n.titleBytes[0].discard - 1;
+        return t(
+          `Across 100,000 products, ${same} of ${n.queries.length} queries returned the same count in discard, mixed and none. 휴대폰 matched ${fmt(p.discard)} in discard against ${fmt(p.mixed)} in the other two, with ${fmt(n.truth['휴대폰'])} products in that category. The title index was about ${pct(grow, 0)} larger with mixed than with discard.`,
+          `상품 10만 건에서 질의 ${n.queries.length}개 중 ${same}개는 discard, mixed, none의 결과 건수가 같았습니다. 휴대폰은 discard에서 ${fmt(p.discard)}건으로 나머지 두 모드의 ${fmt(p.mixed)}건보다 많았고, 해당 분류 상품은 ${fmt(n.truth['휴대폰'])}건이었습니다. title 역색인은 mixed가 discard보다 약 ${pct(grow, 0)} 컸습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'view',
+          label: t('Show', '보기'),
+          options: [
+            ['휴대폰', t('Matches for 휴대폰', '휴대폰 검색 건수')],
+            ['이어폰', t('Matches for 이어폰', '이어폰 검색 건수')],
+            ['size', t('Title index size', 'title 역색인 크기')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const n = f.notesRuns.nori;
+        const label = { discard: 'discard', mixed: 'mixed', none: 'none', standard: t('standard analyzer', 'standard analyzer') };
+        if (s.view === 'size') {
+          const b = n.titleBytes[0];
+          return [
+            {
+              type: 'bars',
+              title: t('Inverted index bytes for the title field, first run', 'title 필드 역색인 크기 (1회차)'),
+              max: Math.max(...n.modes.map((m) => b[m])),
+              rows: n.modes.map((m) => ({ label: label[m], value: b[m], text: fmt(b[m] / 1e6, 2) + ' MB', tone: m === 'mixed' ? 'warn' : '' })),
+            },
+          ];
+        }
+        const q = n.match[s.view];
+        const truth = n.truth[s.view];
+        return [
+          {
+            type: 'bars',
+            title: t(`match on "${s.view}" (${fmt(truth)} products in that category)`, `"${s.view}" match 결과 건수 (해당 분류 ${fmt(truth)}건)`),
+            max: Math.max(truth, ...n.modes.map((m) => q[m])),
+            rows: n.modes.map((m) => ({
+              label: label[m],
+              value: q[m],
+              text: t(fmt(q[m]), fmt(q[m]) + '건'),
+              tone: q[m] > truth ? 'warn' : q[m] === truth ? 'good' : '',
+            })),
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `In a separate 9.5.7 test, the rule 노트북, 랩탑 was silently dropped under mixed and kept under discard and none, because mixed puts 노트북 and 노트 at the same position.`,
+            `9.5.7에서 따로 실험했을 때 "노트북, 랩탑" rule은 mixed에서만 조용히 빠졌고 discard와 none에서는 동작했습니다. mixed는 노트북과 노트를 같은 위치에 두기 때문입니다.`,
+          ),
+        ],
+        [
+          'note',
+          t(
+            'discard splits 휴대폰 into 휴대 and 폰, so a match query also seems to find other products that contain 폰. A phrase query returned the category count in every mode.',
+            'discard는 휴대폰을 휴대와 폰으로 나누기 때문에 match 질의가 폰이 들어간 다른 상품까지 찾은 것으로 보입니다. match_phrase는 모든 모드에서 해당 분류 건수와 같았습니다.',
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Counts alone do not show relevance. Pick mixed only where you need both the compound and its parts, and check its cost.',
+            '건수만으로 정답률을 알 수는 없습니다. 복합어와 부분어가 모두 필요한 질문에서만 mixed를 고르고, 늘어나는 색인 크기를 함께 확인하세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Local Elasticsearch 9.6.0 with analysis-nori, 100,000 products generated with seed 42, indexed fresh twice. Counts matched across runs; sizes differ slightly.',
+        '로컬 Elasticsearch 9.6.0과 analysis-nori, seed 42로 만든 상품 10만 건을 두 번 새로 색인했습니다. 두 회차의 건수는 같았고 크기는 조금 다릅니다.',
+      ),
+    },
+    {
       id: 'nori-enough',
       topic: 'rag',
       lab: '003',
       route: 'native/?lab=003&id=4',
-      notes: '04-korean-analysis',
+      notes: 'search/04-korean-analysis',
       verdict: 'false',
       claim: t(
         'Short Korean questions only need Nori keyword search',
@@ -1064,7 +1375,7 @@ window.mythBoard = (t) => {
       topic: 'rag',
       lab: '003',
       route: 'native/?lab=003',
-      notes: '04-korean-analysis',
+      notes: 'search/04-korean-analysis',
       verdict: 'false',
       claim: t(
         'Korean keyword search breaks when users skip spaces',
@@ -1120,7 +1431,7 @@ window.mythBoard = (t) => {
       topic: 'rag',
       lab: '007',
       route: 'native/?lab=007&id=4',
-      notes: '08-model-dependency',
+      notes: 'search/08-model-dependency',
       verdict: 'depends',
       claim: t(
         'A larger embedding model always finds the right article first',
@@ -1179,7 +1490,7 @@ window.mythBoard = (t) => {
       topic: 'rag',
       lab: '009',
       route: 'native/?lab=009&id=16',
-      notes: '10-rag-evaluation',
+      notes: 'search/07-context-assembly',
       verdict: 'true',
       claim: t(
         'Letting the model search again when it finds nothing solves more tickets',
@@ -1255,6 +1566,391 @@ window.mythBoard = (t) => {
       scope: t(
         'Gemma 4 picks one routing code or NONE from up to three articles. Each prompt ran once. A fixed policy replay, not an autonomous agent or an end-to-end latency test.',
         'Gemma 4가 안내문 최대 3건을 읽고 접수 코드 하나나 NONE을 고릅니다. 조합마다 한 번 실행했습니다. 고정된 규칙을 재생한 실험이며 자율 에이전트나 전체 응답시간 측정이 아닙니다.',
+      ),
+    },
+    {
+      id: 'more-context',
+      topic: 'rag',
+      lab: 'notes',
+      route: notesLab('labs/replay'),
+      notes: 'search/07-context-assembly',
+      verdict: 'false',
+      claim: t(
+        'Passing more passages to the model gives more accurate answers',
+        '모델에 근거를 많이 넘길수록 답이 정확해진다',
+      ),
+      context: t(
+        'Sending the whole top ten feels safer than risking a missing passage.',
+        '빠뜨리는 것보다 넉넉히 넣는 편이 낫다는 생각에 상위 10개를 통째로 넘기곤 합니다.',
+      ),
+      takeaway: (f) => {
+        const [a, b] = f.notesRuns.context;
+        const same = ['1', '3', '10', 'doc'].every((k) => a[k].hits === a['1'].hits && b[k].hits === a['1'].hits);
+        return t(
+          `Over 8 questions, the median prompt grew from ${fmt(a['1'].tokens, 1)} tokens with the top passage to ${fmt(a['10'].tokens)} with the top ten. Answers containing the expected phrase stayed at ${a['1'].hits} of ${a['1'].questions}${same ? ' in every setting and in both runs' : ''}.`,
+          `질문 8개에서 상위 1개 절을 넘길 때 입력 토큰 중앙값은 ${fmt(a['1'].tokens, 1)}개, 상위 10개 절이면 ${fmt(a['10'].tokens)}개였습니다. 기대 문구가 들어간 답변은 ${a['1'].questions}개 중 ${a['1'].hits}개로${same ? ' 모든 조건과 두 회차에서' : ''} 같았습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'metric',
+          label: t('Show', '보기'),
+          options: [
+            ['hits', t('Expected phrase found', '기대 문구 포함')],
+            ['tokens', t('Prompt tokens (median)', '입력 토큰 중앙값')],
+          ],
+        },
+      ],
+      chart: (f, s) => {
+        const a = f.notesRuns.context[0];
+        const rows = [
+          ['1', t('Top passage', '상위 1개 절')],
+          ['3', t('Top 3 passages', '상위 3개 절')],
+          ['10', t('Top 10 passages', '상위 10개 절')],
+          ['doc', t('Whole document of the top passage', '첫 절이 속한 문서 전체')],
+        ];
+        return [
+          s.metric === 'tokens'
+            ? {
+                type: 'bars',
+                title: t('Median prompt tokens, first run', '입력 토큰 중앙값 (1회차)'),
+                max: Math.max(...rows.map(([k]) => a[k].tokens)),
+                rows: rows.map(([k, label]) => ({ label, value: a[k].tokens, text: fmt(a[k].tokens, a[k].tokens % 1 ? 1 : 0), tone: k === '10' ? 'warn' : '' })),
+              }
+            : {
+                type: 'bars',
+                title: t('Answers with the expected phrase, first run', '기대 문구가 들어간 답변 (1회차)'),
+                max: a['1'].questions,
+                rows: rows.map(([k, label]) => ({ label, value: a[k].hits, text: a[k].hits + ' / ' + a[k].questions })),
+              },
+        ];
+      },
+      why: (f) => {
+        const [a, b] = f.notesRuns.context;
+        return [
+          [
+            'measured',
+            t(
+              `The median processing time with ten passages was ${fmt(a['10'].ms, 2)} ms in the first run and ${fmt(b['10'].ms, 2)} ms in the second. Cache and order effects were not separated, so this is not a latency result.`,
+              `10개 절의 처리 시간 중앙값은 1회차 ${fmt(a['10'].ms, 2)}ms, 2회차 ${fmt(b['10'].ms, 2)}ms였습니다. 캐시와 순서 영향을 분리하지 못했으므로 응답시간 결과로 읽으면 안 됩니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'The check only looks for an expected phrase. It does not grade factual accuracy or citations.',
+              '기대 문구가 들어 있는지만 봤습니다. 사실성이나 인용 정확도는 채점하지 않았습니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'When more tokens buy no extra hits, start from one passage and have a person review which phrases the missing answers needed.',
+              '토큰이 늘어도 적중이 그대로라면 한 개 절에서 시작하고, 빠진 답에 꼭 필요한 문구가 무엇인지 사람이 검토하세요.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Local Gemma 4 on Ollama with BGE-M3 hybrid ranks, 8 questions × 4 settings × 2 runs. The second run reversed the order.',
+        '로컬 Ollama의 Gemma 4, BGE-M3 결합 순위, 질문 8개 × 조건 4개 × 2회입니다. 2회차는 순서를 뒤집었습니다.',
+      ),
+    },
+    {
+      id: 'ack-complete',
+      topic: 'ops',
+      lab: 'notes',
+      route: notesLab('labs/replay'),
+      notes: 'ingest/06-flow-dashboard',
+      verdict: 'false',
+      claim: t(
+        'If Filebeat acknowledges every event, no logs were lost',
+        'Filebeat output ACK가 100%면 빠진 로그가 없다',
+      ),
+      context: t(
+        'When acked matches the events received, the pipeline looks healthy.',
+        '수집 상태를 볼 때 output acked가 받은 이벤트 수와 같으면 정상으로 보기 쉽습니다.',
+      ),
+      takeaway: (f) => {
+        const a = f.notesRuns.ack;
+        const all = Object.values(a).every((x) => x.acked === x.received);
+        const u = (k) => pct(a[k].unique / a[k].sent, 2);
+        return t(
+          `${all ? 'In all 12 UDP runs' : 'In the UDP runs'}, acked divided by received events was 100%. With one Logstash stopped at 8,000 EPS, the unique IDs that reached Elasticsearch were ${u('1-stop-8000')} and ${u('2-stop-8000')} of the 64,000 sent.`,
+          `UDP로 보낸 ${all ? '12개 조건 모두' : '조건에서'} acked ÷ 받은 이벤트는 100%였습니다. 그런데 Logstash 한 대를 멈춘 8,000 EPS 조건에서 송신 64,000건 중 Elasticsearch에 들어간 고유 ID는 ${u('1-stop-8000')}, ${u('2-stop-8000')}였습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'path',
+          label: t('Path', '경로'),
+          options: [
+            ['direct', t('Direct to Elasticsearch', 'Elasticsearch 직결')],
+            ['pair', t('Two Logstash', 'Logstash 두 대')],
+            ['stop', t('One Logstash stopped', 'Logstash 한 대 중지')],
+          ],
+          initial: 'stop',
+        },
+        { key: 'rate', label: t('Load', '부하'), options: [['500', '500 EPS'], ['8000', '8,000 EPS']], initial: '8000' },
+        { key: 'run', label: t('Run', '회차'), options: [['1', t('Run 1', '1회차')], ['2', t('Run 2', '2회차')]] },
+      ],
+      chart: (f, s) => {
+        const x = f.notesRuns.ack[`${s.run}-${s.path}-${s.rate}`];
+        const arrived = x.unique / x.sent;
+        return [
+          {
+            type: 'bars',
+            title: t(`${fmt(x.sent)} events sent`, `송신 ${fmt(x.sent)}건`),
+            max: 1,
+            rows: [
+              { label: t('acked ÷ received by Filebeat', 'acked ÷ Filebeat가 받은 이벤트'), value: x.acked / x.received, text: pct(x.acked / x.received), tone: 'good' },
+              { label: t('Unique IDs stored ÷ sent', '저장된 고유 ID ÷ 송신'), value: arrived, text: pct(arrived, 2), tone: arrived < 1 ? 'warn' : 'good' },
+            ],
+          },
+        ];
+      },
+      why: (f) => {
+        const a = f.notesRuns.ack;
+        return [
+          [
+            'measured',
+            t(
+              'Events received by Filebeat equalled the unique IDs stored in every run. The missing events never reached Filebeat, so its counters could not see them.',
+              '모든 조건에서 Filebeat가 받은 이벤트 수와 저장된 고유 ID 수가 같았습니다. 빠진 이벤트는 Filebeat에 도착하지 않았기 때문에 Filebeat 지표에는 나타나지 않습니다.',
+            ),
+          ],
+          [
+            'measured',
+            t(
+              `The output failed counter read ${fmt(a['1-stop-500'].failed)} and ${fmt(a['2-stop-500'].failed)} at 500 EPS with one Logstash stopped, yet no ID was missing. Retries are counted too, so failed is not a loss count.`,
+              `Logstash 한 대를 멈춘 500 EPS 조건에서 output failed는 ${fmt(a['1-stop-500'].failed)}, ${fmt(a['2-stop-500'].failed)}였지만 빠진 ID는 없었습니다. 재시도도 이 지표에 쌓이므로 failed를 손실 건수로 읽으면 안 됩니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Compare what the sender produced with what was stored, by count or by ID, before trusting acknowledgements.',
+              'ACK만 믿지 말고 송신 측 건수와 저장된 건수(또는 ID)를 맞춰 보세요.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Standalone Filebeat 9.5.5 reading UDP, Logstash 9.5.5 and Elasticsearch 9.6.0 in local Docker. Each run started fresh.',
+        'UDP를 받는 독립 실행 Filebeat 9.5.5, Logstash 9.5.5, Elasticsearch 9.6.0을 로컬 Docker에서 조건마다 새로 띄웠습니다.',
+      ),
+    },
+    {
+      id: 'udp-buffer',
+      topic: 'ops',
+      lab: 'notes',
+      route: notesLab('labs/controlled'),
+      notes: 'ingest/04-syslog-udp',
+      verdict: 'unproven',
+      claim: t(
+        'A bigger UDP receive buffer means fewer lost logs',
+        'UDP 수신 버퍼를 키우면 로그 유실이 줄어든다',
+      ),
+      context: t(
+        'When syslog over UDP starts losing messages, the buffer is usually the first thing raised.',
+        'syslog를 UDP로 받다가 유실이 보이면 가장 먼저 수신 버퍼를 늘립니다.',
+      ),
+      takeaway: (f) => {
+        const b = f.notesRuns.buffers;
+        const lost = (k) => fmt(b[k].sent - b[k].unique);
+        return t(
+          `With two Logstash, going from 64 KiB to 256 KiB cut the losses from ${lost('1-pair-64')} to ${lost('1-pair-256')} in the first run but raised them from ${lost('2-pair-64')} to ${lost('2-pair-256')} in the second. Two runs cannot settle the buffer effect.`,
+          `Logstash 두 대 경로에서 버퍼를 64KiB에서 256KiB로 늘리자 1회차 누락은 ${lost('1-pair-64')}건에서 ${lost('1-pair-256')}건으로 줄었지만, 2회차는 ${lost('2-pair-64')}건에서 ${lost('2-pair-256')}건으로 늘었습니다. 두 번의 측정으로는 버퍼의 효과를 판단할 수 없습니다.`,
+        );
+      },
+      controls: [{ key: 'run', label: t('Run', '회차'), options: [['1', t('Run 1', '1회차')], ['2', t('Run 2', '2회차')]] }],
+      chart: (f, s) => {
+        const b = f.notesRuns.buffers;
+        const keys = ['direct-256', 'pair-64', 'pair-256', 'stop-256'];
+        const max = Math.max(...Object.values(b).map((x) => x.sent - x.unique));
+        const label = {
+          'direct-256': t('Direct, 256 KiB', '직결, 256KiB'),
+          'pair-64': t('Two Logstash, 64 KiB', 'Logstash 두 대, 64KiB'),
+          'pair-256': t('Two Logstash, 256 KiB', 'Logstash 두 대, 256KiB'),
+          'stop-256': t('One Logstash stopped, 256 KiB', 'Logstash 한 대 중지, 256KiB'),
+        };
+        return [
+          {
+            type: 'bars',
+            title: t('Events lost out of 64,000 sent at 8,000 EPS', '8,000 EPS로 보낸 64,000건 중 누락'),
+            max,
+            rows: keys.map((k) => {
+              const x = b[`${s.run}-${k}`];
+              const lost = x.sent - x.unique;
+              return { label: label[k], value: lost, text: fmt(lost), tone: lost ? 'warn' : 'good' };
+            }),
+          },
+        ];
+      },
+      why: (f) => {
+        const b = Object.values(f.notesRuns.buffers);
+        const matched = b.every((x) => x.kernelErrors === x.sent - x.unique && x.socketDrops === x.sent - x.unique);
+        const silent = b.every((x) => x.filebeatDrops === 0);
+        return [
+          [
+            'measured',
+            t(
+              `${matched ? 'In all 8 runs the kernel receive buffer errors and socket drops matched the losses exactly' : 'Kernel receive buffer errors tracked the losses'}${silent ? ', while Filebeat system_packet_drops stayed at 0' : ''}.`,
+              `${matched ? '8번 모두 커널의 수신 버퍼 오류(RcvbufErrors)와 소켓 드롭 수가 누락 수와 정확히 같았습니다' : '커널의 수신 버퍼 오류가 누락 수를 따라갔습니다'}${silent ? '. Filebeat의 system_packet_drops는 계속 0이었습니다' : ''}.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Downstream back pressure and a shared VM were not separated from the buffer setting. Watch the processing queue and the socket together, over a longer load.',
+              '하류 처리 지연과 공유 VM의 영향을 버퍼 설정과 분리하지 못했습니다. 처리 대기열과 소켓을 함께 보고, 부하를 길게 유지해 확인하세요.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Filebeat 9.5.5 in local Docker on 2 shared vCPUs, 64,000 events in 8 seconds per run. The second run reversed the order.',
+        '로컬 Docker(공유 vCPU 2개)의 Filebeat 9.5.5로 조건마다 8초 동안 64,000건을 받았습니다. 2회차는 순서를 뒤집었습니다.',
+      ),
+    },
+    {
+      id: 'failure-store',
+      topic: 'ops',
+      lab: 'notes',
+      route: notesLab('labs/replay'),
+      notes: 'ingest/02-where-to-parse',
+      verdict: 'false',
+      claim: t(
+        'Documents left in the failure store mean recovery is not done',
+        'failure store에 문서가 남아 있으면 아직 복구되지 않은 것이다',
+      ),
+      context: t(
+        'A failure store count that does not drop looks like failures that keep happening.',
+        'failure store 건수가 줄지 않으면 실패가 계속되는 것처럼 보입니다.',
+      ),
+      takeaway: (f) => {
+        const [x, y] = f.notesRuns.failureStore;
+        const same = JSON.stringify(x) === JSON.stringify(y);
+        return t(
+          `After fixing the pipeline and mapping, reprocessing the ${x.failed} failed documents created ${x.created} of ${x.reprocessed} and the data stream held all ${x.stored}. The failure store still held ${x.stillInFailureStore}${same ? ', in both runs' : ''}.`,
+          `파이프라인과 매핑을 고친 뒤 실패한 ${x.failed}건을 다시 처리하자 ${x.reprocessed}건 중 ${x.created}건이 생성됐고 데이터 스트림은 ${x.stored}건을 모두 담았습니다. 그래도 failure store에는 과거 실패 ${x.stillInFailureStore}건이 그대로 남았습니다${same ? '. 두 회차 모두 같았습니다' : ''}.`,
+        );
+      },
+      chart: (f) => {
+        const x = f.notesRuns.failureStore[0];
+        return [
+          {
+            type: 'bars',
+            title: t('Documents at each step', '단계별 문서 수'),
+            max: x.sent,
+            rows: [
+              { label: t('Sent', '보낸 문서'), value: x.sent, text: fmt(x.sent) },
+              { label: t('Failed into the failure store', '실패해 failure store로'), value: x.failed, text: fmt(x.failed), tone: 'warn' },
+              { label: t('Reprocessed and created', '다시 처리해 생성'), value: x.created, text: fmt(x.created), tone: 'good' },
+              { label: t('In the data stream afterwards', '복구 후 데이터 스트림'), value: x.stored, text: fmt(x.stored), tone: 'good' },
+              { label: t('Still in the failure store', '복구 후에도 failure store에 남음'), value: x.stillInFailureStore, text: fmt(x.stillInFailureStore), tone: 'warn' },
+            ],
+          },
+        ];
+      },
+      why: (f) => [
+        [
+          'measured',
+          t(
+            `Reprocessing reported ${f.notesRuns.failureStore[0].reindexFailures} failures and no version conflicts. Reprocessing copies documents out and leaves the old failures in place.`,
+            `재처리 결과 실패는 ${f.notesRuns.failureStore[0].reindexFailures}건이었습니다. 재처리는 문서를 다시 넣을 뿐 과거 실패 기록을 지우지 않습니다.`,
+          ),
+        ],
+        [
+          'note',
+          t(
+            'Judge recovery by the reprocessing result (created ÷ total) and by new failures over time, not by the total left in the failure store.',
+            '복구 여부는 남은 총량이 아니라 재처리 결과(created ÷ total)와 새로 생기는 실패의 시각·유형으로 판단하세요.',
+          ),
+        ],
+      ],
+      scope: t(
+        'Local Elasticsearch 9.6.0. Of 300 documents, 30 failed in the pipeline and 30 on the mapping. Two runs.',
+        '로컬 Elasticsearch 9.6.0에서 300건 중 파이프라인 실패 30건과 매핑 실패 30건을 만들어 두 번 실행했습니다.',
+      ),
+    },
+    {
+      id: 'mw-scope',
+      topic: 'ops',
+      lab: 'notes',
+      route: notesLab('labs/ops-checks'),
+      notes: 'detection/03-silencing',
+      verdict: 'false',
+      claim: t(
+        'A maintenance window silences every alert while it runs',
+        'maintenance window를 걸면 그 시간 동안 알림이 모두 멈춘다',
+      ),
+      context: t(
+        'Creating a maintenance window before planned work feels like enough to stop notifications.',
+        '점검 전에 maintenance window만 만들어 두면 알림 걱정은 끝났다고 생각하기 쉽습니다.',
+      ),
+      takeaway: (f) => {
+        const [u] = f.notesRuns.windows.filter((w) => w.kind === 'unscoped');
+        const [v] = f.notesRuns.windows.filter((w) => w.kind === 'v2');
+        return t(
+          `With no scope set, all ${u.fire} notifications inside the window went out to Universal Alerting rules. With alerting_v2 named in the scope, ${v.suppress} were suppressed, but ${v.notified} still went out about ${fmt(v.firstFire)} seconds after the window started.`,
+          `scope를 생략한 maintenance window에서는 구간 안의 Universal Alerting 알림 ${u.fire}건이 모두 발송됐습니다. scope에 alerting_v2를 명시하자 ${v.suppress}건이 억제됐지만, 구간이 시작되고 약 ${fmt(v.firstFire)}초 뒤 ${v.notified}건은 그대로 발송됐습니다.`,
+        );
+      },
+      controls: [
+        {
+          key: 'kind',
+          label: t('Window scope', 'window scope'),
+          options: [
+            ['unscoped', t('Not set', '생략')],
+            ['v2', t('alerting_v2 enabled', 'alerting_v2 명시')],
+          ],
+        },
+        { key: 'run', label: t('Run', '회차'), options: [['1', t('Run 1', '1회차')], ['2', t('Run 2', '2회차')]] },
+      ],
+      chart: (f, s) => {
+        const w = f.notesRuns.windows.filter((x) => x.kind === s.kind)[Number(s.run) - 1];
+        return [
+          {
+            type: 'split',
+            title: t(`Notifications inside a ${w.seconds}-second window`, `${w.seconds}초 구간 안의 알림`),
+            total: w.fire + w.suppress,
+            parts: [
+              { label: t('Sent', '발송'), value: w.fire, tone: 'warn' },
+              { label: t('Suppressed', '억제'), value: w.suppress, tone: 'good' },
+            ],
+          },
+        ];
+      },
+      why: (f) => {
+        const u = f.notesRuns.windows.find((w) => w.kind === 'unscoped');
+        return [
+          [
+            'measured',
+            t(
+              `${u.scope ? 'Kibana stored a scope for this window' : 'Kibana stored no scope for the window'}, and nothing inside it was suppressed.`,
+              `${u.scope ? 'Kibana에 scope가 저장돼 있었고' : 'scope 없이 만든 window는 Kibana에도 scope가 저장되지 않았고'}, 구간 안에서 억제된 알림은 없었습니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Do not read the suppressed share as a success rate. Window length and evaluation timing differed, and an evaluation just before the start can still send.',
+              '억제된 비율을 정책의 성공률로 읽으면 안 됩니다. 구간 길이와 규칙 평가 시점이 달랐고, 시작 직전 평가는 구간 안에서도 발송될 수 있습니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'Before planned work, send a test event and check the suppression reason and where the notification actually went.',
+              '작업 전에 시험 이벤트를 보내 억제 사유와 실제 수신처를 확인하세요.',
+            ),
+          ],
+        ];
+      },
+      scope: t(
+        'Local Kibana 9.6.0, one rule on a 1-minute schedule and an action policy that runs every time. A workflow wrote a document instead of sending mail. Windows without scope ran 120 seconds and the alerting_v2 windows 90 seconds.',
+        '로컬 Kibana 9.6.0, 1분 주기 규칙 하나와 매번 실행하는 action policy를 썼습니다. 외부 발송 대신 workflow가 쓴 문서를 셌습니다. scope 생략 구간은 120초, alerting_v2 명시 구간은 90초였습니다.',
       ),
     },
   ];
