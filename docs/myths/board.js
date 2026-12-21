@@ -125,6 +125,14 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
         current = myths.find((m) => m.id === b.dataset.myth);
         render(true);
       };
+    // Keep the open claim in view inside the list, which scrolls on its own.
+    const ol = $('mythList'),
+      item = ol.querySelector('[aria-current]')?.parentElement;
+    if (item) {
+      if (ol.scrollHeight > ol.clientHeight)
+        ol.scrollTop = Math.max(0, item.offsetTop - ol.clientHeight / 3);
+      if (ol.scrollWidth > ol.clientWidth) ol.scrollLeft = Math.max(0, item.offsetLeft - 8);
+    }
   }
 
   function sync() {
@@ -154,7 +162,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
           return `<figure class="mChart ${b.type}"><figcaption></figcaption><div class="rows">${b.rows
             .map(
               () =>
-                `<div class="row"><span class="lab"></span><span class="track">${b.type === 'dots' ? '<s class="ci"></s><u class="zero"></u><i class="dot"></i>' : '<i></i>'}</span><b class="val"></b><small class="note"></small></div>`,
+                `<div class="row"><span class="lab"></span><span class="lane">${b.type === 'dots' ? '<s class="ci"></s><u class="zero"></u><i class="dot"></i>' : '<i></i>'}</span><b class="val"></b><small class="note"></small></div>`,
             )
             .join('')}</div>${b.type === 'dots' ? '<div class="axis" aria-hidden="true"><span></span><span><em></em><em></em></span><span></span></div>' : ''}</figure>`;
         })
@@ -202,7 +210,7 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
           }
           zero.hidden = b.zero == null;
           if (b.zero != null) zero.style.left = at(b.zero) + '%';
-        } else row.querySelector('.track i').style.width = at(r.value) + '%';
+        } else row.querySelector('.lane i').style.width = at(r.value) + '%';
       });
     });
   }

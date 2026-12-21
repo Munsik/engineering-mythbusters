@@ -351,13 +351,13 @@
   color: var(--quiet);
   margin-top: -4px;
 }
-.mChart .track {
+.mChart .lane {
   position: relative;
   height: 14px;
   background: #e3e9f4;
   border-radius: 7px;
 }
-.bars .track i {
+.bars .lane i {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
@@ -365,16 +365,16 @@
   transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   min-width: 2px;
 }
-.dots .track {
+.dots .lane {
   height: 2px;
   background: #cfd7e6;
   margin: 6px 0;
 }
-.dots .track > * {
+.dots .lane > * {
   display: block;
   text-decoration: none;
 }
-.dots .track > [hidden] {
+.dots .lane > [hidden] {
   display: none;
 }
 .dots .dot {
@@ -407,15 +407,15 @@
   width: 0;
   border-left: 1.5px dashed #8392ad;
 }
-.row.tone-hl .track i,
+.row.tone-hl .lane i,
 .row.tone-hl .dot {
   background: var(--blue);
   box-shadow: 0 0 0 1px var(--blue);
 }
-.row.tone-good .track i {
+.row.tone-good .lane i {
   background: var(--sea);
 }
-.row.tone-warn .track i,
+.row.tone-warn .lane i,
 .row.tone-warn .dot {
   background: var(--orange);
   box-shadow: 0 0 0 1px var(--orange);
@@ -606,7 +606,7 @@
   .mChart .row {
     grid-template-columns: 1fr auto;
   }
-  .mChart .track {
+  .mChart .lane {
     grid-column: 1 / -1;
     grid-row: 2;
   }
