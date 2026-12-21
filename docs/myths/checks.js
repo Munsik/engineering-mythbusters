@@ -682,7 +682,7 @@ window.mythChecks = (t) => {
           d.enabled === false ? t('This window is disabled, so it suppresses nothing.', '이 window는 비활성 상태라서 어떤 알림도 억제하지 않습니다.') : null,
           v2
             ? t(`Universal Alerting (alerting_v2) is in scope${s.alerting_v2.query?.kql ? `, filtered by: ${s.alerting_v2.query.kql}` : ''}. In the published run this suppressed alerts inside the window, but an evaluation that started just before the window still sent.`, `Universal Alerting(alerting_v2)이 scope에 들어 있습니다${s.alerting_v2.query?.kql ? `(필터: ${s.alerting_v2.query.kql})` : ''}. 공개된 측정 결과에서는 window 동안의 알림이 억제됐지만, window 시작 직전에 실행된 rule의 알림은 그대로 발송됐습니다.`)
-            : t('alerting_v2 is not in scope. Universal Alerting notifications are not suppressed by this window; in the published run all of them went out.', 'scope에 alerting_v2가 없습니다. 이 window는 Universal Alerting 알림을 억제하지 않습니다. 공개된 측정 결과에서는 모두 발송됐습니다.'),
+            : t('alerting_v2 is not in scope. The API reference says such a window does not affect Alerting V2 alerts, and in the published run every Universal Alerting notification went out. The general maintenance windows page describes a window as covering all rules by default, so confirm with a test event.', 'scope에 alerting_v2가 없습니다. API 문서는 이런 window가 Alerting V2 alert에 적용되지 않는다고 설명하고, 공개된 측정 결과에서도 Universal Alerting 알림이 모두 발송됐습니다. maintenance window 안내 문서는 기본적으로 모든 rule에 적용된다고 설명하므로 테스트 이벤트로 확인하세요.'),
           v1
             ? t(`Classic alerting rules are in scope${s?.alerting?.query?.kql ? `, filtered by: ${s.alerting.query.kql}` : ''}.`, `Classic alerting rule은 scope에 들어 있습니다${s?.alerting?.query?.kql ? `(필터: ${s.alerting.query.kql})` : ''}.`)
             : t('Classic alerting rules are not in scope.', 'Classic alerting rule은 scope에 없습니다.'),

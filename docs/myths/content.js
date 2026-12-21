@@ -936,8 +936,8 @@ window.mythBoard = (t) => {
       takeaway: (f) => {
         const d = f.native.diskBytes;
         return t(
-          `_disk_usage reported ${mb(d.float)} for the float field and ${mb(d.int8)} for the int8 field, ${pct(d.int8 / d.float - 1, 0)} more. Elasticsearch keeps the original float vectors and adds the int8 copy.`,
-          `_disk_usage로 측정한 벡터 필드 크기는 float ${mb(d.float)}, int8 ${mb(d.int8)}로 int8이 ${pct(d.int8 / d.float - 1, 0)} 컸습니다. Elasticsearch는 원본 float 벡터를 그대로 두고 int8 벡터를 추가로 저장합니다.`,
+          `_disk_usage reported ${mb(d.float)} for the float field and ${mb(d.int8)} for the int8 field, ${pct(d.int8 / d.float - 1)} more. Elasticsearch keeps the original float vectors and adds the int8 copy.`,
+          `_disk_usage로 측정한 벡터 필드 크기는 float ${mb(d.float)}, int8 ${mb(d.int8)}로 int8이 ${pct(d.int8 / d.float - 1)} 컸습니다. Elasticsearch는 원본 float 벡터를 그대로 두고 int8 벡터를 추가로 저장합니다.`,
         );
       },
       controls: [
@@ -983,6 +983,13 @@ window.mythBoard = (t) => {
             t(
               `With the documented formula, ${fmt(r.documents)} vectors need about ${mb(r.float)} of off-heap RAM as float and ${mb(r.int8)} as int8. This is an estimate, not a measurement.`,
               `문서의 계산식을 적용하면 벡터 ${fmt(r.documents)}개에 필요한 off-heap RAM은 float ${mb(r.float)}, int8 ${mb(r.int8)} 정도입니다. 측정값이 아니라 추정값입니다.`,
+            ),
+          ],
+          [
+            'note',
+            t(
+              `The measured increase, ${pct(f.native.diskBytes.int8 / f.native.diskBytes.float - 1)}, is slightly above the documented maximum of 25%. The cause of that small gap was not investigated.`,
+              `측정한 증가율은 ${pct(f.native.diskBytes.int8 / f.native.diskBytes.float - 1)}로 문서의 최대 25%보다 조금 큽니다. 이 작은 차이의 원인은 따로 확인하지 않았습니다.`,
             ),
           ],
         ];
@@ -1060,8 +1067,8 @@ window.mythBoard = (t) => {
         [
           'docs',
           t(
-            'A filter inside the knn clause, knn query or knn retriever runs during the search, so k matching documents come back. A filter outside runs afterwards and can leave fewer than k.',
-            'knn 절, knn query, knn retriever 안의 filter는 검색 중에 적용되므로 조건에 맞는 문서로 k개를 채웁니다. 밖에 둔 필터는 kNN이 끝난 뒤에 적용되므로 k개보다 적게 남을 수 있습니다.',
+            'A filter outside the kNN search runs after it and can leave fewer than k. In 9.6, a filter inside the knn clause, knn query or knn retriever is applied during the search when Elasticsearch estimates that under 70% of the vectors match (index.dense_vector.post_filter_selectivity_threshold, default 0.7). Above that, it searches without the filter, gathers extra candidates and then filters. The 10% filter here was applied during the search.',
+            'kNN 밖에 둔 필터는 검색이 끝난 뒤에 적용되므로 k개보다 적게 남을 수 있습니다. 9.6에서는 knn 절, knn query, knn retriever 안의 filter도 조건에 맞는 벡터가 70% 미만으로 추정될 때만 검색 중에 적용합니다(index.dense_vector.post_filter_selectivity_threshold, 기본값 0.7). 그 이상이면 필터 없이 후보를 더 모은 뒤 거릅니다. 이번 10% 필터는 검색 중에 적용되는 경우입니다.',
           ),
         ],
         [
@@ -1218,8 +1225,8 @@ window.mythBoard = (t) => {
         [
           'docs',
           t(
-            'The shard request cache keys on the request body and is invalidated on refresh. Reloading a search analyzer changes neither.',
-            'shard request cache는 요청 본문을 키로 쓰고, refresh로 인덱스 내용이 바뀔 때 무효화됩니다. search analyzer를 다시 로드해도 이 두 가지는 바뀌지 않습니다.',
+            'This matches the documentation. The synonym rule API reloads the analyzers that use the set, and the reload search analyzers API says to clear the request cache afterwards so it does not return responses from the old analyzer.',
+            '공식 문서와 같은 결과입니다. 동의어 규칙 API는 세트를 쓰는 analyzer를 다시 로드하고, reload search analyzers API 문서는 그 뒤 request cache를 비워 이전 analyzer로 만든 응답이 나오지 않게 하라고 안내합니다.',
           ),
         ],
       ],
@@ -1287,6 +1294,13 @@ window.mythBoard = (t) => {
           t(
             `With decompound_mode mixed and lenient: false, the index was ${f.notesRuns.synonyms.mixedStrict.toUpperCase()} right after creation.`,
             `decompound_mode가 mixed이고 lenient가 false인 인덱스는 생성 직후부터 ${f.notesRuns.synonyms.mixedStrict.toUpperCase()}였습니다.`,
+          ),
+        ],
+        [
+          'docs',
+          t(
+            'The synonym rule API documentation says the API returns an error if a rule is invalid. Here the rule was written in valid Solr format and only became empty after Nori analysis; the API stored it and reported the failure in reload_analyzers_details. This was one index on 9.5.7, so check your own version before relying on either behavior.',
+            '동의어 규칙 API 문서는 잘못된 규칙이면 오류를 돌려준다고 설명합니다. 이번 규칙은 Solr 형식으로는 맞고 Nori 분석 뒤에 비는 경우였는데, API는 규칙을 저장하고 실패를 reload_analyzers_details에만 남겼습니다. 9.5.7 인덱스 하나에서 본 결과이므로, 어느 쪽 동작이든 기대기 전에 쓰는 버전에서 확인하세요.',
           ),
         ],
         [
@@ -2061,6 +2075,20 @@ window.mythBoard = (t) => {
             ),
           ],
           [
+            'docs',
+            t(
+              'The documentation is not uniform here. The maintenance windows page says a window affects all rules in its space by default and, from 9.6, also pauses Universal Alerting dispatch. The create maintenance window API reference says that if alerting_v2 is omitted, the window does not affect Alerting V2 alerts.',
+              '이 부분은 공식 문서끼리도 설명이 다릅니다. maintenance window 안내 문서는 기본적으로 space의 모든 rule에 적용되고 9.6부터 Universal Alerting 발송도 멈춘다고 설명합니다. maintenance window 생성 API 문서는 alerting_v2를 생략하면 Alerting V2 alert에는 적용되지 않는다고 설명합니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'The window without a scope behaved as the API reference describes. This comes from one local Kibana 9.6.0 with windows created through the API, two runs per setting, so confirm with a test event on your own deployment before planned work.',
+              'scope 없이 만든 window는 API 문서의 설명대로 동작했습니다. 로컬 Kibana 9.6.0 한 곳에서 API로 만든 window를 설정마다 두 번 시험한 결과이므로, 작업 전에 내 환경에서 테스트 이벤트로 확인하세요.',
+            ),
+          ],
+          [
             'note',
             t(
               'Do not read the suppressed share as a success rate. Window length and evaluation timing differed, and an evaluation just before the start can still send.',
@@ -2097,8 +2125,8 @@ window.mythBoard = (t) => {
         const s = f.notesRuns.storage.datasets.base;
         const cut = (from, to) => pct(1 - s.bytes[to] / s.bytes[from]);
         return t(
-          `On the same 300,000 log documents, LogsDB was ${cut('std', 'logsdb')} smaller than a standard index with the default codec, but only ${cut('std-bc', 'logsdb')} smaller than a standard index that already used best_compression.`,
-          `같은 로그 30만 건에서 LogsDB는 기본 codec의 standard index보다 ${cut('std', 'logsdb')} 작았지만, 이미 best_compression을 쓰는 standard index와 비교하면 ${cut('std-bc', 'logsdb')} 작았습니다.`,
+          `On the same 300,000 synthetic log documents, LogsDB was ${cut('std', 'logsdb')} smaller than a standard index with the default codec, but only ${cut('std-bc', 'logsdb')} smaller than a standard index that already used best_compression.`,
+          `같은 합성 로그 30만 건에서 LogsDB는 기본 codec의 standard index보다 ${cut('std', 'logsdb')} 작았지만, 이미 best_compression을 쓰는 standard index와 비교하면 ${cut('std-bc', 'logsdb')} 작았습니다.`,
         );
       },
       controls: [
@@ -2168,8 +2196,8 @@ window.mythBoard = (t) => {
           [
             'docs',
             t(
-              "Elastic's own figures use different baselines: the logs data stream page says up to 60%, and the index.codec setting says best_compression alone saves up to about 28%. The built-in logs@settings template already sets best_compression.",
-              'Elastic의 공개 수치도 비교 기준이 서로 다릅니다. logs data stream 문서는 최대 60%, index.codec 설정 문서는 best_compression만으로 최대 약 28%를 말합니다. 내장 logs@settings template은 이미 best_compression을 설정합니다.',
+              "The logs data stream page says LogsDB cut log storage by up to 60% in Elastic's benchmarks, without naming the baseline, and that results vary by data set and version. The index.codec setting says best_compression alone gave up to about 28% on log datasets.",
+              'logs data stream 문서는 Elastic 벤치마크에서 LogsDB가 로그 저장 용량을 최대 60% 줄였다고 설명합니다. 비교 기준은 적혀 있지 않고, 결과는 데이터와 버전에 따라 다르다고 밝힙니다. index.codec 설정 문서는 로그 데이터에서 best_compression만으로 최대 약 28% 줄었다고 설명합니다.',
             ),
           ],
           [
@@ -2182,15 +2210,22 @@ window.mythBoard = (t) => {
           [
             'note',
             t(
-              'A saving quoted against the default codec overstates what a team already on best_compression will get.',
-              '기본 codec 기준의 절감률을 이미 best_compression을 쓰는 환경에 그대로 쓰면 효과를 크게 잡게 됩니다.',
+              'Several figures here are above the documented maximums (60% and about 28%). The data is synthetic ECS logs from one generator, which may compress better than real logs; that was not checked. Read the numbers as a comparison between settings on the same input, not as a correction to the documentation.',
+              '이 측정의 일부 수치는 문서의 최대치(60%, 약 28%)보다 큽니다. 데이터가 생성기 하나로 만든 ECS 형태 합성 로그라 실제 로그보다 압축이 잘 됐을 수 있지만, 이 부분은 확인하지 않았습니다. 같은 입력에서 설정끼리 비교한 결과로 읽고, 문서 수치를 반박하는 근거로 쓰지 마세요.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'A saving quoted against the default codec overstates what a team already on best_compression will get. The Engineering Notes article found the built-in logs@settings template already sets best_compression on 9.5.5 and 9.6.0.',
+              '기본 codec 기준의 절감률을 이미 best_compression을 쓰는 환경에 그대로 쓰면 효과를 크게 잡게 됩니다. Engineering Notes 글에서는 9.5.5와 9.6.0의 내장 logs@settings template이 이미 best_compression을 설정하는 것을 확인했습니다.',
             ),
           ],
         ];
       },
       scope: t(
-        'Local Elasticsearch 9.6.0 single node (4 vCPU, 1 GB heap), trial license, 2026-12-14. Primary store size after force merge divided by the document count, run 2 of 2.',
-        '로컬 Elasticsearch 9.6.0 단일 노드(vCPU 4, JVM heap 1GB), trial 라이선스, 2026년 12월 14일 측정입니다. force merge 뒤 primary 저장 크기를 문서 수로 나눈 값이며 두 회차 중 2회차 결과입니다.',
+        'Local Elasticsearch 9.6.0 single node (4 vCPU, 1 GB heap), trial license, 2026-12-14. Synthetic ECS-style logs from one generator. Primary store size after force merge divided by the document count, run 2 of 2.',
+        '로컬 Elasticsearch 9.6.0 단일 노드(vCPU 4, JVM heap 1GB), trial 라이선스, 2026년 12월 14일 측정입니다. 데이터는 생성기 하나로 만든 ECS 형태 합성 로그입니다. force merge 뒤 primary 저장 크기를 문서 수로 나눈 값이며 두 회차 중 2회차 결과입니다.',
       ),
     },
     {
@@ -2410,8 +2445,8 @@ window.mythBoard = (t) => {
       fit: { work: ['search', 'ingest'], lang: null, basic: true },
       sample: { text: t('10 runs per query, 2 rounds', '쿼리마다 10회, 2회차'), small: false },
       action: t(
-        'To find words in a text field, use MATCH or MATCH_PHRASE, and check with profile which operators the condition runs in.',
-        'text 필드에서 단어를 찾을 때는 MATCH나 MATCH_PHRASE를 쓰고, profile로 조건이 어떤 operator에서 처리되는지 확인하세요.',
+        'To find words in a text field, use MATCH or MATCH_PHRASE. On match_only_text, MATCH_PHRASE also read _source and took seconds here, so check with profile which operators the condition runs in.',
+        'text 필드에서 단어를 찾을 때는 MATCH나 MATCH_PHRASE를 쓰세요. match_only_text에서는 MATCH_PHRASE도 _source를 읽어 이번 측정에서 몇 초가 걸렸으니, profile로 조건이 어떤 operator에서 처리되는지 확인하세요.',
       ),
       claim: t(
         'In ES|QL, LIKE and MATCH take about the same time when they return the same rows',
@@ -2466,8 +2501,8 @@ window.mythBoard = (t) => {
         [
           'docs',
           t(
-            'Since 8.18 and 9.0, LIKE can be pushed down to Lucene, but a leading wildcard can still be expensive. match_only_text stores no positions, so a phrase check reads _source.',
-            '8.18과 9.0부터 LIKE도 Lucene으로 넘길 수 있지만, 앞에 와일드카드가 붙으면 비용이 클 수 있습니다. match_only_text는 위치 정보를 저장하지 않아 구를 확인할 때 _source를 읽습니다.',
+            "This matches Elastic's ES|QL performance guide: full-text functions are much faster than LIKE for text search, LIKE has been pushed down to Lucene since 8.18 and 9.0, and leading wildcards stay especially expensive. match_only_text stores no positions, so a phrase check reads _source.",
+            'Elastic의 ES|QL 성능 가이드와 같은 결과입니다. 문서는 텍스트 검색에서 전문 검색 함수가 LIKE보다 훨씬 빠르고, LIKE는 8.18과 9.0부터 Lucene으로 넘어가지만 앞에 붙은 와일드카드는 여전히 비용이 크다고 설명합니다. match_only_text는 위치 정보를 저장하지 않아 구를 확인할 때 _source를 읽습니다.',
           ),
         ],
         [
@@ -2580,6 +2615,20 @@ window.mythBoard = (t) => {
             t(
               'From 9.6, the rule evaluates only results written after its previous run, while Alert delay counts consecutive runs that found an anomaly. With a 1-minute check on a 5-minute bucket, the runs in between find nothing and the count starts over.',
               '9.6부터 rule은 지난 실행 뒤에 새로 기록된 결과만 평가하고, Alert delay는 이상을 찾은 실행이 몇 번 이어졌는지 셉니다. 5분 bucket을 1분마다 확인하면 그 사이 실행은 아무것도 찾지 못해 횟수가 처음부터 다시 시작된다고 봅니다.',
+            ),
+          ],
+          [
+            'docs',
+            t(
+              'The anomaly detection rule documentation recommends a check interval close to the bucket span. It says results with event.ingested are evaluated once, which avoids duplicate alerts when the check interval is shorter than the bucket span, and that Alert delay is the number of consecutive matches required. It does not describe how the two combine.',
+              '이상 탐지 rule 문서는 check interval을 job의 bucket span에 가깝게 두라고 권장합니다. event.ingested가 있는 결과는 한 번만 평가해 check interval이 bucket span보다 짧아도 중복 alert가 나지 않으며, Alert delay는 연속으로 조건을 만족해야 하는 횟수라고 설명합니다. 두 동작이 겹칠 때의 결과는 문서에 나와 있지 않습니다.',
+            ),
+          ],
+          [
+            'note',
+            t(
+              'This is one pair of anomalous buckets on one deployment, so treat it as a reason to test your own rule, not as settled behavior.',
+              '배포 하나에서 이어진 이상 bucket 한 쌍으로 본 결과이므로, 확정된 동작이 아니라 내 rule을 직접 시험해 볼 이유로 보세요.',
             ),
           ],
         ];
