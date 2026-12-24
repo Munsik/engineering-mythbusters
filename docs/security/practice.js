@@ -176,6 +176,7 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
     for (const b of $('spList').querySelectorAll('button'))
       b.onclick = () => {
         open(items.find((e) => e.id === b.dataset.ex));
+        startTool();
         render(true);
       };
     const ol = $('spList'),
@@ -186,6 +187,14 @@ ${tried.length ? `<button type="button" class="textlink" id="spReset">${t('Start
     }
   }
 
+  // Choosing an interactive lab, or using the one already on screen, counts as starting it.
+  // A lab that only happens to be first on the page does not.
+  function startTool() {
+    if (!isTool(current) || saved['tool:' + current.id]) return false;
+    saved['tool:' + current.id] = 1;
+    store();
+    return true;
+  }
   function open(e, which = 'main') {
     current = e;
     if (isTool(e)) {
@@ -383,6 +392,7 @@ ${
         const k = v.indexOf(ex);
         const after = [...v.slice(k + 1), ...v.slice(0, k)];
         open(after.find((x) => !progress(x)) || after[0] || ex);
+        startTool();
         render(true);
       };
     if (focus) {
@@ -392,16 +402,18 @@ ${
   }
 
   function render(focus) {
-    // Opening an interactive lab counts as starting it, before the list and score are drawn.
-    if (isTool(current) && !saved['tool:' + current.id]) {
-      saved['tool:' + current.id] = 1;
-      store();
-    }
     score();
     filters();
     list();
     card(focus);
     sync();
   }
+  for (const type of ['input', 'click'])
+    $('spCard').addEventListener(type, (event) => {
+      if (event.target.closest('button, input, select, label') && startTool()) {
+        score();
+        list();
+      }
+    });
   render();
 };

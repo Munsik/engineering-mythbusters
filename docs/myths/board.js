@@ -9,6 +9,7 @@ window.mountMythBoard = () => {
   const key = 'mythbusters:myths';
   const profileKey = 'mythbusters:profile';
   const checkKey = 'mythbusters:checks';
+  const envKey = 'mythbusters:env-form';
   const num = (x) => Number(x).toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-US');
   const works = [
     ['search', t('Search service', '검색 서비스')],
@@ -224,7 +225,20 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
       };
   }
 
-  let envOpen = !hasProfile();
+  // A shared claim link opens on the claim itself. The form stays closed after a skip,
+  // and stays open in this tab when the reader only switches language or reloads.
+  const envMemory = (store, value) => {
+    try {
+      if (value === undefined) return store().getItem(envKey);
+      if (value) store().setItem(envKey, value);
+      else store().removeItem(envKey);
+    } catch {}
+  };
+  const tab = () => sessionStorage;
+  const browser = () => localStorage;
+  const linked = myths.some((m) => m.id === params.get('myth'));
+  let envOpen = !hasProfile() && !envMemory(browser) && (!linked || envMemory(tab) === 'open');
+  if (envOpen) envMemory(tab, 'open');
   let mineShown = false;
   function env() {
     const box = $('mythEnv');
@@ -245,6 +259,8 @@ ${seen ? `<button type="button" class="textlink" id="mythReset">${t('Start over'
         : `<p><b>${t('My environment', '내 환경')}</b><span>${t('Not set', '설정 안 함')}</span></p><button type="button" class="textlink" id="envEdit">${t('Set it up', '설정하기')}</button>`;
       $('envEdit').onclick = () => {
         envOpen = true;
+        envMemory(browser, null);
+        envMemory(tab, 'open');
         env();
         box.querySelector('button, input')?.focus();
       };
@@ -296,12 +312,15 @@ ${hasProfile() ? `<button type="button" class="textlink" id="envCancel">${t('Can
       saveProfile();
       for (const k in states) delete states[k];
       envOpen = false;
+      envMemory(tab, null);
       if (hasProfile()) current = visible().find((m) => !saved[m.id]) || visible()[0];
       render(true);
     };
     const close = $('envCancel') || $('envSkip');
     close.onclick = () => {
       envOpen = false;
+      envMemory(tab, null);
+      if (!hasProfile()) envMemory(browser, 'skipped');
       env();
     };
   }
