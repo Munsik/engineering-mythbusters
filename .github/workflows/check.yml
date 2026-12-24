@@ -1,5 +1,8 @@
 name: Check published experiment
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -86,6 +89,30 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
           retention-days: 7
+  lab-browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [views, learn, guide, languages, playground, native, hybrid, retrieval, browser]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-fund --no-audit playwright@1.66.1
+      - run: python3 scripts/offline.py
+      - name: Run the ${{ matrix.suite }} suite in Chrome
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/ -o /dev/null
+          case "${{ matrix.suite }}" in
+            retrieval) node tests/retrieval.cjs http://127.0.0.1:8000/retrieval/ ;;
+            browser) node tests/browser.cjs ;;
+            *) node "tests/${{ matrix.suite }}.cjs" http://127.0.0.1:8000/ ;;
+          esac
   notes-navigation:
     runs-on: ubuntu-latest
     steps:
