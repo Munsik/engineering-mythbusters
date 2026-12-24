@@ -120,7 +120,7 @@ const { pathToFileURL } = require('node:url');
         await p.waitForSelector('#rerankNow', {state:'hidden',timeout:90000});
         await p.waitForSelector('#export', { timeout: 90000 });
         assert.match(await p.innerText('#progress'), /네 가지/);
-        assert.match(await p.innerText('#grid'), /reranking/i);
+        assert.match(await p.innerText('#grid'), /reranker/i);
       } else {
         await p.click('#submit');
         await p.waitForSelector('#rankings .duo', { timeout: 90000 });
