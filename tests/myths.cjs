@@ -1,17 +1,57 @@
 // Myth board in a real browser: call each claim, move every control and check links.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+// Delay the facts until the browser has already tried the native fragment jump.
+// Reuse the tab to exercise the returning reader's layout as well.
+async function checkArrival(p, base, lang) {
+  const settle = () => p.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  for (const [id, interrupt] of [['synonym-live', false], ['udp-buffer', false], ['synonym-live', true]]) {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await p.route('**/notes-facts.json', async route => {
+      await gate;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await p.goto(`${base}myths/?lang=${lang}&myth=${id}#mythCard`);
+      await settle();
+      if (interrupt) {
+        await p.keyboard.press('Home');
+        await p.waitForFunction(() => scrollY === 0);
+      }
+    } finally {
+      release();
+    }
+    await p.waitForSelector(`[data-myth="${id}"][aria-current="true"]`);
+    await p.waitForSelector('#mythCard h2');
+    await settle();
+    if (interrupt) {
+      assert.equal(await p.evaluate(() => scrollY), 0, 'reader moved before the facts arrived');
+    } else {
+      const title = await p.locator('#mythCard h2').boundingBox();
+      const header = await p.locator('header').boundingBox();
+      assert(title.y >= header.y + header.height && title.y + title.height <= p.viewportSize().height, id + ' heading');
+    }
+  }
+}
+
 (async () => {
   const b = await chromium.launch({ headless: true, channel: 'chrome' });
   try {
     const base = process.argv[2] || 'http://127.0.0.1:8000/';
     for (const [lang, width] of [
       ['ko', 1360],
+      ['en', 1360],
+      ['ko', 390],
       ['en', 390],
     ]) {
-      const p = await b.newPage({ viewport: { width, height: 920 } });
+      const p = await b.newPage({ viewport: { width, height: width < 800 ? 844 : 920 }, isMobile: width < 800, hasTouch: width < 800 });
       const errors = [];
       p.on('pageerror', (e) => errors.push(e.message));
+      await checkArrival(p, base, lang);
       await p.goto(base + '?lang=' + lang);
       await p.waitForSelector('#mythTeaser:not([hidden]) li a');
       assert.equal(await p.locator('#mythTeaser li').count(), 4);

@@ -26,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-COMMIT = '8261b4abce6278db30227b168e53723195e7247f'
+COMMIT = 'fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc'
 REPO = 'https://github.com/Munsik/engineering-notes'
 SITE = 'https://munsik.github.io/engineering-notes/'
 root = Path(__file__).resolve().parents[1]
@@ -241,6 +241,11 @@ def tools(n):
     # The detection lab ships its own regression oracle; record what it was checked against.
     for name in ('expected.json', 'test.mjs', 'export.py', 'check_detection.py', 'results.csv'):
         n.text(f'{DETECTION}/{name}')
+    for _, _, article, anchor, _ in TOOLS:
+        for prefix in ('', 'en/'):
+            text = n.text(f'src/content/docs/{prefix}{article}.md')
+            for target_id in (anchor, 'key-takeaway'):
+                assert text.count(f'id="{target_id}"') == 1, (prefix, article, target_id)
     titles = catalog(n)
     return [
         {
@@ -261,6 +266,25 @@ def tools(n):
 
 def pair(ko, en):
     return [ko, en]
+
+
+# Notes #100 uses neutral case names so the title does not give away the answer.
+# Only these reviewed keys have display names independent of the original plan.
+DISPLAY_NAMES = {
+    '05': 'H', '07': 'CDEFGH', '13': 'ADEFG', '17': 'ABCDE', '18': 'BCDEFG',
+    '19': 'ABCDEFG', '20': 'ABCDEFG', '21': 'ABEFGH', '22': 'ADEF', '28': 'ABCDEFGH',
+    '29': 'ABCDEFG', '30': 'ABCDEFG', '32': 'BCDEFGH', '34': 'ABCDEFG',
+    '35': 'ABCDEF', '36': 'BCDEF',
+}
+# Published labels for the same numbered rules. Predicates and answers still
+# come from the plans and must agree with the articles and both archived runs.
+DISPLAY_METHODS = {
+    ('18', 3): ['지시·도구·대상 대조', 'Task, tool and target'],
+    ('20', 1): ['경보만 확인', 'Alert only'],
+    ('20', 2): ['경보와 차단 가능 여부', 'Alert and ability to stop'],
+    ('20', 3): ['차단 가능 여부와 위반', 'Ability to stop and verified violation'],
+    ('33', 2): ['첫 복사본 포함', 'First copy'],
+}
 
 
 def build(base):
@@ -301,8 +325,9 @@ def build(base):
             assert [r[0] for r in ko['rows']] == keys == [r[0] for r in en['rows']], ident + ': case table'
             assert sorted(run1) == sorted(keys), ident
             assert len(ko['methods']) == len(en['methods']) == len(rules) == len(hints[ident]), ident
-            assert ko['methods'] == [plan['methods'][str(r)][0] for r in rules], ident + ': ko methods'
-            assert en['methods'] == [plan['methods'][str(r)][1] for r in rules], ident + ': en methods'
+            for rule, labels in zip(rules, zip(ko['methods'], en['methods'])):
+                expected = DISPLAY_METHODS.get((ident, rule), plan['methods'][str(rule)])
+                assert list(labels) == expected, (ident, rule, labels)
             assert len(ko['outcomes']) == len(en['outcomes']) == 3, ident
             assert ko['outcomes'][:2] == plan['labels'][0] and en['outcomes'][:2] == plan['labels'][1], ident
             assert 0 <= ko['start'] == en['start'] < len(keys), ident
@@ -311,11 +336,13 @@ def build(base):
                 d = ko['decisions'][k]
                 assert d[0] == plan['answers'][k], f'{ident} {k}: policy decision'
                 assert d[1:] == [run1[k][r] for r in rules], f'{ident} {k}: recorded rule output'
-                assert ko['rows'][i][1] == plan['cases'][k][0] and en['rows'][i][1] == plan['cases'][k][1], f'{ident} {k}: name'
+                names = pair(ko['rows'][i][1], en['rows'][i][1])
+                assert all(x.strip() for x in names), (ident, k)
+                assert (names != plan['cases'][k]) == (k in DISPLAY_NAMES.get(ident, '')), f'{ident} {k}: name'
                 assert len(ko['rows'][i][2]) == len(en['rows'][i][2]), f'{ident} {k}: facts'
                 cases.append({
                     'key': k,
-                    'name': pair(*plan['cases'][k]),
+                    'name': names,
                     'facts': pair(ko['rows'][i][2], en['rows'][i][2]),
                     'reason': pair(ko['reasons'][k], en['reasons'][k]),
                     'policy': d[0],

@@ -436,11 +436,11 @@ window.mythChecks = (t) => {
         const a = num(v.a, t('usual count', '평소 건수')),
           b = num(v.b, 'request_cache=false');
         return a === b
-          ? { lines: [t('Both counts match. The cache is not holding an older result for this request.', '두 건수가 같습니다. 이 요청에 대해 캐시에 남아 있는 이전 결과는 없습니다.')], tone: 'good' }
+          ? { lines: [t('Both counts match. Compare document IDs too. Equal totals can hide different matches.', '건수가 같아도 검색된 문서는 다를 수 있습니다. 문서 ID도 비교하세요.')], tone: 'good' }
           : {
               lines: [
-                t(`The usual request says ${fmt(a)}, the uncached one ${fmt(b)}. The request cache is returning a result from before the synonym change.`, `평소 요청은 ${fmt(a)}건, 캐시를 거치지 않은 요청은 ${fmt(b)}건입니다. request cache가 동의어 변경 전 결과를 돌려주고 있습니다.`),
-                t('Clear it for that index: POST <index>/_cache/clear?request=true', '해당 인덱스의 request cache를 비우세요: POST <index>/_cache/clear?request=true'),
+                t(`The usual request says ${fmt(a)}, the uncached one ${fmt(b)}. Repeat on unchanged data with an identical request body to check for a stale response.`, `평소 요청은 ${fmt(a)}건, 캐시를 거치지 않은 요청은 ${fmt(b)}건입니다. 데이터를 그대로 두고 같은 요청 본문으로 다시 비교해 이전 응답이 캐시에 남아 있는지 확인하세요.`),
+                t('After analyzer reload, clear the request cache with POST <index>/_cache/clear?request=true', '분석기를 다시 로드한 뒤 POST <index>/_cache/clear?request=true로 요청 캐시를 비우세요.'),
               ],
               tone: 'warn',
             };
@@ -610,27 +610,33 @@ window.mythChecks = (t) => {
     'udp-buffer': {
       kind: 'counts',
       inputs: [
-        { id: 'sent', label: t('Sent', '보낸 건수'), placeholder: '64000' },
-        { id: 'stored', label: t('Stored', '저장 건수'), placeholder: '51706' },
+        { id: 'sent', label: t('Distinct IDs sent successfully', '송신에 성공한 고유 ID 수'), placeholder: '64000' },
+        { id: 'stored', label: t('Distinct sent IDs found in storage', '송신 ID 중 저장된 고유 ID 수'), placeholder: '51706' },
         { id: 'before', label: t('UdpRcvbufErrors before', '시작 전 UdpRcvbufErrors'), placeholder: '0' },
         { id: 'after', label: t('UdpRcvbufErrors after', '끝난 뒤 UdpRcvbufErrors'), placeholder: '12294' },
       ],
       steps: [[t('Kernel receive-buffer errors, before and after the test', '테스트 전후 커널 수신 버퍼 오류'), 'nstat -az UdpRcvbufErrors']],
-      hint: t('This counter covers every UDP socket in the network namespace.', '이 카운터는 같은 네트워크 namespace의 모든 UDP 소켓을 합산합니다.'),
+      hint: t('Use one time window and deduplicate by ID. This IPv4 counter covers all UDP sockets in the network namespace. For IPv6 check Udp6RcvbufErrors.', '같은 구간에서 ID의 중복을 제거하세요. 이 카운터는 같은 네트워크 네임스페이스의 IPv4 UDP 소켓 전체를 집계합니다. IPv6는 Udp6RcvbufErrors를 확인하세요.'),
       run(v) {
         const sent = num(v.sent, t('sent', '보낸 쪽 건수')),
           stored = num(v.stored, t('stored', '저장 건수')),
-          drops = num(v.after, 'after') - num(v.before, 'before');
+          before = num(v.before, 'before'),
+          after = num(v.after, 'after');
+        if (![sent, stored, before, after].every(Number.isSafeInteger) || sent <= 0 || stored < 0 || stored > sent || before < 0 || after < before)
+          throw new Error(t('Check the ID totals and counter interval. Use a nonempty send log and counters without a reset.', '송신 기록과 집계 구간을 확인하세요. 송신 ID가 있어야 하며 측정 중에 카운터가 초기화되면 다시 측정해야 합니다.'));
         const missing = sent - stored;
-        const close = missing > 0 && Math.abs(drops - missing) <= Math.max(1, missing * 0.02);
+        const drops = after - before;
+        const matched = missing > 0 && drops === missing;
         return {
           lines: [
-            t(`${fmt(missing)} missing, ${fmt(drops)} kernel receive-buffer errors.`, `유실 ${fmt(missing)}건, 커널 수신 버퍼 오류 ${fmt(drops)}건입니다.`),
-            close
-              ? t('They match: the socket dropped them. A larger buffer may help, but in the published runs the same buffer lost different amounts between runs, so compare with the processing queue too.', '두 값이 일치하므로 소켓에서 drop된 것입니다. 버퍼를 키우면 줄어들 수 있지만, 공개된 측정 결과에서는 같은 버퍼 크기에서도 회차마다 유실 건수가 달랐으니 처리 queue도 함께 확인하세요.')
-              : t('They do not match, so not all losses happened at the socket. Hold the buffer change and check the other hops first.', '두 값이 다르므로 유실이 모두 소켓에서 생긴 것은 아닙니다. 버퍼 조정은 미루고 다른 구간부터 확인하세요.'),
+            t(`${fmt(missing)} IDs missing, ${fmt(drops)} kernel receive-buffer errors.`, `누락된 ID는 ${fmt(missing)}개이고 커널 수신 버퍼 오류는 ${fmt(drops)}건입니다.`),
+            missing === 0
+              ? t('All sent IDs were found by the cutoff. Check for duplicate copies separately.', '집계 시점까지 송신 ID가 모두 저장됐습니다. 중복은 별도로 확인하세요.')
+              : matched
+                ? t('The counts agree. Check drops on this socket and repeat at the same load before changing its buffer.', '두 수가 같습니다. 대상 소켓의 누락 수도 대조하고 같은 부하에서 반복 측정한 뒤 버퍼 변경을 결정하세요.')
+                : t('The counts differ. Check the address family, other UDP traffic and downstream queues.', '두 수가 다릅니다. IP 버전과 다른 UDP 트래픽, 후단 대기열을 확인하세요.'),
           ],
-          tone: close ? 'info' : 'warn',
+          tone: matched ? 'info' : missing || drops ? 'warn' : 'good',
         };
       },
     },

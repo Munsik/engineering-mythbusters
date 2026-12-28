@@ -215,7 +215,7 @@ window.mountGuide = () => {
         )}</dd><dt>${t('In this browser', '이 화면에서 하는 일')}</dt><dd>${t(
           'The page reads the saved results only. Your calls stay in this browser.',
           '저장된 결과만 읽습니다. 내가 고른 판정은 이 브라우저에만 저장됩니다.',
-        )}</dd></dl><a class="guideAction" href="https://github.com/Munsik/engineering-notes/tree/8261b4abce6278db30227b168e53723195e7247f/labs/security/decisions">${t('Plans and recorded runs', '실행 계획과 기록 보기')} ${arrow}</a>`,
+        )}</dd></dl><a class="guideAction" href="https://github.com/Munsik/engineering-notes/tree/fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc/labs/security/decisions">${t('Plans and recorded runs', '실행 계획과 기록 보기')} ${arrow}</a>`,
       );
       return;
     }

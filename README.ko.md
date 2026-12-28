@@ -92,7 +92,12 @@
 
 ## 오해와 진실, 보안 판단 실습의 수치 출처
 
-29가지 중 15가지는 이 저장소의 실험 결과입니다. [`scripts/myth_facts.py`](scripts/myth_facts.py)가 수치를 가져옵니다. 나머지 14가지는 [Engineering Notes](https://munsik.github.io/engineering-notes/)가 공개한 원본 결과이고 [`scripts/notes_facts.py`](scripts/notes_facts.py)가 읽습니다. 보안 판단 실습 34개의 계획, 실행 기록, 사례표는 [`scripts/security_facts.py`](scripts/security_facts.py)가 읽습니다. Notes 자료를 읽는 두 스크립트는 고정된 커밋을 기준으로 파일마다 SHA-256을 기록하고, 변경할 때마다 CI가 다시 대조합니다. 접근 제어, ML job 수, Query DSL, RAG 평가처럼 Notes에서 다시 측정하고 있는 주제는 아직 넣지 않았습니다.
+29가지 중 15가지는 이 저장소의 실험 결과입니다. [`scripts/myth_facts.py`](scripts/myth_facts.py)가 수치를 가져옵니다. 나머지 14가지는 [Engineering Notes](https://munsik.github.io/engineering-notes/)가 공개한 원본 결과이고 [`scripts/notes_facts.py`](scripts/notes_facts.py)가 읽습니다. 보안 판단 실습 34개의 계획, 실행 기록, 사례표는 [`scripts/security_facts.py`](scripts/security_facts.py)가 읽습니다. Notes 자료를 읽는 두 스크립트는 고정된 커밋을 기준으로 파일마다 SHA-256을 기록하고, 변경할 때마다 CI가 다시 대조합니다.
+
+[12월 28일 공개된 Notes](https://github.com/Munsik/engineering-notes/tree/fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc)를 기준으로 삼았습니다. 판단 실습 34개는 글에 나온 사례 이름을 쓰고 기록된 판정을 유지합니다. 나머지 조작 실습 3개는 Notes와 같은 모듈을 사용합니다.
+
+- **동의어 변경**. 클라우드 9.5.5 실험과 [로컬 9.6.0 실험 두 회차](https://github.com/Munsik/engineering-notes/tree/fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc/labs/editorial-103/synonym-cache)는 서로 다른 데이터를 썼습니다. 로컬에서는 두 번 모두 기존 요청이 0건을 반환했고 요청 캐시를 우회하자 1건을 찾았습니다. [검색 분석기 다시 로드](https://www.elastic.co/docs/api/elasticsearch/operation/operation-indices-reload-search-analyzers)와 [샤드 요청 캐시](https://www.elastic.co/docs/deploy-manage/distributed-architecture/shard-request-cache) 문서에서 조건을 확인할 수 있습니다.
+- **UDP 수신 버퍼**. 읽기를 멈춘 동안 [4바이트](https://github.com/Munsik/engineering-notes/tree/fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc/labs/editorial-103/udp)와 [512바이트](https://github.com/Munsik/engineering-notes/tree/fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc/labs/editorial-103/udp-and-cutover) 데이터를 각각 연속 전송했을 때는 버퍼를 키우자 누락이 사라졌습니다. 전체 수집 경로에서는 회차에 따라 결과가 반대로 나왔습니다. [Filebeat UDP 입력 설정](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-udp)을 바꾸기 전에 실제 부하에서 누락 ID 수를 비교하세요.
 
 보안 사례, 정책, 판정 기준, 기준 판정은 모두 Notes 작성자가 정했습니다. 판정이 일치해도 내부 일관성을 보여 줄 뿐입니다.
 

@@ -173,7 +173,8 @@
   border-radius: 18px;
   padding: clamp(20px, 2.6vw, 34px);
   min-height: 420px;
-  scroll-margin-top: 12px;
+  /* Leave room for the sticky header when opening a claim from Notes. */
+  scroll-margin-top: 76px;
 }
 .mythCard:focus {
   outline: none;

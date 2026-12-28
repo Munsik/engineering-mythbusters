@@ -639,6 +639,7 @@ ${(m.mine || [])
 <p class="scope"><b>${t('Measured under', '측정 조건')}</b>${esc(m.scope)}</p>
 ${checkBlock(m)}
 <div class="mythActions"><a class="guideAction" href="${lab.href}">${external ? t('Recorded run and how to repeat it', '측정 기록과 재현 방법') : t('Open the lab', '실험에서 직접 확인')} ${arrow}</a>
+${(m.evidence || []).map(([href, label]) => `<a class="textlink" href="${esc(href)}">${esc(label)}</a>`).join('')}
 ${m.notes ? `<a class="textlink" href="${notesRoot}${m.notes}/">Engineering Notes ${t('article', '관련 글')}</a>` : ''}
 <span class="spacer"></span><button type="button" class="textlink" id="mythShare">${t('Copy link', '링크 복사')}</button><button type="button" class="textlink" id="mythAgain">${t('Call it again', '다시 예측하기')}</button>
 ${next !== m ? `<button type="button" class="nextMyth" id="mythNext">${t('Next claim', '다음 항목')} ${arrow}</button>` : ''}</div>`;
@@ -755,6 +756,16 @@ ${skipped.length ? `<h3>${t('Checked without a call', '예측하지 않고 결�
     summary();
   }
 
+  // The native fragment jump can run while the list above the card is empty.
+  // Correct that jump once, after layout, unless the reader has taken over.
+  const arrival = new AbortController();
+  if (linked && location.hash === '#mythCard' && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'])
+      window.addEventListener(event, () => arrival.abort(), { passive: true, capture: true, signal: arrival.signal });
+  } else {
+    arrival.abort();
+  }
+
   const get = (name) =>
     fetch(new URL('myths/' + name, root)).then((r) => {
       if (!r.ok) throw new Error(r.status);
@@ -764,8 +775,17 @@ ${skipped.length ? `<h3>${t('Checked without a call', '예측하지 않고 결�
     .then(([data, notesRuns]) => {
       facts = { ...data, notesRuns };
       render();
+      if (arrival.signal.aborted) return;
+      document.fonts.ready.then(() => {
+        requestAnimationFrame(() => {
+          if (!arrival.signal.aborted && current.id === params.get('myth') && location.hash === '#mythCard')
+            $('mythCard').scrollIntoView({ block: 'start', behavior: 'instant' });
+          arrival.abort();
+        });
+      });
     })
     .catch(() => {
+      arrival.abort();
       $('mythCard').textContent = t(
         'Could not load the results. Reload to try again.',
         '결과를 불러오지 못했습니다. 페이지를 새로고침해 주세요.',

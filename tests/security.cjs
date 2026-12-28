@@ -12,10 +12,12 @@ const shots = process.env.SECURITY_SHOTS;
     const base = process.argv[2] || 'http://127.0.0.1:8000/';
     for (const [lang, width] of [
       ['ko', 1360],
+      ['en', 1360],
+      ['ko', 390],
       ['en', 390],
     ]) {
       const L = lang === 'ko' ? 0 : 1;
-      const p = await b.newPage({ viewport: { width, height: 920 } });
+      const p = await b.newPage({ viewport: { width, height: width < 800 ? 844 : 920 }, isMobile: width < 800, hasTouch: width < 800 });
       const errors = [];
       p.on('pageerror', (e) => errors.push(e.message));
       await p.goto(base + 'security/?lang=' + lang);
@@ -104,7 +106,7 @@ const shots = process.env.SECURITY_SHOTS;
         );
         assert.deepEqual(wide, [], 'overflow ' + e.id + ' ' + lang);
         if (shots && ['03', '17', '21', '28'].includes(e.id))
-          await p.screenshot({ path: path.join(shots, `security-${lang}-${e.id}.png`), fullPage: true });
+          await p.screenshot({ path: path.join(shots, `security-${lang}-${width}-${e.id}.png`), fullPage: true });
       }
       // Labs copied from Notes run their own modules.
       await p.click('#spList [data-ex="placement"]');
@@ -140,7 +142,7 @@ const shots = process.env.SECURITY_SHOTS;
       assert.deepEqual(stricter, [3, 1, 7, 9]);
       const wideTool = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
       assert.ok(wideTool, 'lab overflow ' + lang);
-      if (shots) await p.screenshot({ path: path.join(shots, `security-${lang}-rules.png`), fullPage: true });
+      if (shots) await p.screenshot({ path: path.join(shots, `security-${lang}-${width}-rules.png`), fullPage: true });
       const score = await p.innerText('#spScore');
       assert.match(score, new RegExp(String(items)));
       assert.match(score, new RegExp(`${calls}[^0-9]+${hits}|${hits}[^0-9]+${calls}`), 'score ' + score);
