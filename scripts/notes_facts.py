@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from statistics import median
 
-COMMIT = '8261b4abce6278db30227b168e53723195e7247f'
+COMMIT = 'fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc'
 REPO = 'https://github.com/Munsik/engineering-notes'
 root = Path(__file__).resolve().parents[1]
 target = root / 'docs' / 'myths' / 'notes-facts.json'
@@ -47,7 +47,11 @@ UPGRADE = [
         'rerun/960-after',
     )
 ]
+CACHE = 'labs/editorial-103/synonym-cache/runs.ndjson'
+BURST = 'labs/editorial-103/udp/counts.json'
+BURST_512 = [f'labs/editorial-103/udp-and-cutover/udp{i}.json' for i in (1, 2)]
 SOURCES = [
+    CACHE, BURST, *BURST_512,
     'labs/search/synonyms/results/exp_a.json',
     'labs/search/synonyms/results/exp_c.json',
     'labs/search/synonyms/results/exp_h.json',
@@ -108,12 +112,26 @@ def answer(ex, prefix, index=0):
     return found[index]
 
 
+def cache_runs(n):
+    runs = n.lines(CACHE)
+    assert len(runs) == 2
+    probes = ('after_count', 'after_zero', 'uncached', 'top10', 'clear1_count', 'clear1_zero')
+    for r in runs:
+        assert r['version'] == '9.6.0' and r['reload'] == [['words']]
+        assert r['clear'] == {'failed': 0, 'successful': 1, 'total': 1}
+        # Each probe records matches, cache hits and cache misses, in that order.
+        assert r['warm_zero'][1:] == r['updated'] == [2, 2]
+        assert [r[key][1:] for key in probes] == [[3, 2], [4, 2], [4, 2], [4, 2], [4, 3], [4, 4]]
+    return [{key: r[key][0] for key in probes} for r in runs]
+
+
 def synonyms(n):
     live = n.load('labs/search/synonyms/results/exp_h.json')
     strict = n.load('labs/search/synonyms/results/exp_c.json')
     modes = n.load('labs/search/synonyms/results/exp_a.json')
     bad = strict['2_put_bad_rule_response']
     return {
+        'cacheRuns': cache_runs(n),
         'live': {
             'countBefore': live['before_count'],
             'countAfter': live['after_count'],
@@ -199,6 +217,29 @@ def ack(n):
             'unique': d['distinct'],
             'failed': last['out']['failed'],
         }
+    return out
+
+
+def bursts(n):
+    # Two independent experiments. Pair arms within a payload and run only.
+    small = n.load(BURST)['runs']
+    assert len(small) == len(BURST_512) == 2
+    out = []
+    for four, path in zip(small, BURST_512):
+        rows = []
+        for payload, arms, large in ((4, four, 131072), (512, n.load(path)['conditions'], 262144)):
+            assert [a['requested'] for a in arms] == [4096, large], path
+            for arm in arms:
+                if payload == 4:
+                    assert arm['sent'] == list(range(64))
+                    ids, effective = arm['read'], arm['actual']
+                    assert arm['after'] - arm['before'] == 64 - len(set(ids))
+                else:
+                    assert arm['sent_bytes'] == [512] * 64
+                    ids, effective = arm['received_ids'], arm['effective']
+                assert set(ids) <= set(range(64)) and len(set(ids)) == len(ids)
+                rows.append({'payload': payload, 'effective': effective, 'missing': 64 - len(set(ids))})
+        out.append(rows)
     return out
 
 
@@ -404,6 +445,7 @@ def build(base):
         'context': context(n),
         'ack': ack(n),
         'buffers': buffers(n),
+        'bursts': bursts(n),
         'failureStore': failure_store(n),
         'windows': windows(n),
         'storage': storage(n),

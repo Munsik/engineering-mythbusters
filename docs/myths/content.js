@@ -37,7 +37,7 @@ window.mythBoard = (t) => {
   };
 
   // Experiments recorded in Engineering Notes, pinned to the commit notes-facts.json was built from.
-  const notesLab = (path) => 'https://github.com/Munsik/engineering-notes/tree/8261b4abce6278db30227b168e53723195e7247f/' + path;
+  const notesLab = (path) => 'https://github.com/Munsik/engineering-notes/tree/fb43a25ec74713e1c8d5ec22bca9ce63e7c725cc/' + path;
 
   const topics = [
     ['quality', t('Search quality', '검색 품질')],
@@ -1173,14 +1173,15 @@ window.mythBoard = (t) => {
       topic: 'analysis',
       lab: 'notes',
       route: notesLab('labs/search/synonyms'),
+      evidence: [[notesLab('labs/editorial-103/synonym-cache'), t('9.6.0 cache trials', '9.6.0 캐시 실험')]],
       notes: 'search/05-synonyms',
       verdict: 'partly',
-      version: "Elastic Cloud Hosted 9.5.5",
+      version: "ECH 9.5.5 · Elasticsearch 9.6.0",
       fit: { work: ['search', 'rag'], lang: 'ko' },
-      sample: { text: t("1 test index", "테스트 인덱스 1개"), small: true },
+      sample: { text: t("1 hosted trial and 2 local trials", "클라우드 1회, 로컬 2회"), small: true },
       action: t(
-        "After a synonym change, send the same size: 0 request again with request_cache=false. If the counts differ, clear the request cache of that index: POST <index>/_cache/clear?request=true",
-        "동의어를 바꾼 뒤 같은 size 0 요청을 request_cache=false로 한 번 더 보내 결과를 비교하세요. 건수가 다르면 해당 인덱스의 request cache를 비우세요: POST <index>/_cache/clear?request=true",
+        'After reloading the analyzer, clear the request cache for the affected index with POST <index>/_cache/clear?request=true. Repeat the same query and compare the matching IDs.',
+        '분석기를 다시 로드한 뒤 POST <index>/_cache/clear?request=true로 해당 인덱스의 요청 캐시를 비우세요. 같은 검색을 다시 실행해 일치하는 문서 ID를 비교하세요.',
       ),
       claim: t(
         'A Synonyms API update shows up in every search right away',
@@ -1197,13 +1198,15 @@ window.mythBoard = (t) => {
           `갤럭시 ↔ galaxy 규칙을 추가한 직후 size 10인 _search는 ${l.searchAfter}건을 찾았습니다. 그런데 추가 전과 같은 본문으로 보낸 _count는 여전히 ${l.countAfter}건이었습니다. request cache를 비우자 _count도 ${l.countAfterClear}건이 됐습니다.`,
         );
       },
-      chart: (f) => {
+      controls: [{ key: 'run', label: t('Local trial', '로컬 실험'), options: [['1', t('Run 1', '1회차')], ['2', t('Run 2', '2회차')]] }],
+      chart: (f, s) => {
+        const r = f.notesRuns.synonyms.cacheRuns[Number(s.run) - 1];
         const l = f.notesRuns.synonyms.live;
         const n = (v) => t(v + (v === 1 ? ' doc' : ' docs'), v + '건');
         return [
           {
             type: 'bars',
-            title: t('Documents found for galaxy', 'galaxy로 찾은 문서 수'),
+            title: t('ECH 9.5.5 · Matches for galaxy', 'ECH 9.5.5 · galaxy 검색 결과'),
             max: 1,
             rows: [
               { label: t('_count, before the rule', '_count, 규칙 추가 전'), value: l.countBefore, text: n(l.countBefore) },
@@ -1211,6 +1214,19 @@ window.mythBoard = (t) => {
               { label: t('_count, after the rule', '_count, 추가 직후'), value: l.countAfter, text: n(l.countAfter), tone: 'warn' },
               { label: t('_count, cache cleared', '_count, 캐시 비운 뒤'), value: l.countAfterClear, text: n(l.countAfterClear), tone: 'good' },
             ],
+          },
+          {
+            type: 'bars',
+            title: t('Local 9.6.0 · Matches for notebook after reload', '로컬 9.6.0 · 규칙 변경 후 notebook 검색 결과'),
+            max: 1,
+            rows: [
+              [t('Warm _count', '기존 _count'), r.after_count],
+              [t('Warm size 0', '기존 size 0'), r.after_zero],
+              [t('Size 0, cache bypassed', '캐시 우회, size 0'), r.uncached],
+              ['size 10', r.top10],
+              [t('_count after clearing', '캐시 삭제 후 _count'), r.clear1_count],
+              [t('Size 0 after clearing', '캐시 삭제 후 size 0'), r.clear1_zero],
+            ].map(([label, value]) => ({ label, value, text: n(value), tone: value ? 'good' : 'warn' })),
           },
         ];
       },
@@ -1223,6 +1239,13 @@ window.mythBoard = (t) => {
           ),
         ],
         [
+          'measured',
+          t(
+            'In both local runs, repeating the warmed requests returned zero matches. The same size 0 search with request_cache=false found the document. Clearing the cache brought both requests up to one match.',
+            '로컬 두 회차 모두 미리 실행해 둔 요청은 0건을 반환했습니다. 같은 size 0 검색에 request_cache=false를 지정하자 1건을 찾았습니다. 캐시를 비우고 나면 두 요청 모두 1건을 반환했습니다.',
+          ),
+        ],
+        [
           'docs',
           t(
             'This matches the documentation. The synonym rule API reloads the analyzers that use the set, and the reload search analyzers API says to clear the request cache afterwards so it does not return responses from the old analyzer.',
@@ -1231,8 +1254,8 @@ window.mythBoard = (t) => {
         ],
       ],
       scope: t(
-        'Elastic Cloud Hosted 9.5.5 through the Kibana console, on a small test index with one synonym set.',
-        'Elastic Cloud Hosted 9.5.5의 Kibana Console에서 실행했습니다. 동의어 세트 하나를 쓰는 작은 테스트 인덱스입니다.',
+        'The galaxy trial used Kibana Console on ECH 9.5.5. Each local 9.6.0 trial used a fresh node, one primary shard and one laptop document. Periodic refresh was off. We warmed both requests before changing the synonym.',
+        'galaxy는 ECH 9.5.5의 Kibana Console에서 검색했습니다. 로컬 9.6.0에서는 매번 새 노드에 기본 샤드 하나와 laptop 문서 한 건을 준비했습니다. 주기적인 새로 고침을 끄고 동의어를 바꾸기 전에 두 요청을 미리 실행했습니다.',
       ),
     },
     {
@@ -1873,14 +1896,18 @@ window.mythBoard = (t) => {
       topic: 'ops',
       lab: 'notes',
       route: notesLab('labs/controlled'),
+      evidence: [
+        [notesLab('labs/editorial-103/udp'), t('4-byte bursts', '4바이트 연속 전송')],
+        [notesLab('labs/editorial-103/udp-and-cutover'), t('512-byte bursts', '512바이트 연속 전송')],
+      ],
       notes: 'ingest/04-syslog-udp',
-      verdict: 'unproven',
-      version: "Filebeat 9.5.5",
+      verdict: 'depends',
+      version: "Filebeat 9.5.5 · Linux UDP",
       fit: { work: ['ingest'], lang: null, eps: ['8000'] },
-      sample: { text: t("8 runs", "8회 측정"), small: true },
+      sample: { text: t("8 pipeline runs and 4 paired burst tests", "수집 경로 8회, 버스트 비교 4쌍"), small: true },
       action: t(
-        "Watch kernel receive buffer errors and the processing queue together, under a longer load, before settling on a buffer size.",
-        "버퍼 크기를 정하기 전에 커널 수신 버퍼 오류와 처리 queue를 함께 보고, 부하를 더 오래 유지하며 확인하세요.",
+        'Compare distinct sent IDs with the IDs stored by a fixed cutoff. Track socket drops and queue depth. Increase the buffer only if repeated tests at the same load show fewer missing IDs.',
+        '집계 시점을 정하고 송신에 성공한 고유 ID 중 저장되지 않은 ID를 세세요. 소켓에서 버린 건수와 대기열도 확인하세요. 같은 부하에서 버퍼만 키웠을 때 누락이 반복해서 줄어들면 적용하세요.',
       ),
       claim: t(
         'A bigger UDP receive buffer means fewer lost logs',
@@ -1894,8 +1921,8 @@ window.mythBoard = (t) => {
         const b = f.notesRuns.buffers;
         const lost = (k) => fmt(b[k].sent - b[k].unique);
         return t(
-          `With two Logstash, going from 64 KiB to 256 KiB cut the losses from ${lost('1-pair-64')} to ${lost('1-pair-256')} in the first run but raised them from ${lost('2-pair-64')} to ${lost('2-pair-256')} in the second. Two runs cannot settle the buffer effect.`,
-          `Logstash 두 대 구성에서 버퍼를 64KiB에서 256KiB로 늘리자 1회차 유실은 ${lost('1-pair-64')}건에서 ${lost('1-pair-256')}건으로 줄었지만, 2회차는 ${lost('2-pair-64')}건에서 ${lost('2-pair-256')}건으로 늘었습니다. 두 번의 측정으로는 버퍼 크기의 효과를 판단할 수 없습니다.`,
+          `A larger buffer absorbed a short burst while the receiver waited. With two Logstash instances under sustained traffic, raising the buffer from 64 to 256 KiB cut missing IDs from ${lost('1-pair-64')} to ${lost('1-pair-256')} in run 1. In run 2 they rose from ${lost('2-pair-64')} to ${lost('2-pair-256')}.`,
+          `수신기가 읽기를 잠시 멈췄을 때는 큰 버퍼가 한꺼번에 들어온 데이터를 모두 담았습니다. Logstash 두 대에 계속 전송한 시험에서는 버퍼를 64 KiB에서 256 KiB로 키우자 누락이 1회차에는 ${lost('1-pair-64')}건에서 ${lost('1-pair-256')}건으로 줄었고, 2회차에는 ${lost('2-pair-64')}건에서 ${lost('2-pair-256')}건으로 늘었습니다.`,
         );
       },
       controls: [{ key: 'run', label: t('Run', '회차'), options: [['1', t('Run 1', '1회차')], ['2', t('Run 2', '2회차')]] }],
@@ -1920,6 +1947,15 @@ window.mythBoard = (t) => {
               return { label: label[k], value: lost, text: fmt(lost), tone: lost ? 'warn' : 'good' };
             }),
           },
+          {
+            type: 'bars',
+            title: t('Linux loopback · Missing IDs per 64 datagrams', 'Linux 루프백 · 64개씩 연속 전송했을 때 누락된 ID 수'),
+            max: 64,
+            rows: f.notesRuns.bursts[Number(s.run) - 1].map(({ payload, effective, missing }) => ({
+              label: t(`${payload} B, ${effective / 1024} KiB buffer`, `${payload}바이트, 버퍼 ${effective / 1024} KiB`),
+              value: missing, text: fmt(missing), tone: missing ? 'warn' : 'good',
+            })),
+          },
         ];
       },
       why: (f) => {
@@ -1930,8 +1966,15 @@ window.mythBoard = (t) => {
           [
             'measured',
             t(
-              `${matched ? 'In all 8 runs the kernel receive buffer errors and socket drops matched the losses exactly' : 'Kernel receive buffer errors tracked the losses'}${silent ? ', while Filebeat system_packet_drops stayed at 0' : ''}.`,
-              `${matched ? '8번 모두 커널의 수신 버퍼 오류(RcvbufErrors)와 소켓 drop 수가 유실 건수와 정확히 같았습니다' : '커널의 수신 버퍼 오류가 유실 건수와 함께 늘었습니다'}${silent ? '. Filebeat의 system_packet_drops는 계속 0이었습니다' : ''}.`,
+              `${matched ? 'In all 8 pipeline runs the kernel receive buffer errors and socket drops matched the losses exactly' : 'Kernel receive buffer errors tracked the losses'}${silent ? ', while Filebeat system_packet_drops stayed at 0' : ''}.`,
+              `${matched ? '수집 경로 시험 8회 모두 커널의 수신 버퍼 오류(RcvbufErrors)와 소켓 drop 수가 유실 건수와 정확히 같았습니다' : '커널의 수신 버퍼 오류가 유실 건수와 함께 늘었습니다'}${silent ? '. Filebeat의 system_packet_drops는 계속 0이었습니다' : ''}.`,
+            ),
+          ],
+          [
+            'measured',
+            t(
+              'The loopback receiver waited for all 64 sends before reading. Compare the two effective buffer sizes within each payload. Both repetitions gave the same result. These tests cannot size a production buffer.',
+              '루프백 실험에서는 64개를 모두 보낸 뒤에 읽었습니다. 데이터 크기가 같은 두 행에서 소켓에 실제로 적용된 버퍼 크기를 비교하세요. 두 회차의 결과는 같았습니다. 이 값만으로 운영 환경의 버퍼 크기를 정할 수는 없습니다.',
             ),
           ],
           [
@@ -1945,7 +1988,7 @@ window.mythBoard = (t) => {
       },
       scope: t(
         'Filebeat 9.5.5 in local Docker on 2 shared vCPUs, 64,000 events in 8 seconds per run. The second run reversed the order.',
-        '로컬 Docker(공유 vCPU 2개)의 Filebeat 9.5.5로 조건마다 8초 동안 64,000건을 받았습니다. 2회차는 실행 순서를 뒤집었습니다.',
+        '로컬 Docker(공유 vCPU 2개)의 Filebeat 9.5.5로 조건마다 8초 동안 64,000건을 보냈습니다. 2회차는 실행 순서를 뒤집었습니다.',
       ),
     },
     {

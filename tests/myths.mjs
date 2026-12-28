@@ -43,6 +43,8 @@ for (const lang of ['en', 'ko']) {
   const t = (en, ko) => (lang === 'ko' ? ko : en);
   const { myths, topics } = sandbox.window.mythBoard(t);
   assert.equal(myths.length, 29);
+  assert.equal(myths.find(m => m.id === 'udp-buffer').verdict, 'depends');
+  assert.equal(myths.find(m => m.id === 'synonym-live').verdict, 'partly');
   assert.equal(new Set(myths.map((m) => m.id)).size, myths.length);
   for (const m of myths) {
     assert.ok(topics.some(([k]) => k === m.topic), m.id);
@@ -50,6 +52,10 @@ for (const lang of ['en', 'ko']) {
     assert.ok(labs.includes(m.lab), m.id + ' lab');
     if (m.lab === 'notes') {
       assert.ok(m.route.startsWith(pinned), m.id + ' route must use the pinned commit');
+      for (const [url, label] of m.evidence || []) {
+        assert.ok(label && url.startsWith(pinned), m.id);
+        assert.ok(Object.keys(facts.notesRuns.source.files).some(path => path.startsWith(url.slice(pinned.length) + '/')), url);
+      }
       const dir = m.route.slice(pinned.length);
       assert.ok(Object.keys(facts.notesRuns.source.files).some((f) => f.startsWith(dir + '/')), m.id + ' route holds its sources');
     } else {
@@ -71,6 +77,10 @@ for (const lang of ['en', 'ko']) {
     for (const state of combos(m.controls)) {
       const blocks = m.chart(facts, state);
       assert.ok(blocks.length > 0, m.id);
+      if (m.id === 'udp-buffer' || m.id === 'synonym-live') {
+        const expected = m.id === 'udp-buffer' ? [55, 0, 57, 0] : [0, 0, 1, 1, 1, 1];
+        assert.deepEqual(Array.from(blocks[1].rows, row => row.value), expected, m.id);
+      }
       for (const b of blocks) {
         assert.ok(['bars', 'dots', 'split'].includes(b.type));
         assert.ok(!bad.test(b.title), m.id + ' title');
@@ -119,6 +129,15 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
 // Fixed statements in the Engineering Notes claims must still hold for the data.
 {
   const n = facts.notesRuns;
+  assert.equal(n.synonyms.cacheRuns.length, 2);
+  assert.equal(n.bursts.length, 2);
+  for (const run of n.bursts) {
+    assert.deepEqual(run.map(r => [r.payload, r.effective]), [[4, 8192], [4, 262144], [512, 8192], [512, 425984]]);
+  }
+  for (const run of ['1', '2']) {
+    const loss = size => { const x = n.buffers[`${run}-pair-${size}`]; return x.sent - x.unique; };
+    assert.deepEqual([loss(64), loss(256)], run === '1' ? [30483, 1144] : [3355, 8734]);
+  }
   assert.deepEqual(n.synonyms.ruleKept, { discard: true, mixed: false, none: true });
   assert.equal(n.modelSwap.sections, 65);
   assert.ok(n.modelSwap.sameDimsAccepted && n.modelSwap.otherDimsRejected);
@@ -230,6 +249,13 @@ assert.equal(facts.korean.routing.retry.calls - facts.korean.routing.nori.calls,
     assert.equal(checks['synonym-live'].run({ a: '3', b: '3' }).tone, 'good');
     assert.equal(checks['model-swap'].run(samples.model()).tone, 'warn');
     assert.equal(checks['mw-scope'].run({ mw: '{"title":"x","enabled":true,"schedule":{}}' }).tone, 'warn');
+    const udp = checks['udp-buffer'];
+    const sample = { sent: '100', stored: '0', before: '0', after: '99' };
+    assert.equal(udp.run(sample).tone, 'warn');
+    assert.throws(() => udp.run({ ...sample, stored: '101' }));
+    assert.throws(() => udp.run({ ...sample, before: '100' }));
+    assert.throws(() => udp.run({ ...sample, sent: '0' }));
+    assert.equal(udp.run({ ...sample, stored: '100', after: '0' }).tone, 'good');
     assert.equal(checks['udp-buffer'].run({ sent: '64000', stored: '51706', before: '0', after: '12294' }).tone, 'info');
     assert.equal(checks['udp-buffer'].run({ sent: '64000', stored: '38520', before: '0', after: '0' }).tone, 'warn');
     assert.equal(checks['failure-store'].run({ old: '60', new: '0', created: '60', total: '60' }).tone, 'good');
